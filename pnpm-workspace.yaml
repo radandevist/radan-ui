@@ -3,3 +3,9 @@ packages:
   - 'packages/*'
   # npm-based Expo fixture (own package-lock.json, ~900 MB): installed by scripts/spike-native.sh, never by pnpm.
   - '!apps/expo-consumer'
+
+# Patched versions of transitive tools reached through react-native (dev only), flagged by `pnpm audit`.
+overrides:
+  'cross-spawn@7': '^7.1.1'
+  'ws@7': '^7.5.14'
+  'terser@5': '^5.51.3'
