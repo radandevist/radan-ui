@@ -9,6 +9,9 @@ colours, radii or copy of a component.
   (`bg-card`, `rounded-control`, `shadow-raised-control`). See [DESIGN.md](../DESIGN.md).
 - **One shared primitive per pattern.** Card, button, pill, tabs, drawer, state view, skeleton: use the library's;
   never re-implement one locally or restyle one beyond its variants. A missing variant belongs in the library.
+- **Tabs: two looks, one component** (`Tabs`, `Tabs.List variant`). **Underline** is the main content of a page.
+  **Segmented** is for a closed surface (drawer, modal, panel, menu). A choice in a form is not a tab (use a radio
+  group or a select). A tab that navigates is a link (`render={<a href />}` / your router's `Link`): same look.
 - **Flat surfaces, crisp hairlines.** Cards and sections are outlined by the 1px ring shadow
   (`shadow-raised-control`), not a drop shadow; a real `border` **or** the ring, never both.
 - **Radius scales with control height**; `rounded-full` only for genuinely circular things (avatars, dots, spinners).
