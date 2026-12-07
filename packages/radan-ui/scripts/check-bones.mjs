@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
-const bones = ['bone', 'bone-line', 'bone-pill', 'bone-text', 'bone-region'];
+const bones = ['bone', 'bone-line', 'bone-text-line', 'bone-pill', 'bone-text', 'bone-region'];
 // What only a component carries: its surface classes, its libraries.
 const forbidden = ['bg-card', 'rounded-control', 'rounded-input', 'rounded-toast', '@base-ui', 'sonner', 'size-11'];
 

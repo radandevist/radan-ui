@@ -175,12 +175,13 @@ test('title, description and footer skeletons match the real parts: same row cla
 	const [title, description] = [...surface.querySelectorAll('[aria-hidden]')];
 	// Each bar sits in its text's own line box (same typography, one line tall), so stacked lines keep their gap.
 	expect(title!.className).toContain('h-4');
-	expect(title!.parentElement!.className).toContain('h-lh');
-	expect(title!.parentElement!.className).toContain('text-[15px]');
+	expect(title!.parentElement!.parentElement!.className).toContain('h-lh');
+	expect(title!.parentElement!.parentElement!.className).toContain('text-[15px]');
 	expect(description!.className).toContain('h-3');
-	expect(description!.parentElement!.className).toContain('h-lh');
-	expect(description!.parentElement!.className).toContain('text-xs');
+	expect(description!.parentElement!.parentElement!.className).toContain('h-lh');
+	expect(description!.parentElement!.parentElement!.className).toContain('text-xs');
 	for (const bone of [title!, description!]) {
+		expect(bone.className).not.toContain('h-lh');
 		expect(bone.className).toContain('animate-pulse');
 	}
 });
