@@ -109,7 +109,7 @@ importers:
         specifier: '>=0.81'
         version: 0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1)
       react-native-css:
-        specifier: '>=3.1.0-rc.1'
+        specifier: '>=3.1.0-rc.1 || >=4.0.0-rc.1'
         version: 3.1.0-rc.1(@expo/metro-config@58.0.21(typescript@7.0.2))(lightningcss@1.33.0)(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       tailwind-merge:
         specifier: ^3.7.0
