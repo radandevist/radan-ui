@@ -1,4 +1,12 @@
-import { EmptyState, ErrorState } from '@radandevist/radan-ui/app-state';
+import {
+	EmptyState,
+	ErrorState,
+	ForbiddenState,
+	LoadErrorState,
+	NotFoundState,
+	OfflineState,
+	ServerErrorState,
+} from '@radandevist/radan-ui/app-state';
 import { Button } from '@radandevist/radan-ui/button';
 import { Card } from '@radandevist/radan-ui/card';
 
@@ -63,6 +71,42 @@ const ErrorActions = () => (
 const AppStatePage = () => (
 	<main className="mx-auto max-w-5xl p-6">
 		<h1 className="mb-6 text-xl font-semibold">App state</h1>
+		<Section title="Ready-made screens (NotFoundState has no retry; ForbiddenState only the way back)">
+			<NotFoundState>
+				<NotFoundState.Title render={<h2 />}>Page not found</NotFoundState.Title>
+				<NotFoundState.Description>
+					The link may be wrong, or it no longer exists in this space.
+				</NotFoundState.Description>
+				<NotFoundState.Actions>
+					<Button variant="outline" className="h-11 px-4">
+						Back to home
+					</Button>
+				</NotFoundState.Actions>
+			</NotFoundState>
+			<ForbiddenState>
+				<ForbiddenState.Title render={<h2 />}>Access denied</ForbiddenState.Title>
+				<ForbiddenState.Description>Your account does not have access to this page.</ForbiddenState.Description>
+				<ForbiddenState.Actions>
+					<Button className="h-11 px-4">Back to home</Button>
+				</ForbiddenState.Actions>
+			</ForbiddenState>
+			<OfflineState>
+				<OfflineState.Title render={<h2 />}>No connection</OfflineState.Title>
+				<OfflineState.Description>The page reloads by itself as soon as the network is back.</OfflineState.Description>
+				<ErrorActions />
+			</OfflineState>
+			<ServerErrorState>
+				<ServerErrorState.Title render={<h2 />}>Something went wrong</ServerErrorState.Title>
+				<ServerErrorState.Description>Loading took too long: try again.</ServerErrorState.Description>
+				<ErrorActions />
+				<ServerErrorState.Details label="Technical details">{'Error: load_timeout'}</ServerErrorState.Details>
+			</ServerErrorState>
+			<LoadErrorState>
+				<LoadErrorState.Title render={<h2 />}>Could not load the data</LoadErrorState.Title>
+				<LoadErrorState.Description>Something unexpected happened. Try again.</LoadErrorState.Description>
+				<ErrorActions />
+			</LoadErrorState>
+		</Section>
 		<Section title="Error — not found (neutral)">
 			<ErrorState>
 				<ErrorState.Pictogram icon={ZoomQuestion} tone="neutral" />
