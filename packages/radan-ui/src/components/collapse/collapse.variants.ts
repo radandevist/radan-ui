@@ -1,64 +1,58 @@
 import type { CollapseAxis, CollapseFrom } from './collapse.contract';
 
-// Literal strings, because Tailwind only generates what it can read in the source. Durations, delays and curve are
-// ShopKartOS's `collapse-motion.css`, verbatim. Reduced motion: no slide, no blur, and every transition lasts 1 ms.
+// Every class is a static literal: Tailwind (the catalog's `source()`, an app's `@source` on dist/) only generates
+// what it can read as a whole string, never one assembled with `${}`. Durations, delays and curve are ShopKartOS's
+// `collapse-motion.css`, verbatim. Reduced motion: no slide, no blur, and every transition lasts 1 ms.
 const ease = '[--collapse-ease:cubic-bezier(0.32,0.72,0,1)]';
 const instant = 'motion-reduce:[transition-duration:1ms] motion-reduce:[transition-delay:0ms]';
 const still = 'motion-reduce:[transform:none] motion-reduce:[filter:none]';
 
-const t = (property: string, ms: number, delay: number) => `${property}_${ms}ms_var(--collapse-ease)_${delay}ms`;
+const roomX = `${ease} grid shrink-0 ${instant}`;
+const roomY = `${ease} grid ${instant}`;
 
 /** The room: a grid track going 0fr <-> 1fr, never `width` / `height`. */
 export const collapseRoom = (axis: CollapseAxis, from: CollapseFrom, open: boolean) => {
-	if (axis === 'x') {
-		const gap = 'var(--collapse-gap,8px)';
-		const closedMargin = `[margin-${from === 'right' ? 'right' : 'left'}:calc(${gap}*-1)]`;
-		const margin = open ? 'm-0' : closedMargin;
-		return [
-			`${ease} grid shrink-0`,
-			open ? 'grid-cols-[1fr] pointer-events-auto' : 'grid-cols-[0fr] pointer-events-none',
-			margin,
-			`[transition:${t('grid-template-columns', 340, open ? 0 : 120)},${t('margin', 340, open ? 0 : 120)}]`,
-			instant,
-		].join(' ');
+	if (axis === 'y') {
+		if (open) {
+			return `${roomY} grid-rows-[1fr] mt-0 visible [transition:grid-template-rows_420ms_var(--collapse-ease)_0ms,margin-top_420ms_var(--collapse-ease)_0ms,visibility_0s_linear_0ms]`;
+		}
+		return `${roomY} grid-rows-[0fr] [margin-top:calc(var(--collapse-gap,16px)*-1)] invisible [transition:grid-template-rows_420ms_var(--collapse-ease)_140ms,margin-top_420ms_var(--collapse-ease)_140ms,visibility_0s_linear_560ms]`;
 	}
-	return [
-		`${ease} grid`,
-		open ? 'grid-rows-[1fr] mt-0 visible' : 'grid-rows-[0fr] [margin-top:calc(var(--collapse-gap,16px)*-1)] invisible',
-		`[transition:${t('grid-template-rows', 420, open ? 0 : 140)},${t('margin-top', 420, open ? 0 : 140)},visibility_0s_linear_${open ? 0 : 560}ms]`,
-		instant,
-	].join(' ');
+	if (open) {
+		return `${roomX} grid-cols-[1fr] m-0 pointer-events-auto [transition:grid-template-columns_340ms_var(--collapse-ease)_0ms,margin_340ms_var(--collapse-ease)_0ms]`;
+	}
+	const closed = `${roomX} grid-cols-[0fr] pointer-events-none [transition:grid-template-columns_340ms_var(--collapse-ease)_120ms,margin_340ms_var(--collapse-ease)_120ms]`;
+	if (from === 'right') {
+		return `${closed} [margin-right:calc(var(--collapse-gap,8px)*-1)]`;
+	}
+	return `${closed} [margin-left:calc(var(--collapse-gap,8px)*-1)]`;
 };
 
 /** The clip: hides the content while the room is narrower; its padding and negative margin keep shadows uncut. */
-export const collapseClip = (axis: CollapseAxis, from: CollapseFrom) =>
-	axis === 'x'
-		? `flex min-w-0 overflow-hidden p-[3px] m-[-3px] ${from === 'right' ? 'justify-end' : ''}`
-		: 'min-h-0 overflow-hidden m-[-12px_-6px_-6px] p-[12px_6px_6px]';
+export const collapseClip = (axis: CollapseAxis, from: CollapseFrom) => {
+	if (axis === 'y') {
+		return 'min-h-0 overflow-hidden m-[-12px_-6px_-6px] p-[12px_6px_6px]';
+	}
+	if (from === 'right') {
+		return 'flex min-w-0 overflow-hidden p-[3px] m-[-3px] justify-end';
+	}
+	return 'flex min-w-0 overflow-hidden p-[3px] m-[-3px]';
+};
 
 /** The content: fades, slides, shrinks and blurs; on an open it waits for the room (140 / 160 ms). */
 export const collapseContent = (axis: CollapseAxis, from: CollapseFrom, open: boolean) => {
-	if (axis === 'x') {
-		const x = from === 'right' ? 10 : -10;
-		const origin = from === 'right' ? 'right' : 'left';
-		const delay = open ? 140 : 0;
-		return [
-			'flex',
-			open
-				? 'opacity-100 [transform:none] [filter:none]'
-				: `opacity-0 [transform:translateX(${x}px)_scale(0.94)] [transform-origin:${origin}_center] [filter:blur(4px)]`,
-			`[transition:opacity_220ms_ease_${delay}ms,transform_300ms_var(--collapse-ease)_${delay}ms,filter_220ms_ease_${delay}ms]`,
-			still,
-			instant,
-		].join(' ');
+	if (axis === 'y') {
+		if (open) {
+			return `opacity-100 [transform:none] [filter:none] [transition:opacity_260ms_ease_160ms,transform_380ms_var(--collapse-ease)_160ms,filter_260ms_ease_160ms] ${still} ${instant}`;
+		}
+		return `opacity-0 [transform:translateY(-10px)_scale(0.97)] [transform-origin:top_center] [filter:blur(6px)] [transition:opacity_260ms_ease_0ms,transform_380ms_var(--collapse-ease)_0ms,filter_260ms_ease_0ms] ${still} ${instant}`;
 	}
-	const delay = open ? 160 : 0;
-	return [
-		open
-			? 'opacity-100 [transform:none] [filter:none]'
-			: 'opacity-0 [transform:translateY(-10px)_scale(0.97)] [transform-origin:top_center] [filter:blur(6px)]',
-		`[transition:opacity_260ms_ease_${delay}ms,transform_380ms_var(--collapse-ease)_${delay}ms,filter_260ms_ease_${delay}ms]`,
-		still,
-		instant,
-	].join(' ');
+	if (open) {
+		return `flex opacity-100 [transform:none] [filter:none] [transition:opacity_220ms_ease_140ms,transform_300ms_var(--collapse-ease)_140ms,filter_220ms_ease_140ms] ${still} ${instant}`;
+	}
+	const closed = `flex opacity-0 [filter:blur(4px)] [transition:opacity_220ms_ease_0ms,transform_300ms_var(--collapse-ease)_0ms,filter_220ms_ease_0ms] ${still} ${instant}`;
+	if (from === 'right') {
+		return `${closed} [transform:translateX(10px)_scale(0.94)] [transform-origin:right_center]`;
+	}
+	return `${closed} [transform:translateX(-10px)_scale(0.94)] [transform-origin:left_center]`;
 };
