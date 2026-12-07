@@ -13,7 +13,10 @@ import type {
 	ErrorStateDetailsProps,
 	ErrorStatePictogramProps,
 	ErrorStateProps,
+	StateIcon,
+	StateTone,
 } from './app-state.contract';
+import { AlertTriangleIcon, LockIcon, ServerOffIcon, WifiOffIcon, ZoomQuestionIcon } from './app-state.icons';
 import { emptyState, emptyStateFixed, emptyStateParts, errorState, stateTones } from './app-state.variants';
 
 // The only state the parts share: the empty size. It renders nothing; every part reads it where it is.
@@ -154,6 +157,37 @@ export const ErrorState = Object.assign(ErrorStateRoot, {
 	Actions: ErrorStateActions,
 	Details: ErrorStateDetails,
 });
+
+// Each ready-made screen is ShopKartOS's own pairing of pictogram and tone; the text and the actions are the caller's
+// children, so there is no i18n, router or fetch in here. `data-kind` is the hook ShopKartOS's captures use.
+const page = (kind: string, icon: StateIcon, tone: StateTone, role: ErrorStateProps['role'] = 'alert') => {
+	const Page = ({ children, ...props }: Omit<ErrorStateProps, 'role'>) => (
+		<ErrorState role={role} data-kind={kind} {...props}>
+			<ErrorState.Pictogram icon={icon} tone={tone} />
+			{children}
+		</ErrorState>
+	);
+	return Object.assign(Page, {
+		Title: ErrorState.Title,
+		Description: ErrorState.Description,
+		Actions: ErrorState.Actions,
+		Details: ErrorState.Details,
+	});
+};
+
+/**
+ * Nothing at this address (404). The thing may exist by now only on a route reload, so compose it with the way
+ * back, not "Try again" as the main button (radandevist/shopkart-os#327): the caller decides, this block adds none.
+ */
+export const NotFoundState = page('not_found', ZoomQuestionIcon, 'neutral');
+/** Signed in, not allowed (403): offer the way back, nothing to retry. */
+export const ForbiddenState = page('forbidden', LockIcon, 'warning');
+/** A known server failure (500): its sentence, retry and back, the raw error under `Details`. */
+export const ServerErrorState = page('server', ServerOffIcon, 'danger');
+/** A load that failed for no known reason: retry and back, the raw error under `Details`. */
+export const LoadErrorState = page('unknown', AlertTriangleIcon, 'danger');
+/** No network: announced as a status (it fixes itself), the caller reloads when it is back. */
+export const OfflineState = page('offline', WifiOffIcon, 'info', 'status');
 
 /**
  * The empty state, ShopKartOS's as-is: two faint rings around a tilted tile, a title, a line of text and the actions.
