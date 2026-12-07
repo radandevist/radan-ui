@@ -1,3 +1,4 @@
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import type { ToasterProps as SonnerToasterProps } from 'sonner';
 
 export type ToastType = 'default' | 'success' | 'error' | 'warning' | 'info' | 'loading';
@@ -29,4 +30,15 @@ export type ToastSkeletonProps = {
 	/** The announced "Loading…" text, translate it in the app. */
 	label?: string;
 	className?: string;
+	/** Compose the part skeletons; without children the default shape (icon, label, title) shows. */
+	children?: ReactNode;
 };
+
+export type ToastProps = {
+	/** The tone: it colours the icon tile alone and picks the role (`alert` for `error` / `warning`, `status` otherwise). */
+	type?: ToastType;
+	className?: string;
+	children?: ReactNode;
+};
+export type ToastPartProps = { className?: string; children?: ReactNode };
+export type ToastActionProps = Omit<ComponentPropsWithoutRef<'button'>, 'type'>;
