@@ -72,7 +72,7 @@ const DataTableTable = ({ className, children, ...props }: DataTableTableProps) 
  * its top, and following the rows sideways. Shown after the rows (`order-last`) wherever it stands in the markup, so a
  * slow link streams it in at once, not after every row.
  */
-const DataTableFooter = ({ totals, bottom = 'md:-bottom-8', className }: DataTableFooterProps) => {
+const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTableFooterProps) => {
 	const { columns } = useTableState();
 	const pinnedRef = usePinnedRef();
 	return (

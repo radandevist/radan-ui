@@ -60,7 +60,7 @@ const nextSorting = (column: DataTableColumn, sorting: DataTableSorting): DataTa
  * in): the browser pins it at `top` of the page and the body's scroll carries it sideways. A click on a sortable
  * label asks for a sort; a header dragged onto another lands before it (the first column stays pinned).
  */
-export const DataTableHead = ({ top = 'md:-top-8', onMove, className }: DataTableHeadProps) => {
+export const DataTableHead = ({ top = 'md:top-0', onMove, className }: DataTableHeadProps) => {
 	const { columns, sorting, onSorting } = useTableState();
 	const pinnedRef = usePinnedRef();
 	const [dragged, setDragged] = useState<string | null>(null);

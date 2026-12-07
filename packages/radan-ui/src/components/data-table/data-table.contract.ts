@@ -36,7 +36,10 @@ export type DataTableCardsProps = ComponentPropsWithoutRef<'div'>;
 export type DataTableTableProps = ComponentPropsWithoutRef<'div'>;
 
 export type DataTableHeadProps = {
-	/** Where the header pins in the page (a literal Tailwind class): the top of the scrolling main by default. */
+	/**
+	 * Where the header pins in the page (a literal Tailwind class), `md:top-0` by default. A scrolling main with a top
+	 * padding takes it back (ShopKartOS, 32 px: `md:-top-8`).
+	 */
 	top?: string;
 	/** Header drag-and-drop: a header dropped on another lands before it (the first column stays pinned). Without it no header moves. */
 	onMove?: (from: string, before: string) => void;
@@ -49,7 +52,7 @@ export type DataTableEmptyProps = { children?: ReactNode };
 export type DataTableFooterProps = {
 	/** The totals by column id, shown in the pinned row. */
 	totals: ReadonlyMap<string, string>;
-	/** Where the totals pin at the bottom of the page (a literal Tailwind class). */
+	/** Where the totals pin at the bottom of the page (a literal Tailwind class), `md:bottom-0` by default (ShopKartOS: `md:-bottom-8`). */
 	bottom?: string;
 	className?: string;
 };
