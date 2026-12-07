@@ -86,7 +86,7 @@ test('the title is a 15 px heading, the description 12 px, the footer a row', as
 	);
 	expect(flat(screen.getByRole('header', { name: 'name' }).props.style)).toMatchObject({
 		fontSize: 15,
-		fontWeight: '500',
+		fontWeight: 500,
 	});
 	expect(flat(screen.getByText('sub').props.style)).toMatchObject({ fontSize: 12 });
 });
