@@ -43,12 +43,17 @@ export const collapseClip = (axis: CollapseAxis, from: CollapseFrom) => {
 export const collapseContent = (axis: CollapseAxis, from: CollapseFrom, open: boolean) => {
 	if (axis === 'y') {
 		if (open) {
-			return `opacity-100 [transform:none] [filter:none] [transition:opacity_260ms_ease_160ms,transform_380ms_var(--collapse-ease)_160ms,filter_260ms_ease_160ms] ${still} ${instant}`;
+			return `opacity-100 [transform:none] [transform-origin:top_center] [filter:none] [transition:opacity_260ms_ease_160ms,transform_380ms_var(--collapse-ease)_160ms,filter_260ms_ease_160ms] ${still} ${instant}`;
 		}
 		return `opacity-0 [transform:translateY(-10px)_scale(0.97)] [transform-origin:top_center] [filter:blur(6px)] [transition:opacity_260ms_ease_0ms,transform_380ms_var(--collapse-ease)_0ms,filter_260ms_ease_0ms] ${still} ${instant}`;
 	}
 	if (open) {
-		return `flex opacity-100 [transform:none] [filter:none] [transition:opacity_220ms_ease_140ms,transform_300ms_var(--collapse-ease)_140ms,filter_220ms_ease_140ms] ${still} ${instant}`;
+		const shown = `flex opacity-100 [transform:none] [filter:none] [transition:opacity_220ms_ease_140ms,transform_300ms_var(--collapse-ease)_140ms,filter_220ms_ease_140ms] ${still} ${instant}`;
+		// The origin stays set while open, as in ShopKartOS: the close scales toward the edge it came from.
+		if (from === 'right') {
+			return `${shown} [transform-origin:right_center]`;
+		}
+		return `${shown} [transform-origin:left_center]`;
 	}
 	const closed = `flex opacity-0 [filter:blur(4px)] [transition:opacity_220ms_ease_0ms,transform_300ms_var(--collapse-ease)_0ms,filter_220ms_ease_0ms] ${still} ${instant}`;
 	if (from === 'right') {
