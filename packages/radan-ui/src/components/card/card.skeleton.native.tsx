@@ -2,8 +2,8 @@ import { View } from 'react-native';
 
 import { cn } from '../../lib/cn';
 import { BoneLine } from '../bone-line/bone-line.native';
-import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
 import { BoneRegion } from '../bone-region/bone-region.native';
+import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
 import { Bone } from '../bone/bone.native';
 import type {
 	CardIconSkeletonProps,
@@ -45,12 +45,16 @@ export const CardBodySkeleton = ({ className, children }: CardPartProps) => (
 
 /** The title bone: a 16 px bar centred in the title's own line box, so stacked lines keep their gap. */
 export const CardTitleSkeleton = ({ width = 'w-2/3', className }: CardLineSkeletonProps) => (
-	<BoneTextLine size="md" width={width} className={className} />
+	<View className={cn('h-5 justify-center', className)}>
+		<BoneTextLine size="md" width={width} />
+	</View>
 );
 
 /** The description bone: a 12 px bar centred in the description's line box. */
 export const CardDescriptionSkeleton = ({ width = 'w-1/2', className }: CardLineSkeletonProps) => (
-	<BoneTextLine size="xs" width={width} className={className} />
+	<View className={cn('h-4 justify-center', className)}>
+		<BoneTextLine size="xs" width={width} />
+	</View>
 );
 
 export const CardFooterSkeleton = ({ className, children }: CardPartProps) => (

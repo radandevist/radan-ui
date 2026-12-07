@@ -25,12 +25,24 @@ test.each([
 	expect(bone.getAttribute('aria-hidden')).toBe('true');
 });
 
-test('width in px sets the box width, the bar fills it; className overrides the box height only', () => {
-	const { container } = render(<BoneTextLine width={120} className="h-lh text-xs" />);
+test('width in px sets the box width, the bar fills it', () => {
+	const { container } = render(<BoneTextLine width={120} />);
 	const outer = container.firstElementChild!;
 	expect(outer.getAttribute('style')).toContain('width: 120px');
-	expect(outer.className).toContain('h-lh');
-	expect(outer.className).not.toContain('h-5');
 	expect(outer.firstElementChild!.className).toContain('w-full');
-	expect(outer.firstElementChild!.className).not.toContain('text-xs');
+});
+
+test('className reaches the box and the bar, then w-full, the width class and m-0 p-0 (ShopKartOS order)', () => {
+	const { container } = render(<BoneTextLine width="w-8" className="h-0.5 rounded-sm" data-x="1" />);
+	const outer = container.firstElementChild!;
+	const bone = outer.firstElementChild!;
+	expect(outer.getAttribute('data-x')).toBe('1');
+	expect(outer.className).toContain('h-0.5');
+	expect(bone.className).toContain('h-0.5');
+	expect(bone.className).toContain('rounded-sm');
+	expect(bone.className).not.toContain('h-3');
+	expect(bone.className).toContain('w-8');
+	expect(bone.className).not.toContain('w-full');
+	expect(bone.className).toContain('m-0');
+	expect(outer.className).toContain('flex-row');
 });

@@ -1,7 +1,7 @@
 import { cn } from '../../lib/cn';
 import { BoneLine } from '../bone-line/bone-line.web';
-import { BoneTextLine } from '../bone-text-line/bone-text-line.web';
 import { BoneRegion } from '../bone-region/bone-region.web';
+import { BoneTextLine } from '../bone-text-line/bone-text-line.web';
 import { Bone } from '../bone/bone.web';
 import type {
 	CardIconSkeletonProps,
@@ -52,12 +52,16 @@ export const CardBodySkeleton = ({ className, children }: CardPartProps) => (
 
 /** The title bone: a 16 px bar centred in the title's own line box, so stacked lines keep their gap. */
 export const CardTitleSkeleton = ({ width = 'w-2/3', className }: CardLineSkeletonProps) => (
-	<BoneTextLine size="md" width={width} className={cn(cardTitle, 'h-lh', className)} />
+	<div className={cn(cardTitle, 'flex h-lh items-center', className)}>
+		<BoneTextLine size="md" width={width} className="w-full" />
+	</div>
 );
 
 /** The description bone: a 12 px bar centred in the description's line box. */
 export const CardDescriptionSkeleton = ({ width = 'w-1/2', className }: CardLineSkeletonProps) => (
-	<BoneTextLine size="xs" width={width} className={cn(cardDescription, 'h-lh', className)} />
+	<div className={cn(cardDescription, 'flex h-lh items-center', className)}>
+		<BoneTextLine size="xs" width={width} className="w-full" />
+	</div>
 );
 
 export const CardFooterSkeleton = ({ className, children }: CardPartProps) => (

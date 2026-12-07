@@ -1,6 +1,6 @@
 import { cn } from '../../lib/cn';
-import { BoneTextLine } from '../bone-text-line/bone-text-line.web';
 import { BoneRegion } from '../bone-region/bone-region.web';
+import { BoneTextLine } from '../bone-text-line/bone-text-line.web';
 import { Bone } from '../bone/bone.web';
 import { TabsVariantContext, useTabsVariant } from './tabs.context';
 import type { TabsListSkeletonProps, TabsSkeletonPartProps } from './tabs.contract';
@@ -26,13 +26,17 @@ export const TabsTabSkeleton = ({ className, children }: { className?: string; c
 
 /** The label bone: a 16 px bar centred in the tab's own line box (`h-lh`), so swapping in the text moves nothing. */
 export const TabsLabelSkeleton = ({ width = 'w-16', className }: TabsSkeletonPartProps) => (
-	<BoneTextLine size="md" width={width} className={cn('h-lh', className)} />
+	<span className={cn('flex h-lh items-center', className)}>
+		<BoneTextLine size="md" width={width} className="w-full" />
+	</span>
 );
 
 /** The count: the underline's 20 px pill, or the segmented's text-sized bar in a line box. */
 export const TabsCountSkeleton = ({ width, className }: TabsSkeletonPartProps) =>
 	useTabsVariant() === 'segmented' ? (
-		<BoneTextLine size="xs" width={width ?? 'w-3'} className={cn('h-lh text-xs', className)} />
+		<span className={cn('flex h-lh items-center text-xs', className)}>
+			<BoneTextLine size="xs" width={width ?? 'w-3'} className="w-full" />
+		</span>
 	) : (
 		<Bone className={cn('h-5 rounded-3xl', width ?? 'w-8', className)} />
 	);

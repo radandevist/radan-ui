@@ -1,11 +1,11 @@
 import { Bone } from '@radandevist/radan-ui/bone';
 import { BoneLine } from '@radandevist/radan-ui/bone-line';
 import type { BoneLineSize } from '@radandevist/radan-ui/bone-line';
-import { BoneTextLine } from '@radandevist/radan-ui/bone-text-line';
-import type { BoneTextLineSize } from '@radandevist/radan-ui/bone-text-line';
 import { BonePill } from '@radandevist/radan-ui/bone-pill';
 import { BoneRegion } from '@radandevist/radan-ui/bone-region';
 import { BoneText } from '@radandevist/radan-ui/bone-text';
+import { BoneTextLine } from '@radandevist/radan-ui/bone-text-line';
+import type { BoneTextLineSize } from '@radandevist/radan-ui/bone-text-line';
 
 // A catalog page: every generic bone, imported one by one (nothing random: the screenshot must be stable).
 // The skeletons that mirror a component live on that component's page (`Card.Skeleton`, `Button.Skeleton`, …).

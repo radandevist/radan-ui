@@ -221,8 +221,9 @@ test('the skeleton mirrors the parts: a bone per element in a line-height box, t
 	const bones = [...container.querySelectorAll('[aria-hidden]')];
 	expect(bones.length).toBe(5);
 	// each text bar sits centred in a box with the real part's typography and line height
-	const boxes = bones.map((b) => b.parentElement!).filter((p) => p.className.includes('h-lh'));
+	const boxes = bones.map((b) => b.parentElement!.parentElement!).filter((p) => p.className.includes('h-lh'));
 	expect(boxes.length).toBe(3);
+	expect(bones.some((b) => b.className.includes('h-lh'))).toBe(false);
 	expect(boxes.every((p) => p.className.includes('flex') && p.className.includes('items-center'))).toBe(true);
 	expect(boxes[0]!.className).toContain('text-[11px]');
 	expect(boxes[1]!.className).toContain('text-[15px]');
