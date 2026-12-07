@@ -4,13 +4,26 @@ import { cn } from '../../lib/cn';
 import type { CardPartProps, CardProps } from './card.contract';
 import {
 	CardBodySkeleton,
+	CardDescriptionSkeleton,
+	CardFooterSkeleton,
 	CardHeaderSkeleton,
 	CardHeadingSkeleton,
 	CardIconSkeleton,
 	CardLabelSkeleton,
 	CardSkeleton,
+	CardTitleSkeleton,
 } from './card.skeleton.native';
-import { card, cardBody, cardHeader, cardHeading, cardIcon, cardLabel } from './card.variants';
+import {
+	card,
+	cardBody,
+	cardDescription,
+	cardFooter,
+	cardHeader,
+	cardHeading,
+	cardIcon,
+	cardLabel,
+	cardTitle,
+} from './card.variants';
 
 const CardRoot = ({ className, children }: CardProps) => <View className={cn(card, className)}>{children}</View>;
 const CardHeader = ({ className, children }: CardPartProps) => (
@@ -33,9 +46,24 @@ const CardBody = ({ className, children }: CardPartProps) => (
 	<View className={cn(cardBody, className)}>{children}</View>
 );
 
+/** Announced as a heading (the native counterpart of the web `h3`). */
+export type CardTitleNativeProps = CardPartProps & { accessibilityRole?: 'header' };
+const CardTitle = ({ className, children, accessibilityRole = 'header' }: CardTitleNativeProps) => (
+	<Text accessibilityRole={accessibilityRole} numberOfLines={1} className={cn(cardTitle, className)}>
+		{children}
+	</Text>
+);
+const CardDescription = ({ className, children }: CardPartProps) => (
+	<Text className={cn(cardDescription, className)}>{children}</Text>
+);
+const CardFooter = ({ className, children }: CardPartProps) => (
+	<View className={cn(cardFooter, className)}>{children}</View>
+);
+
 /**
  * The double-wall card: `Card` is the frame, `Card.Header` its row (`Card.Header.Heading` = `Card.Header.Icon` +
- * `Card.Header.Label`, then any action), `Card.Body` the inner panel. Each part carries its skeleton.
+ * `Card.Header.Label`, then any action), `Card.Body` the inner panel (`Card.Title` + `Card.Description` in it),
+ * `Card.Footer` the bottom line of the body. Each part carries its skeleton.
  */
 export const Card = Object.assign(CardRoot, {
 	Header: Object.assign(CardHeader, {
@@ -45,12 +73,16 @@ export const Card = Object.assign(CardRoot, {
 		Label: Object.assign(CardLabel, { Skeleton: CardLabelSkeleton }),
 	}),
 	Body: Object.assign(CardBody, { Skeleton: CardBodySkeleton }),
+	Title: Object.assign(CardTitle, { Skeleton: CardTitleSkeleton }),
+	Description: Object.assign(CardDescription, { Skeleton: CardDescriptionSkeleton }),
+	Footer: Object.assign(CardFooter, { Skeleton: CardFooterSkeleton }),
 	Skeleton: CardSkeleton,
 });
 
 export type {
 	CardIconSkeletonProps,
 	CardLabelSkeletonProps,
+	CardLineSkeletonProps,
 	CardPartProps,
 	CardProps,
 	CardSkeletonProps,

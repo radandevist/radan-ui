@@ -45,6 +45,42 @@ const CardPage = () => (
 				</Card.Body>
 			</Card>
 		</Section>
+		<Section title="Card.Title + Card.Description + Card.Footer">
+			<Card>
+				<Card.Header>
+					<Card.Header.Label>Sale</Card.Header.Label>
+				</Card.Header>
+				<Card.Body className="flex flex-col gap-3">
+					<div>
+						<Card.Title>Wireless earbuds, black</Card.Title>
+						<Card.Description>12 pieces, arrived 3 days ago</Card.Description>
+					</div>
+					<Card.Footer>
+						<span>Unit cost 12,500 Ar</span>
+						<span className="ml-auto">
+							Total <span className="font-medium text-foreground">150,000 Ar</span>
+						</span>
+					</Card.Footer>
+				</Card.Body>
+			</Card>
+		</Section>
+		<Section title="The same, as skeletons">
+			<Card.Skeleton>
+				<Card.Header.Skeleton>
+					<Card.Header.Label.Skeleton width="w-12" />
+				</Card.Header.Skeleton>
+				<Card.Body.Skeleton className="flex flex-col gap-3">
+					<div>
+						<Card.Title.Skeleton />
+						<Card.Description.Skeleton />
+					</div>
+					<Card.Footer.Skeleton>
+						<BoneLine size="xs" width="w-28" />
+						<BoneLine size="xs" width="w-24" className="ml-auto" />
+					</Card.Footer.Skeleton>
+				</Card.Body.Skeleton>
+			</Card.Skeleton>
+		</Section>
 		<Section title="Card.Skeleton (the same silhouette as the card above: one bone per element)">
 			<Card.Skeleton>
 				<Card.Header.Skeleton>

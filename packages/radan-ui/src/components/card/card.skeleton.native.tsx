@@ -4,8 +4,14 @@ import { cn } from '../../lib/cn';
 import { BoneLine } from '../bone-line/bone-line.native';
 import { BoneRegion } from '../bone-region/bone-region.native';
 import { Bone } from '../bone/bone.native';
-import type { CardIconSkeletonProps, CardLabelSkeletonProps, CardPartProps, CardSkeletonProps } from './card.contract';
-import { card, cardBody, cardHeader, cardHeading, cardIcon } from './card.variants';
+import type {
+	CardIconSkeletonProps,
+	CardLabelSkeletonProps,
+	CardLineSkeletonProps,
+	CardPartProps,
+	CardSkeletonProps,
+} from './card.contract';
+import { card, cardBody, cardFooter, cardHeader, cardHeading, cardIcon } from './card.variants';
 
 // The real frame and rows, only their content is missing: compose BoneLine / BonePill / BoneText inside.
 export const CardSkeleton = ({ label, className, children }: CardSkeletonProps) => (
@@ -34,4 +40,18 @@ export const CardLabelSkeleton = ({ width = 'w-24', className }: CardLabelSkelet
 
 export const CardBodySkeleton = ({ className, children }: CardPartProps) => (
 	<View className={cn(cardBody, className)}>{children}</View>
+);
+
+/** The title bone: one 20 px line, the height of the 15 px title's line. */
+export const CardTitleSkeleton = ({ width = 'w-2/3', className }: CardLineSkeletonProps) => (
+	<BoneLine size="md" width={width} className={className} />
+);
+
+/** The description bone: one 16 px line, the height of the 12 px description's line. */
+export const CardDescriptionSkeleton = ({ width = 'w-1/2', className }: CardLineSkeletonProps) => (
+	<BoneLine size="sm" width={width} className={className} />
+);
+
+export const CardFooterSkeleton = ({ className, children }: CardPartProps) => (
+	<View className={cn(cardFooter, className)}>{children}</View>
 );

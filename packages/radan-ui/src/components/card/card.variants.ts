@@ -12,3 +12,10 @@ export const cardIcon = 'size-3.5 shrink-0';
 export const cardLabel = 'text-xs font-medium tracking-wide text-muted-foreground uppercase';
 /** The inner panel. */
 export const cardBody = 'rounded-card-body border border-border bg-background p-4';
+/** The title: 15 px medium on a 20 px line (a `BoneLine` md), in the body. */
+export const cardTitle = 'text-[15px] leading-5 font-medium';
+/** The description: 12 px muted, under the title. */
+export const cardDescription = 'text-xs text-muted-foreground';
+/** The footer: ShopKartOS's `CardFoot`, the bottom line of the inner panel (a top border, then what `children` say). */
+// `border-border` stated here: a bare `border-t` is currentColor in Tailwind v4 (ShopKartOS only looks right through its base layer).
+export const cardFooter = 'flex flex-wrap items-center gap-2 border-t border-border pt-2 text-xs text-muted-foreground';

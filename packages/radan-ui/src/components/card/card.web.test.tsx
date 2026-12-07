@@ -128,3 +128,54 @@ test('nested card skeletons add no second status, and the label is overridable',
 	expect(screen.getByRole('status').textContent).toBe('Chargement…');
 	expect(document.querySelectorAll('[aria-busy]')).toHaveLength(1);
 });
+
+test('the title is an h3 (level set through render), the description a muted p, the footer inside the body', () => {
+	render(
+		<Card>
+			<Card.Body>
+				<Card.Title>t3</Card.Title>
+				<Card.Title render={<h2 />}>t2</Card.Title>
+				<Card.Description>desc</Card.Description>
+				<Card.Footer>foot</Card.Footer>
+			</Card.Body>
+		</Card>,
+	);
+	expect(screen.getByRole('heading', { level: 3, name: 't3' }).className).toContain('font-medium');
+	const h2 = screen.getByRole('heading', { level: 2, name: 't2' });
+	expect(h2.className).toBe(screen.getByText('t3').className);
+	expect(screen.getByText('desc').tagName).toBe('P');
+	expect(screen.getByText('desc').className).toContain('text-muted-foreground');
+	const foot = screen.getByText('foot');
+	expect(foot.parentElement!.className).toContain('rounded-card-body'); // inside the body
+	for (const cls of ['border-t', 'pt-2', 'text-xs', 'text-muted-foreground']) {
+		expect(foot.className).toContain(cls);
+	}
+});
+
+test('title, description and footer skeletons match the real parts: same row classes, bones the line height', () => {
+	const real = render(
+		<Card>
+			<Card.Body>
+				<Card.Footer />
+			</Card.Body>
+		</Card>,
+	).container.firstElementChild!.firstElementChild!.firstElementChild!;
+	cleanup();
+	const { container } = render(
+		<Card.Skeleton>
+			<Card.Body.Skeleton>
+				<Card.Title.Skeleton />
+				<Card.Description.Skeleton />
+				<Card.Footer.Skeleton />
+			</Card.Body.Skeleton>
+		</Card.Skeleton>,
+	);
+	const surface = container.querySelector('[aria-busy]')!;
+	expect(surface.firstElementChild!.lastElementChild!.className).toBe(real.className);
+	const [title, description] = [...surface.querySelectorAll('[aria-hidden]')];
+	expect(title!.className).toContain('h-5');
+	expect(description!.className).toContain('h-4');
+	for (const bone of [title!, description!]) {
+		expect(bone.className).toContain('animate-pulse');
+	}
+});

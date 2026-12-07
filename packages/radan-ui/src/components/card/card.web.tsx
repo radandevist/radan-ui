@@ -4,13 +4,26 @@ import { cn } from '../../lib/cn';
 import type { CardPartProps, CardProps } from './card.contract';
 import {
 	CardBodySkeleton,
+	CardDescriptionSkeleton,
+	CardFooterSkeleton,
 	CardHeaderSkeleton,
 	CardHeadingSkeleton,
 	CardIconSkeleton,
 	CardLabelSkeleton,
 	CardSkeleton,
+	CardTitleSkeleton,
 } from './card.skeleton.web';
-import { card, cardBody, cardHeader, cardHeading, cardIcon, cardLabel } from './card.variants';
+import {
+	card,
+	cardBody,
+	cardDescription,
+	cardFooter,
+	cardHeader,
+	cardHeading,
+	cardIcon,
+	cardLabel,
+	cardTitle,
+} from './card.variants';
 
 const CardRoot = ({ className, children }: CardProps) => <div className={cn(card, className)}>{children}</div>;
 const CardHeader = ({ className, children }: CardPartProps) => (
@@ -29,9 +42,21 @@ const CardLabel = ({ className, children, render }: CardLabelWebProps) =>
 	useRender({ defaultTagName: 'span', render, props: { className: cn(cardLabel, 'truncate', className), children } });
 const CardBody = ({ className, children }: CardPartProps) => <div className={cn(cardBody, className)}>{children}</div>;
 
+/** An `h3`; `render={<h2 />}` sets the level (Base UI's `render`, as on `Card.Header.Label`). */
+export type CardTitleWebProps = CardPartProps & { render?: useRender.ComponentProps<'h3'>['render'] };
+const CardTitle = ({ className, children, render }: CardTitleWebProps) =>
+	useRender({ defaultTagName: 'h3', render, props: { className: cn(cardTitle, 'truncate', className), children } });
+const CardDescription = ({ className, children }: CardPartProps) => (
+	<p className={cn(cardDescription, className)}>{children}</p>
+);
+const CardFooter = ({ className, children }: CardPartProps) => (
+	<div className={cn(cardFooter, className)}>{children}</div>
+);
+
 /**
  * The double-wall card: `Card` is the frame, `Card.Header` its row (`Card.Header.Heading` = `Card.Header.Icon` +
- * `Card.Header.Label`, then any action), `Card.Body` the inner panel. Each part carries its skeleton.
+ * `Card.Header.Label`, then any action), `Card.Body` the inner panel (`Card.Title` + `Card.Description` in it),
+ * `Card.Footer` the bottom line of the body. Each part carries its skeleton.
  */
 export const Card = Object.assign(CardRoot, {
 	Header: Object.assign(CardHeader, {
@@ -41,12 +66,16 @@ export const Card = Object.assign(CardRoot, {
 		Label: Object.assign(CardLabel, { Skeleton: CardLabelSkeleton }),
 	}),
 	Body: Object.assign(CardBody, { Skeleton: CardBodySkeleton }),
+	Title: Object.assign(CardTitle, { Skeleton: CardTitleSkeleton }),
+	Description: Object.assign(CardDescription, { Skeleton: CardDescriptionSkeleton }),
+	Footer: Object.assign(CardFooter, { Skeleton: CardFooterSkeleton }),
 	Skeleton: CardSkeleton,
 });
 
 export type {
 	CardIconSkeletonProps,
 	CardLabelSkeletonProps,
+	CardLineSkeletonProps,
 	CardPartProps,
 	CardProps,
 	CardSkeletonProps,
