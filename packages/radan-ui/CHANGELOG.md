@@ -1,5 +1,15 @@
 # @radandevist/radan-ui
 
+## 0.16.0
+
+### Minor Changes
+
+- [#97](https://github.com/radandevist/radan-ui/pull/97) [`e91e88c`](https://github.com/radandevist/radan-ui/commit/e91e88c54d97167a23211b4031b1673ca81c5318) Thanks [@radandevist](https://github.com/radandevist)! - Add `DataTable` (`@radandevist/radan-ui/data-table`), the list table promoted from ShopKartOS as-is: a compound component with a pinned header (sort, optional drag-and-drop of headers), a pinned first column, a pinned totals row, sideways scrolling at the edges, `Row` / `Cell`, `Group` (a head row and its lines in an inset, an optional closing foot), `Empty`, the caller's cards below `md` (`Cards`) and `DataTable.Skeleton`. The columns, the labels, the sort state and the cards come from the app: no i18n, no fetching, no router, no table library.
+
+### Patch Changes
+
+- [#100](https://github.com/radandevist/radan-ui/pull/100) [`08bb973`](https://github.com/radandevist/radan-ui/commit/08bb973ada29fd93b8f474f7bcb495ba76aace1a) Thanks [@radandevist](https://github.com/radandevist)! - Accept react-native-css 4 prereleases as an optional peer, so npm installs with nativewind 5.0.0-rc.2 resolve.
+
 ## 0.15.0
 
 ### Minor Changes
