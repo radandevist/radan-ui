@@ -18,5 +18,9 @@
 	"app-state": {
 		"reason": "Native has no such screens yet (ShopKartOS's app shows an ActivityIndicator); the block is web-only",
 		"issue": "https://github.com/radandevist/radan-ui/issues/92"
+	},
+	"data-table": {
+		"reason": "The list table is a web desktop layout (sticky header, sideways scroll, hover); the phone shows the caller's cards",
+		"issue": "https://github.com/radandevist/radan-ui/issues/96"
 	}
 }
