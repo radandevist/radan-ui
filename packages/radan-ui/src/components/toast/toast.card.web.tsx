@@ -80,14 +80,9 @@ export const ToastTile = ({
 
 const TypeContext = createContext<ToastType>('default');
 
-export const ToastRoot = ({ type = 'default', className, children }: ToastProps) => (
+export const ToastRoot = ({ type = 'default', role, className, children }: ToastProps) => (
 	<TypeContext value={type}>
-		<div
-			data-toast
-			data-type={type === 'default' ? undefined : type}
-			role={type === 'error' || type === 'warning' ? 'alert' : 'status'}
-			className={cn(toastRoot, className)}
-		>
+		<div data-toast data-type={type === 'default' ? undefined : type} role={role} className={cn(toastRoot, className)}>
 			{children}
 		</div>
 	</TypeContext>

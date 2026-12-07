@@ -165,7 +165,8 @@ test('a standalone Toast composes its parts and carries the tone on the icon alo
 		</Toast>,
 	);
 	const root = document.querySelector<HTMLElement>('[data-toast]')!;
-	expect(root.getAttribute('role')).toBe('alert');
+	// No role by default: sonner's live region (toast.custom) already announces it; a still toast is not news.
+	expect(root.getAttribute('role')).toBeNull();
 	expect(root.className).toContain('bg-popover-surface');
 	expect(root.className).not.toContain('${');
 	const icon = root.querySelector('[data-toast-icon]')!;
@@ -174,9 +175,9 @@ test('a standalone Toast composes its parts and carries the tone on the icon alo
 	expect(screen.getByRole('button', { name: 'Retry' }).getAttribute('type')).toBe('button');
 });
 
-test('a calm tone is a status, and Toast.Icon takes your own icon as children', () => {
+test('the caller picks the live role, and Toast.Icon takes your own icon as children', () => {
 	render(
-		<Toast type="success">
+		<Toast type="success" role="status">
 			<Toast.Icon>
 				<i data-testid="mine" />
 			</Toast.Icon>

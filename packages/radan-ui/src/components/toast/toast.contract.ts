@@ -35,8 +35,13 @@ export type ToastSkeletonProps = {
 };
 
 export type ToastProps = {
-	/** The tone: it colours the icon tile alone and picks the role (`alert` for `error` / `warning`, `status` otherwise). */
+	/** The tone: it colours the icon tile alone. */
 	type?: ToastType;
+	/**
+	 * No role by default: inside sonner's live region (`toast.custom`) a role would announce it twice, and a toast shown
+	 * still on a page is not news. Pass `alert` / `status` when you mount it yourself as a live message.
+	 */
+	role?: 'alert' | 'status';
 	className?: string;
 	children?: ReactNode;
 };
