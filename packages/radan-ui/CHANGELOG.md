@@ -1,5 +1,25 @@
 # @radandevist/radan-ui
 
+## 0.17.0
+
+### Minor Changes
+
+- [#103](https://github.com/radandevist/radan-ui/pull/103) [`e492817`](https://github.com/radandevist/radan-ui/commit/e4928178e5d2d1b170b3b9e90a6b0e3de5e2d37f) Thanks [@radandevist](https://github.com/radandevist)! - Add `Card.Title`, `Card.Description` and `Card.Footer`, each with its `.Skeleton`, on web and native.
+
+- [#102](https://github.com/radandevist/radan-ui/pull/102) [`a043d0c`](https://github.com/radandevist/radan-ui/commit/a043d0c7714333d65f2009aed155e92d0495ca31) Thanks [@radandevist](https://github.com/radandevist)! - Add `@radandevist/radan-ui/collapse`, the shared appear / disappear animation, extracted from ShopKartOS with the same timings, curve and DOM.
+  
+  `<Collapse open axis="x" | "y" from="left" | "right" onClosed>` animates a `0fr` to `1fr` grid track: opening, the room opens then the content fades in, slides back and unblurs; closing, the content goes first. Closed, it stays mounted but is `inert` and `aria-hidden`. `prefers-reduced-motion` removes the slide and the blur and makes every transition 1 ms (`onClosed` still fires). Give back a different gap with `className="[--collapse-gap:4px]"`.
+  
+  ```tsx
+  import { Collapse } from '@radandevist/radan-ui/collapse';
+  
+  <Collapse open={hasFilter} axis="y">
+  	<FilterCard />
+  </Collapse>;
+  ```
+  
+  Web only for now. No new dependency.
+
 ## 0.16.0
 
 ### Minor Changes
