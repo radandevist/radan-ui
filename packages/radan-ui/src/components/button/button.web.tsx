@@ -27,15 +27,27 @@ const hover: Record<ButtonVariant, string> = {
 const glyph = (size: ButtonSize = 'default') =>
 	size === 'icon-xs' ? '[&_svg:not([class*=size-])]:size-3' : '[&_svg:not([class*=size-])]:size-4';
 
-const Spinner = () => (
+// Two spinners while busy, both aria-hidden, one shown by CSS (the label's text stays in the accessibility tree, so the
+// button keeps its name; an `invisible` label would drop it):
+// - inner (in the label, before the children): shown only when the label holds an icon, it takes the icon's slot;
+// - outer (a direct child of the button): centred over the button, hidden when the label holds an icon. It sits outside
+//   the label, which is `opacity-0` when it has no icon, so it stays visible.
+const Spinner = ({ size, outer }: { size?: ButtonSize; outer?: boolean }) => (
 	<svg
 		aria-hidden
+		data-spinner
 		viewBox="0 0 24 24"
 		fill="none"
 		stroke="currentColor"
 		strokeWidth={2}
 		strokeLinecap="round"
-		className="size-4 animate-spin"
+		className={cn(
+			'animate-spin',
+			size === 'icon-xs' ? 'size-3' : 'size-4',
+			outer
+				? 'absolute inset-0 m-auto [:has(>span_svg:not([data-spinner]))>&]:hidden'
+				: 'hidden [:has(svg:not([data-spinner]))>&]:block',
+		)}
 	>
 		<path d="M21 12a9 9 0 1 1-6.2-8.56" />
 	</svg>
@@ -55,36 +67,47 @@ const ButtonRoot = ({
 	children,
 	onClick,
 	...rest
-}: ButtonWebProps) => (
-	<ButtonPrimitive
-		aria-label={accessibilityLabel}
-		data-slot="button"
-		{...rest}
-		disabled={Boolean(disabled || loading)}
-		focusableWhenDisabled={Boolean(loading)}
-		aria-busy={loading || rest['aria-busy']}
-		onClick={(event) => {
-			onClick?.(event);
-			onPress?.();
-		}}
-		className={cn(
-			buttonVariants({ variant, size, disabled: Boolean(disabled || loading) }),
-			'inline-flex shrink-0 cursor-pointer select-none whitespace-nowrap outline-none transition-colors',
-			'focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none',
-			// Loading: the spinner replaces the label's icons and the button takes no pointer events.
-			'aria-busy:pointer-events-none aria-busy:[&>span_svg]:hidden',
-			hover[variant],
-			// The label's text (colour, size, weight) sits on the button and the span inherits it, so a `text-*` in
-			// `className` reaches the label; `labelClassName` still overrides on the span.
-			buttonTextVariants({ variant, size }),
-			glyph(size),
-			className,
-		)}
-	>
-		{loading && <Spinner />}
-		<span className={cn('inline-flex items-center gap-[inherit] [&_svg]:shrink-0', labelClassName)}>{children}</span>
-	</ButtonPrimitive>
-);
+}: ButtonWebProps) => {
+	// `loading` and a passed `aria-busy` are the same busy state.
+	const ariaBusy = rest['aria-busy'];
+	const busy = Boolean(loading || (ariaBusy && ariaBusy !== 'false'));
+	return (
+		<ButtonPrimitive
+			aria-label={accessibilityLabel}
+			data-slot="button"
+			{...rest}
+			disabled={Boolean(disabled || busy)}
+			focusableWhenDisabled={busy}
+			aria-busy={busy || undefined}
+			onClick={(event) => {
+				onClick?.(event);
+				onPress?.();
+			}}
+			className={cn(
+				buttonVariants({ variant, size, disabled: Boolean(disabled || busy) }),
+				'relative inline-flex shrink-0 cursor-pointer select-none whitespace-nowrap outline-none transition-colors',
+				'focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none',
+				'aria-busy:pointer-events-none',
+				// Busy, label with an icon: the icon is hidden and the spinner (static) takes its slot, the text stays.
+				'aria-busy:[&>span:has(svg:not([data-spinner]))_svg:not([data-spinner])]:hidden',
+				// Busy, label without an icon: the label keeps its box and its accessible name, transparent; the outer spinner shows.
+				'aria-busy:[&>span:not(:has(svg:not([data-spinner])))]:opacity-0',
+				hover[variant],
+				// The label's text (colour, size, weight) sits on the button and the span inherits it, so a `text-*` in
+				// `className` reaches the label; `labelClassName` still overrides on the span.
+				buttonTextVariants({ variant, size }),
+				glyph(size),
+				className,
+			)}
+		>
+			{busy && <Spinner size={size} outer />}
+			<span className={cn('inline-flex items-center gap-[inherit] [&_svg]:shrink-0', labelClassName)}>
+				{busy && <Spinner size={size} />}
+				{children}
+			</span>
+		</ButtonPrimitive>
+	);
+};
 
 /** `Button.Skeleton`: the button's silhouette, one hidden bone. */
 export const Button = Object.assign(ButtonRoot, { Skeleton: ButtonSkeleton });

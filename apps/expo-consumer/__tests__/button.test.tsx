@@ -85,6 +85,7 @@ test('loading: busy state, disabled, no press, a spinner', async () => {
 	const button = screen.getByRole('button');
 	expect(button.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
 	expect(JSON.stringify(screen.toJSON())).toContain('ActivityIndicator');
+	expect(screen.getByText('Saving')).toBeTruthy(); // the label stays (invisible) so the box keeps its size
 });
 
 test('onPress fires', async () => {

@@ -185,18 +185,60 @@ test('text utilities in className reach the label, icons in it get 16 px and the
 	expect(label.className).not.toContain('text-');
 });
 
-test('loading hides the label icons behind the spinner and takes no pointer events; data-slot is set', () => {
+test('busy (loading or a passed aria-busy) with an icon: one spinner shows, in the label before the icon, the text stays', () => {
+	for (const props of [{ loading: true }, { 'aria-busy': true as const }]) {
+		render(
+			<Button {...props}>
+				<svg data-testid="icon" />
+				Save
+			</Button>,
+		);
+		const button = screen.getByRole('button', { name: 'Save' });
+		expect(button.getAttribute('data-slot')).toBe('button');
+		expect(button.getAttribute('aria-busy')).toBe('true');
+		expect(button.getAttribute('aria-disabled')).toBe('true');
+		expect(button.className).toContain('aria-busy:pointer-events-none');
+		expect(button.className).toContain(
+			'aria-busy:[&>span:has(svg:not([data-spinner]))_svg:not([data-spinner])]:hidden',
+		);
+		const label = button.querySelector(':scope > span')!;
+		const inner = label.firstElementChild!;
+		const outer = button.firstElementChild!;
+		for (const spinner of [inner, outer]) {
+			expect(spinner.hasAttribute('data-spinner')).toBe(true);
+			expect(spinner.getAttribute('aria-hidden')).toBe('true');
+			expect(spinner.getAttribute('class')).toContain('size-4');
+		}
+		// inner: in the flow, shown when the label holds an icon; outer: absolute, hidden in that case
+		expect(inner.getAttribute('class')).toContain('[:has(svg:not([data-spinner]))>&]:block');
+		expect(inner.getAttribute('class')).not.toContain('absolute');
+		expect(outer.getAttribute('class')).toContain('absolute');
+		expect(outer.getAttribute('class')).toContain('[:has(>span_svg:not([data-spinner]))>&]:hidden');
+		expect(label.lastElementChild).toBe(screen.getByTestId('icon'));
+		expect(label.className).not.toContain('opacity-0');
+		cleanup();
+	}
+	render(<Button aria-busy="false">Idle</Button>);
+	expect(screen.getByRole('button').querySelector('[data-spinner]')).toBeNull();
+});
+
+test('a busy text-only button keeps its accessible name; the label is transparent (not invisible) under the outer spinner', () => {
+	render(<Button loading>Save</Button>);
+	const button = screen.getByRole('button', { name: 'Save' });
+	expect(button.className).toContain('relative');
+	expect(button.className).toContain('aria-busy:[&>span:not(:has(svg:not([data-spinner])))]:opacity-0');
+	expect(button.className).not.toContain(':invisible');
+	const outer = button.firstElementChild!;
+	expect(outer.tagName.toLowerCase()).toBe('svg');
+	expect(outer.getAttribute('class')).toContain('absolute inset-0 m-auto');
+	expect(outer.getAttribute('aria-hidden')).toBe('true');
+	cleanup();
 	render(
-		<Button loading>
-			<svg data-testid="icon" />
-			Save
+		<Button loading size="icon-xs" accessibilityLabel="x">
+			+
 		</Button>,
 	);
-	const button = screen.getByRole('button');
-	expect(button.getAttribute('data-slot')).toBe('button');
-	expect(button.className).toContain('aria-busy:pointer-events-none');
-	expect(button.className).toContain('aria-busy:[&>span_svg]:hidden');
-	// the spinner is a direct child of the button, the icon lives in the label span
-	expect(button.querySelectorAll(':scope > svg')).toHaveLength(1);
-	expect(screen.getByTestId('icon').closest('span')).not.toBeNull();
+	const xs = screen.getByRole('button', { name: 'x' });
+	expect(xs.firstElementChild!.getAttribute('class')).toContain('size-3');
+	expect(xs.querySelector(':scope > span')!.textContent).toBe('+');
 });

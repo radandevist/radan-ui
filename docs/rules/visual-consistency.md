@@ -37,3 +37,13 @@ colours, radii or copy of a component.
   invent a shared tier or a third container width the theme doesn't provide.
 - **An override is a named exception** (comment + one line in the project's docs), scoped to a project, a component
   or a single surface — never a per-page variant class, never a fork.
+
+## A busy button keeps its size
+
+A busy button (`loading`, or a passed `aria-busy`: the same state) never changes width or height. The spinner is inside
+the label, before its children (`data-spinner`). With an icon in the label the icon is hidden and the spinner, at the
+same glyph size (`size-4`, `size-3` on `icon-xs`), takes its place; the text stays visible. Without an icon (text only,
+`icon` buttons) the label is kept at `opacity-0` (never `invisible`: it must stay in the accessibility tree, the button
+keeps its name) under a second, centred, absolute spinner outside the label. Signal waiting with
+`loading`; never swap the label for a shorter one, never add a node beside the label.
+Tests: `button.web.test.tsx` (busy cases), catalog page `button`.

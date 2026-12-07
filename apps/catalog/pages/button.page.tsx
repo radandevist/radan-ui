@@ -5,6 +5,12 @@ import type { ButtonSize, ButtonVariant } from '@radandevist/radan-ui/button';
 const variants: ButtonVariant[] = ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'];
 const sizes: ButtonSize[] = ['default', 'xs', 'sm', 'lg'];
 
+const Plus = () => (
+	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+		<path d="M12 5v14M5 12h14" />
+	</svg>
+);
+
 const Row = ({ title, children }: { title: string; children: React.ReactNode }) => (
 	<section className="mb-8">
 		<h2 className="mb-3 text-sm font-semibold text-muted-foreground">{title}</h2>
@@ -59,12 +65,38 @@ const ButtonPage = () => (
 				</Button>
 			))}
 		</Row>
-		<Row title="loading">
-			{variants.map((variant) => (
-				<Button key={variant} variant={variant} loading>
+		<Row title="rest / busy, side by side, same size: text only (centred spinner), icon + text (spinner takes the icon's place), icon only">
+			{variants.flatMap((variant) => [
+				<Button key={`${variant}-rest`} variant={variant}>
 					{variant}
-				</Button>
-			))}
+				</Button>,
+				<Button key={`${variant}-busy`} variant={variant} loading>
+					{variant}
+				</Button>,
+			])}
+			<Button variant="outline">
+				<Plus />
+				Add
+			</Button>
+			<Button variant="outline" loading>
+				<Plus />
+				Add
+			</Button>
+			<Button variant="outline" size="icon" accessibilityLabel="add">
+				<Plus />
+			</Button>
+			<Button variant="outline" size="icon" loading accessibilityLabel="adding">
+				<Plus />
+			</Button>
+			<Button variant="outline" size="icon-xs" accessibilityLabel="add xs">
+				<Plus />
+			</Button>
+			<Button variant="outline" size="icon-xs" loading accessibilityLabel="adding xs">
+				<Plus />
+			</Button>
+			<Button variant="outline" aria-busy>
+				aria-busy only
+			</Button>
 		</Row>
 		<Row title="icons in the label, text classes in className">
 			<Button variant="ghost" className="text-destructive">
@@ -74,14 +106,6 @@ const ButtonPage = () => (
 				Delete
 			</Button>
 			<Button variant="outline" size="sm">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
-					<path d="M12 5v14M5 12h14" />
-				</svg>
-				Add
-			</Button>
-		</Row>
-		<Row title="loading with an icon (the spinner replaces it)">
-			<Button variant="outline" loading>
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
 					<path d="M12 5v14M5 12h14" />
 				</svg>
