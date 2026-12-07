@@ -1,10 +1,30 @@
-import { type CSSProperties, type ReactNode, useSyncExternalStore } from 'react';
+import { type CSSProperties, useSyncExternalStore } from 'react';
 import { Toaster as Sonner } from 'sonner';
 
 import { cn } from '../../lib/cn';
-import type { ToasterProps, ToastType } from './toast.contract';
-import { ToastSkeleton } from './toast.skeleton.web';
-import { toastCard, toastIconVariants } from './toast.variants';
+import {
+	ToastAction,
+	ToastContent,
+	ToastDescription,
+	ToastIcon,
+	ToastLabel,
+	ToastRoot,
+	ToastTile,
+	ToastTime,
+	ToastTitle,
+} from './toast.card.web';
+import type { ToasterProps } from './toast.contract';
+import {
+	ToastActionSkeleton,
+	ToastContentSkeleton,
+	ToastDescriptionSkeleton,
+	ToastIconSkeleton,
+	ToastLabelSkeleton,
+	ToastSkeleton,
+	ToastTimeSkeleton,
+	ToastTitleSkeleton,
+} from './toast.skeleton.web';
+import { toastCard } from './toast.variants';
 
 const MD = '(min-width: 768px)';
 const subscribe = (notify: () => void) => {
@@ -24,60 +44,6 @@ const useFromMd = () =>
 const TOP = 'calc(env(safe-area-inset-top) + 8px)';
 // From md the stack sits 24 px from the bottom-right corner (DESIGN §7).
 const DESKTOP = 24;
-
-const Svg = ({ children, className }: { children: ReactNode; className?: string }) => (
-	<svg
-		aria-hidden
-		viewBox="0 0 24 24"
-		fill="none"
-		stroke="currentColor"
-		strokeWidth={2}
-		strokeLinecap="round"
-		strokeLinejoin="round"
-		className={cn('size-5', className)}
-	>
-		{children}
-	</svg>
-);
-
-const glyphs: Record<Exclude<ToastType, 'default'>, ReactNode> = {
-	success: (
-		<Svg>
-			<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
-			<path d="M9 12l2 2l4 -4" />
-		</Svg>
-	),
-	info: (
-		<Svg>
-			<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
-			<path d="M12 9h.01" />
-			<path d="M11 12h1v4h1" />
-		</Svg>
-	),
-	warning: (
-		<Svg>
-			<path d="M12 9v4" />
-			<path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" />
-			<path d="M12 16h.01" />
-		</Svg>
-	),
-	error: (
-		<Svg>
-			<path d="M12.802 2.165l5.575 2.389c.48 .206 .863 .589 1.07 1.07l2.388 5.574c.22 .512 .22 1.092 0 1.604l-2.389 5.575c-.206 .48 -.589 .863 -1.07 1.07l-5.574 2.388c-.512 .22 -1.092 .22 -1.604 0l-5.575 -2.389a2.036 2.036 0 0 1 -1.07 -1.07l-2.388 -5.574a2.036 2.036 0 0 1 0 -1.604l2.389 -5.575c.206 -.48 .589 -.863 1.07 -1.07l5.574 -2.388a2.036 2.036 0 0 1 1.604 0z" />
-			<path d="M12 8v4" />
-			<path d="M12 16h.01" />
-		</Svg>
-	),
-	loading: (
-		<Svg className="animate-spin motion-reduce:animate-none">
-			<path d="M21 12a9 9 0 1 1-6.2-8.56" />
-		</Svg>
-	),
-};
-
-const Tile = ({ type }: { type: Exclude<ToastType, 'default'> }) => (
-	<span className={cn(toastIconVariants({ type }), 'bg-current/15')}>{glyphs[type]}</span>
-);
 
 // Sonner owns the position, the stack and the swipe; this only dresses its markup. Its own stylesheet is one level more
 // specific than a utility, hence the `!`. The label and the time are CSS strings set on the toaster (`--toast-label-*`,
@@ -132,7 +98,7 @@ export const Toaster = ({ labels, now, theme = 'light', ...rest }: ToasterProps)
 			// Sonner's own `[data-sonner-toaster]{font-family:…}` sits on the list, so the card can only inherit that: override it here.
 			className={cn('font-[inherit]!', rest.className)}
 			theme={theme}
-			icons={Object.fromEntries(types.map((type) => [type, <Tile key={type} type={type} />]))}
+			icons={Object.fromEntries(types.map((type) => [type, <ToastTile key={type} type={type} />]))}
 			// SAFETY: CSSProperties has no index signature for custom properties; every value here is a string.
 			style={vars as CSSProperties}
 			toastOptions={{
@@ -150,6 +116,29 @@ export const Toaster = ({ labels, now, theme = 'light', ...rest }: ToasterProps)
 };
 
 export { toast } from 'sonner';
-/** `Toast.Skeleton`: the toast card's shape, one bone per element. */
-export const Toast = { Skeleton: ToastSkeleton };
-export type { ToasterLabels, ToasterProps, ToastSkeletonProps, ToastType } from './toast.contract';
+
+/**
+ * The toast card, presentational: `Toast` is the surface, `Toast.Icon` the tile, `Toast.Content` the text column
+ * (`Toast.Label`, `Toast.Title`, `Toast.Description`), `Toast.Time` the corner time, `Toast.Action` the chip. The
+ * `Toaster` paints this same look on sonner's markup. Each part carries its skeleton.
+ */
+export const Toast = Object.assign(ToastRoot, {
+	Icon: Object.assign(ToastIcon, { Skeleton: ToastIconSkeleton }),
+	Content: Object.assign(ToastContent, { Skeleton: ToastContentSkeleton }),
+	Label: Object.assign(ToastLabel, { Skeleton: ToastLabelSkeleton }),
+	Title: Object.assign(ToastTitle, { Skeleton: ToastTitleSkeleton }),
+	Description: Object.assign(ToastDescription, { Skeleton: ToastDescriptionSkeleton }),
+	Time: Object.assign(ToastTime, { Skeleton: ToastTimeSkeleton }),
+	Action: Object.assign(ToastAction, { Skeleton: ToastActionSkeleton }),
+	Skeleton: ToastSkeleton,
+});
+
+export type {
+	ToastActionProps,
+	ToasterLabels,
+	ToasterProps,
+	ToastPartProps,
+	ToastProps,
+	ToastSkeletonProps,
+	ToastType,
+} from './toast.contract';

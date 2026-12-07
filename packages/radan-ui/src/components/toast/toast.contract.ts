@@ -1,3 +1,4 @@
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import type { ToasterProps as SonnerToasterProps } from 'sonner';
 
 export type ToastType = 'default' | 'success' | 'error' | 'warning' | 'info' | 'loading';
@@ -29,4 +30,20 @@ export type ToastSkeletonProps = {
 	/** The announced "Loading…" text, translate it in the app. */
 	label?: string;
 	className?: string;
+	/** Compose the part skeletons; without children the default shape (icon, label, title) shows. */
+	children?: ReactNode;
 };
+
+export type ToastProps = {
+	/** The tone: it colours the icon tile alone. */
+	type?: ToastType;
+	/**
+	 * No role by default: inside sonner's live region (`toast.custom`) a role would announce it twice, and a toast shown
+	 * still on a page is not news. Pass `alert` / `status` when you mount it yourself as a live message.
+	 */
+	role?: 'alert' | 'status';
+	className?: string;
+	children?: ReactNode;
+};
+export type ToastPartProps = { className?: string; children?: ReactNode };
+export type ToastActionProps = Omit<ComponentPropsWithoutRef<'button'>, 'type'>;
