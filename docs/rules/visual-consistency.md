@@ -43,6 +43,7 @@ colours, radii or copy of a component.
 A busy button (`loading`, or a passed `aria-busy`: the same state) never changes width or height. The spinner is inside
 the label, before its children (`data-spinner`). With an icon in the label the icon is hidden and the spinner, at the
 same glyph size (`size-4`, `size-3` on `icon-xs`), takes its place; the text stays visible. Without an icon (text only,
-`icon` buttons) the label is kept `invisible` under a centred, absolute, `visible` spinner. Signal waiting with
+`icon` buttons) the label is kept at `opacity-0` (never `invisible`: it must stay in the accessibility tree, the button
+keeps its name) under a second, centred, absolute spinner outside the label. Signal waiting with
 `loading`; never swap the label for a shorter one, never add a node beside the label.
 Tests: `button.web.test.tsx` (busy cases), catalog page `button`.

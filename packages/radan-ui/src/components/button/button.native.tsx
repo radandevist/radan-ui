@@ -67,7 +67,7 @@ const ButtonRoot = ({
 		>
 			{/* react-native-css maps the className text colour to ActivityIndicator's `color` prop (nativeStyleMapping). */}
 			{/* Busy with an icon element in the label: the spinner takes the first icon's slot (the icons go), the text stays.
-			    Without one: the label stays, invisible, under an absolute centred spinner. The box never changes. */}
+			    Without one: the label stays, transparent, under an absolute centred spinner. The box never changes. */}
 			{loading && !hasIcon && <ActivityIndicator size="small" className={cn('absolute', labelClass)} />}
 			<View className={cn('flex flex-row items-center', labelGap(size), loading && !hasIcon && 'opacity-0')}>
 				{labelRuns(children, labelClass, loading && hasIcon ? spinner : undefined)}
