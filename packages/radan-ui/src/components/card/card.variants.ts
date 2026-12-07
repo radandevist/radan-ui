@@ -12,8 +12,8 @@ export const cardIcon = 'size-3.5 shrink-0';
 export const cardLabel = 'text-xs font-medium tracking-wide text-muted-foreground uppercase';
 /** The inner panel. */
 export const cardBody = 'rounded-card-body border border-border bg-background p-4';
-/** The title: 15 px medium on a 20 px line (a `BoneLine` md), in the body. */
-export const cardTitle = 'text-[15px] leading-5 font-medium';
+/** The title: 15 px medium, on the line height it inherits from the card (as in ShopKartOS). */
+export const cardTitle = 'text-[15px] font-medium';
 /** The description: 12 px muted, under the title. */
 export const cardDescription = 'text-xs text-muted-foreground';
 /** The footer: ShopKartOS's `CardFoot`, the bottom line of the inner panel (a top border, then what `children` say). */

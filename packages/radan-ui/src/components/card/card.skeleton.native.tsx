@@ -42,14 +42,18 @@ export const CardBodySkeleton = ({ className, children }: CardPartProps) => (
 	<View className={cn(cardBody, className)}>{children}</View>
 );
 
-/** The title bone: one 20 px line, the height of the 15 px title's line. */
+/** The title bone: a 16 px bar centred in the title's own line box, so stacked lines keep their gap. */
 export const CardTitleSkeleton = ({ width = 'w-2/3', className }: CardLineSkeletonProps) => (
-	<BoneLine size="md" width={width} className={className} />
+	<View className={cn('h-5 justify-center', className)}>
+		<BoneLine size="sm" width={width} />
+	</View>
 );
 
-/** The description bone: one 16 px line, the height of the 12 px description's line. */
+/** The description bone: a 12 px bar centred in the description's line box. */
 export const CardDescriptionSkeleton = ({ width = 'w-1/2', className }: CardLineSkeletonProps) => (
-	<BoneLine size="sm" width={width} className={className} />
+	<View className={cn('h-4 justify-center', className)}>
+		<BoneLine size="xs" width={width} />
+	</View>
 );
 
 export const CardFooterSkeleton = ({ className, children }: CardPartProps) => (
