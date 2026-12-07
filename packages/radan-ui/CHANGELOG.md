@@ -1,5 +1,17 @@
 # @radandevist/radan-ui
 
+## 0.19.0
+
+### Minor Changes
+
+- [#110](https://github.com/radandevist/radan-ui/pull/110) [`38ab3ca`](https://github.com/radandevist/radan-ui/commit/38ab3ca20105f3583aa8fa515e98ce9edef2dd4d) Thanks [@radandevist](https://github.com/radandevist)! - Add `BoneTextLine` (`@radandevist/radan-ui/bone-text-line`), ShopKartOS's `TextLineBone`: a text bone inside the real line box of its text size (box xs 16, sm/md 20, lg 24, xl 28, title 32 px; bar 12, 14, 16, 20, 20, 28 px), so stacked lines keep the gap real text has. `width` is a Tailwind class or a number of px. The Card Title/Description, Toast label/title/description/time and Tabs label/count skeletons now use it in place of their hand-made `h-lh` boxes, with the same geometry.
+  
+  Deprecated: `BoneLine` (no line box, stacked lines touch). Use `BoneTextLine`; `BoneLine` stays until the next major, unchanged.
+
+### Patch Changes
+
+- [#113](https://github.com/radandevist/radan-ui/pull/113) [`224af6f`](https://github.com/radandevist/radan-ui/commit/224af6f88a38fbb71037bd6189ef5d88fb85b28a) Thanks [@radandevist](https://github.com/radandevist)! - Fix `Button`: a busy button never changes size. `aria-busy` (passed by the app) now means the same as `loading` (spinner, no pointer events, focus kept). With an icon in the label the spinner takes the icon's slot (same glyph size, text stays); without one the label is kept transparent (it stays in the accessibility tree) under a centred spinner. The native Button keeps the label's box while loading.
+
 ## 0.18.0
 
 ### Minor Changes
