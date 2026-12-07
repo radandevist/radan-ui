@@ -26,7 +26,7 @@ export const segmentedTab =
 /** The count: a 20 px pill after an underline label, plain muted text after a segmented one. */
 export const underlineCount =
 	'flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-secondary px-1.5 text-[11.5px] font-medium tabular-nums text-muted-foreground';
-export const segmentedCount = 'text-xs font-normal tabular-nums text-muted-foreground';
+export const segmentedCount = 'text-xs tabular-nums text-muted-foreground';
 
 export const tabsRoot = 'flex flex-col gap-2';
 export const tabsPanel = 'flex-1 outline-none';
