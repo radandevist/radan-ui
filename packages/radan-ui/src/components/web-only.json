@@ -22,5 +22,9 @@
 	"data-table": {
 		"reason": "The list table is a web desktop layout (sticky header, sideways scroll, hover); the phone shows the caller's cards",
 		"issue": "https://github.com/radandevist/radan-ui/issues/96"
+	},
+	"collapse": {
+		"reason": "The animation is a CSS grid track; native has its own layout animation",
+		"issue": "https://github.com/radandevist/radan-ui/issues/98"
 	}
 }

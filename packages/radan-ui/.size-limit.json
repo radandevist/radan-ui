@@ -5,5 +5,6 @@
 	{ "path": "dist/web/load-guard.js", "limit": "1.7 kB" },
 	{ "path": "dist/web/phone-top-bar.js", "limit": "2.8 kB" },
 	{ "path": "dist/web/app-state.js", "limit": "2.8 kB" },
-	{ "path": "dist/web/data-table.js", "limit": "6.2 kB" }
+	{ "path": "dist/web/data-table.js", "limit": "6.2 kB" },
+	{ "path": "dist/web/collapse.js", "limit": "1.5 kB" }
 ]
