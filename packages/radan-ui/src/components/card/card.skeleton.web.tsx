@@ -1,5 +1,6 @@
 import { cn } from '../../lib/cn';
 import { BoneLine } from '../bone-line/bone-line.web';
+import { BoneTextLine } from '../bone-text-line/bone-text-line.web';
 import { BoneRegion } from '../bone-region/bone-region.web';
 import { Bone } from '../bone/bone.web';
 import type {
@@ -51,16 +52,12 @@ export const CardBodySkeleton = ({ className, children }: CardPartProps) => (
 
 /** The title bone: a 16 px bar centred in the title's own line box, so stacked lines keep their gap. */
 export const CardTitleSkeleton = ({ width = 'w-2/3', className }: CardLineSkeletonProps) => (
-	<div className={cn(cardTitle, 'flex h-lh items-center', className)}>
-		<BoneLine size="sm" width={width} />
-	</div>
+	<BoneTextLine size="md" width={width} className={cn(cardTitle, 'h-lh', className)} />
 );
 
 /** The description bone: a 12 px bar centred in the description's line box. */
 export const CardDescriptionSkeleton = ({ width = 'w-1/2', className }: CardLineSkeletonProps) => (
-	<div className={cn(cardDescription, 'flex h-lh items-center', className)}>
-		<BoneLine size="xs" width={width} />
-	</div>
+	<BoneTextLine size="xs" width={width} className={cn(cardDescription, 'h-lh', className)} />
 );
 
 export const CardFooterSkeleton = ({ className, children }: CardPartProps) => (
