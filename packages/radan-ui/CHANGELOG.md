@@ -1,5 +1,39 @@
 # @radandevist/radan-ui
 
+## 0.18.0
+
+### Minor Changes
+
+- [#108](https://github.com/radandevist/radan-ui/pull/108) [`e9c771e`](https://github.com/radandevist/radan-ui/commit/e9c771e23fad521996972a855a691e39c56f491f) Thanks [@radandevist](https://github.com/radandevist)! - New `Tabs` compound, web only, promoted as is from ShopKartOS: `Tabs` (root, `value` / `onValueChange`), `Tabs.List` (`variant="underline"` by default, or `"segmented"`; the variant reaches every tab by context), `Tabs.Tab` (icon and label as children), `Tabs.Count` (shows what it is given, 0 included; leave it out to show none), `Tabs.Panel`. Underline is for a page's main content (44 / 36 px), segmented for a closed surface such as a drawer, modal, panel or menu (40 / 30 px). A tab is a button by default; `render={<a href="…" />}` or your router's `Link` makes it a link with the same look and keyboard. `Tabs.List.Skeleton`, `Tabs.Tab.Skeleton`, `Tabs.Tab.Label.Skeleton` and `Tabs.Count.Skeleton` mirror both looks.
+  
+  ```tsx
+  <Tabs value={tab} onValueChange={setTab}>
+  	<Tabs.List variant="segmented">
+  		<Tabs.Tab value="open">
+  			<IconBox />
+  			Open
+  			<Tabs.Count>3</Tabs.Count>
+  		</Tabs.Tab>
+  		<Tabs.Tab value="done" render={<a href="/done" />}>
+  			Done
+  		</Tabs.Tab>
+  	</Tabs.List>
+  </Tabs>
+  ```
+
+- [#105](https://github.com/radandevist/radan-ui/pull/105) [`ffca38d`](https://github.com/radandevist/radan-ui/commit/ffca38d172ba71a0e92eaa2e8bc9efe41fa391f4) Thanks [@radandevist](https://github.com/radandevist)! - `Toast` is now a real compound component, web only: `Toast` (surface, `type` picks the tone and the role: `alert` for `error` / `warning`, `status` otherwise), `Toast.Icon` (the 40 px tile, the type's glyph or your children), `Toast.Content`, `Toast.Label`, `Toast.Title`, `Toast.Description`, `Toast.Time`, `Toast.Action`. It paints the same look as the toasts of `Toaster` (same tile, same type scale); `Toast.Skeleton` mirrors it part by part (`Toast.Icon.Skeleton`, `Toast.Label.Skeleton`, `Toast.Title.Skeleton`, `Toast.Description.Skeleton`, `Toast.Action.Skeleton`, inside `Toast.Content.Skeleton`), each text bone in a box of the real line height. `Toast.Skeleton` with no children still shows icon, label and title.
+  
+  ```tsx
+  <Toast type="error">
+  	<Toast.Icon />
+  	<Toast.Content>
+  		<Toast.Label>Error</Toast.Label>
+  		<Toast.Title>Saving failed</Toast.Title>
+  	</Toast.Content>
+  	<Toast.Action>Retry</Toast.Action>
+  </Toast>
+  ```
+
 ## 0.17.0
 
 ### Minor Changes
