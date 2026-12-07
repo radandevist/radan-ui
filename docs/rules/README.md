@@ -4,7 +4,7 @@ Violating one fails review; a deviation needs an explicit, user-approved justifi
 holds the rule in full.
 
 - **Visual consistency: one language, no one-off looks** — tokens never raw values, one shared primitive per pattern,
-  flat surfaces with hairline rings, overrides are named exceptions. [`visual-consistency.md`](./visual-consistency.md)
+  flat surfaces with hairline rings, overrides are named exceptions, a busy button keeps its size (`loading`). [`visual-consistency.md`](./visual-consistency.md)
 - **Composition: parts through `children`, never config flags** — a component with parts is a compound component
   (`Card.Header`, `Card.Body`); no boolean-prop soup. [`composition.md`](./composition.md) (lint:
   [`no-boolean-prop-soup.md`](./no-boolean-prop-soup.md))
