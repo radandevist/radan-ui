@@ -71,6 +71,55 @@ describe('DataTable', () => {
 		expect(screen.getByRole('columnheader', { name: 'ID' }).className).toContain('left-0');
 	});
 
+	it('aligns a header that mounts, or a body that is replaced, with the scroll', () => {
+		const table = (headKey: string, bodyKey: string) => (
+			<DataTable columns={columns}>
+				<DataTable.Table>
+					<DataTable.Head key={headKey} />
+					<DataTable.Body key={bodyKey}>
+						<DataTable.Row>
+							<DataTable.Cell>A-1</DataTable.Cell>
+						</DataTable.Row>
+					</DataTable.Body>
+				</DataTable.Table>
+			</DataTable>
+		);
+		const { rerender } = render(table('h1', 'b1'));
+		const box = () => screen.getByRole('columnheader', { name: 'ID' }).closest('div')!;
+		const scroller = () => screen.getByRole('cell', { name: 'A-1' }).closest('div')!;
+		scroller().scrollLeft = 120;
+		fireEvent.scroll(scroller());
+		expect(box().scrollLeft).toBe(120);
+		rerender(table('h2', 'b1'));
+		expect(box().scrollLeft).toBe(120);
+		rerender(table('h2', 'b2'));
+		expect(scroller().scrollLeft).toBe(0);
+		expect(box().scrollLeft).toBe(0);
+	});
+
+	it('carries the body and the totals along when the header itself scrolls', () => {
+		render(<Plain />);
+		const head = screen.getByRole('columnheader', { name: 'ID' }).closest('div')!;
+		const body = screen.getByRole('cell', { name: 'A-1' }).closest('div')!;
+		const foot = screen.getByText('3 rows').closest('.overflow-hidden')!;
+		head.scrollLeft = 80;
+		fireEvent.scroll(head);
+		expect(body.scrollLeft).toBe(80);
+		fireEvent.scroll(body);
+		expect(foot.scrollLeft).toBe(80);
+	});
+
+	it('does not move the body back on the late scroll event of a header the body itself moved', () => {
+		render(<Plain />);
+		const head = screen.getByRole('columnheader', { name: 'ID' }).closest('div')!;
+		const body = screen.getByRole('cell', { name: 'A-1' }).closest('div')!;
+		body.scrollLeft = 100;
+		fireEvent.scroll(body);
+		body.scrollLeft = 200;
+		fireEvent.scroll(head);
+		expect(body.scrollLeft).toBe(200);
+	});
+
 	it('shows the totals row by column id, empty where a column has none', () => {
 		render(<Plain />);
 		expect(screen.getByText('3 rows').getAttribute('title')).toBe('3 rows');

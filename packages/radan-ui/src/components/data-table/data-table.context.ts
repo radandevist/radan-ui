@@ -1,6 +1,7 @@
 import { createContext, use, type RefObject } from 'react';
 
 import type { DataTableColumn, DataTableSorting, DataTableView } from './data-table.contract';
+import { pushScroll, scrolledByBrowser } from './data-table.hooks';
 
 /** What the root shares with its parts. */
 export type TableState = {
@@ -44,13 +45,23 @@ export const LinePlaceContext = createContext<{ first: boolean; last: boolean }>
 
 /** A ref callback that registers a pinned box (the header, the totals): the body's scroll carries it sideways. */
 export const usePinnedRef = () => {
-	const { pinned } = useTableState();
+	const { pinned, scroller } = useTableState();
 	return (el: HTMLElement | null) => {
 		if (!el) {
 			return;
 		}
 		pinned.current.add(el);
+		// A box that mounts (or whose scroller is replaced) later than the body's scroll starts aligned with it.
+		pushScroll(el, scroller?.scrollLeft ?? 0);
+		// The browser may scroll the box itself (focus, click on a clipped header): the body follows, which realigns the others.
+		const onScroll = () => {
+			if (scroller && scrolledByBrowser(el)) {
+				scroller.scrollLeft = el.scrollLeft;
+			}
+		};
+		el.addEventListener('scroll', onScroll);
 		return () => {
+			el.removeEventListener('scroll', onScroll);
 			pinned.current.delete(el);
 		};
 	};
