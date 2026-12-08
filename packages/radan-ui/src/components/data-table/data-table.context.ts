@@ -44,12 +44,14 @@ export const LinePlaceContext = createContext<{ first: boolean; last: boolean }>
 
 /** A ref callback that registers a pinned box (the header, the totals): the body's scroll carries it sideways. */
 export const usePinnedRef = () => {
-	const { pinned } = useTableState();
+	const { pinned, scroller } = useTableState();
 	return (el: HTMLElement | null) => {
 		if (!el) {
 			return;
 		}
 		pinned.current.add(el);
+		// A box that mounts (or whose scroller is replaced) later than the body's scroll starts aligned with it.
+		el.scrollLeft = scroller?.scrollLeft ?? 0;
 		return () => {
 			pinned.current.delete(el);
 		};
