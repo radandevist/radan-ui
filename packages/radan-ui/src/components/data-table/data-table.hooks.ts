@@ -54,9 +54,21 @@ export const useNoHoverWhileScrolling = (el: HTMLDivElement | null) => {
 	}, [el]);
 };
 
+/** What the body last wrote into each pinned box, to tell a scroll it caused from one the browser did on its own. */
+const pushed = new WeakMap<HTMLElement, number>();
+
+/** Puts a pinned box at `left` and remembers it, so the box's own (late) scroll event is not taken for the browser's. */
+export const pushScroll = (box: HTMLElement, left: number) => {
+	box.scrollLeft = left;
+	pushed.set(box, box.scrollLeft);
+};
+
+/** The box scrolled away from what the body gave it: the browser did it (focus, click on a clipped header). */
+export const scrolledByBrowser = (box: HTMLElement) => box.scrollLeft !== pushed.get(box);
+
 /** The body's scroll carries the pinned boxes (header, totals) sideways. */
 export const followScroll = (boxes: ReadonlySet<HTMLElement>, left: number) => {
 	for (const box of boxes) {
-		box.scrollLeft = left;
+		pushScroll(box, left);
 	}
 };

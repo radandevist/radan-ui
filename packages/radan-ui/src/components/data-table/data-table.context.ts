@@ -1,6 +1,7 @@
 import { createContext, use, type RefObject } from 'react';
 
 import type { DataTableColumn, DataTableSorting, DataTableView } from './data-table.contract';
+import { pushScroll, scrolledByBrowser } from './data-table.hooks';
 
 /** What the root shares with its parts. */
 export type TableState = {
@@ -51,10 +52,10 @@ export const usePinnedRef = () => {
 		}
 		pinned.current.add(el);
 		// A box that mounts (or whose scroller is replaced) later than the body's scroll starts aligned with it.
-		el.scrollLeft = scroller?.scrollLeft ?? 0;
+		pushScroll(el, scroller?.scrollLeft ?? 0);
 		// The browser may scroll the box itself (focus, click on a clipped header): the body follows, which realigns the others.
 		const onScroll = () => {
-			if (scroller) {
+			if (scroller && scrolledByBrowser(el)) {
 				scroller.scrollLeft = el.scrollLeft;
 			}
 		};

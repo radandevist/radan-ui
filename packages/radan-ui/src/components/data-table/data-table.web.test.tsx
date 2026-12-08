@@ -109,6 +109,17 @@ describe('DataTable', () => {
 		expect(foot.scrollLeft).toBe(80);
 	});
 
+	it('does not move the body back on the late scroll event of a header the body itself moved', () => {
+		render(<Plain />);
+		const head = screen.getByRole('columnheader', { name: 'ID' }).closest('div')!;
+		const body = screen.getByRole('cell', { name: 'A-1' }).closest('div')!;
+		body.scrollLeft = 100;
+		fireEvent.scroll(body);
+		body.scrollLeft = 200;
+		fireEvent.scroll(head);
+		expect(body.scrollLeft).toBe(200);
+	});
+
 	it('shows the totals row by column id, empty where a column has none', () => {
 		render(<Plain />);
 		expect(screen.getByText('3 rows').getAttribute('title')).toBe('3 rows');
