@@ -97,6 +97,18 @@ describe('DataTable', () => {
 		expect(box().scrollLeft).toBe(0);
 	});
 
+	it('carries the body and the totals along when the header itself scrolls', () => {
+		render(<Plain />);
+		const head = screen.getByRole('columnheader', { name: 'ID' }).closest('div')!;
+		const body = screen.getByRole('cell', { name: 'A-1' }).closest('div')!;
+		const foot = screen.getByText('3 rows').closest('.overflow-hidden')!;
+		head.scrollLeft = 80;
+		fireEvent.scroll(head);
+		expect(body.scrollLeft).toBe(80);
+		fireEvent.scroll(body);
+		expect(foot.scrollLeft).toBe(80);
+	});
+
 	it('shows the totals row by column id, empty where a column has none', () => {
 		render(<Plain />);
 		expect(screen.getByText('3 rows').getAttribute('title')).toBe('3 rows');
