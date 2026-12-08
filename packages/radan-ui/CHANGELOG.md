@@ -1,5 +1,15 @@
 # @radandevist/radan-ui
 
+## 0.20.0
+
+### Minor Changes
+
+- [#114](https://github.com/radandevist/radan-ui/pull/114) [`4777dc3`](https://github.com/radandevist/radan-ui/commit/4777dc38bd873e59bf2f85f74f82e9014969c9c7) Thanks [@radandevist](https://github.com/radandevist)! - Add the ready-made error screens to `@radandevist/radan-ui/app-state`: `NotFoundState`, `ForbiddenState`, `ServerErrorState`, `LoadErrorState` and `OfflineState`, ShopKartOS's pictogram and tone pairings with the text and actions passed as children (no i18n, router or fetch). A not-found screen carries no retry button. New rule `docs/rules/error-and-empty-states.md`.
+
+### Patch Changes
+
+- [#117](https://github.com/radandevist/radan-ui/pull/117) [`3e2cf7e`](https://github.com/radandevist/radan-ui/commit/3e2cf7eb4d4b8f7f61c68037179bc2a017e6a734) Thanks [@radandevist](https://github.com/radandevist)! - Fix `DataTable` header and totals drifting from the rows when the rows are scrolled sideways or the header is scrolled by the browser (click or focus on a clipped header).
+
 ## 0.19.0
 
 ### Minor Changes
