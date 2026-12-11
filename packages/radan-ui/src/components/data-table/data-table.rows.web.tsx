@@ -18,7 +18,7 @@ import { footBlock, groupCell, lineBlock, lineCell, pinnedFirst, rowCell, rowHei
 const ROW_HOVER = 'group-hover/row:bg-card group-focus-visible/row:bg-card';
 
 /** Focus drawn inside the cell (the scroller clips an outside outline), scrolled clear of the 40 px pinned rows. */
-const GRID_FOCUS =
+export const GRID_FOCUS =
 	'scroll-my-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring/50';
 
 /** A cell's place among its row's cells: a line's inset and a foot's closing block need it for gutter and corners. */
@@ -82,7 +82,11 @@ export const DataTableCell = ({ className, children, ...props }: DataTableCellPr
 	);
 };
 
-/** A plain row, `group/row` so its cells follow the hover. In a grid its key handlers get the `td` as `e.target`. */
+/**
+ * A plain row: 48 px, `group/row` so its cells follow the hover. Handlers and `tabIndex` come from the caller. In a
+ * keyboard grid do not give the row a `tabIndex` (it would be a second tab stop, and arrows do nothing from the row),
+ * and its key handlers get the `td` as `e.target`: do not guard on `e.target === e.currentTarget`.
+ */
 export const DataTableRow = ({ className, children, ...props }: DataTableRowProps) => {
 	const { rowHeight = 48, grid } = useTableState();
 	return (

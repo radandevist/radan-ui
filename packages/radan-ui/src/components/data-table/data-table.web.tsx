@@ -1,4 +1,4 @@
-import { Children, isValidElement, useRef, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
 import { TableContext, useDataTableScroller, usePinnedRef, useTableState } from './data-table.context';
@@ -21,10 +21,13 @@ import {
 	DataTableGroupLine,
 	DataTableGroupLines,
 	DataTableRow,
+	GRID_FOCUS,
 } from './data-table.rows.web';
 import { TableShell } from './data-table.shell.web';
 import { DataTableSkeleton } from './data-table.skeleton.web';
 import { footCell, frame } from './data-table.variants';
+
+let warned = false;
 
 /** The root holds what the parts share (columns, sort, scroller); it draws nothing itself. */
 const DataTableRoot = ({
@@ -70,13 +73,21 @@ const DataTableCards = ({ className, children, ...props }: DataTableCardsProps) 
 	);
 };
 
-/** The table from md: fills the height left, the page scrolls it. Holds `Head`, `Footer`, `Body`. In a grid: name it with `aria-label`. */
+/**
+ * The table from md: it fills the height left (min 320 px) and the page scrolls it. Compose `Head`, `Footer` and `Body`
+ * inside it. While the page scrolls the table ignores the pointer (no hover repaints). With `navigation="grid"` it is
+ * the grid (head, rows and totals belong to it): name it with `aria-label`.
+ */
 const DataTableTable = ({ className, children, ...props }: DataTableTableProps) => {
 	const { view, scroller, grid } = useTableState();
-	if (grid && !props['aria-label'] && !props['aria-labelledby'] && process.env.NODE_ENV !== 'production') {
-		// oxlint-disable-next-line house/no-console-in-source -- a dev-only diagnostic: the library has no logger
-		console.warn('[radan-ui] DataTable navigation="grid": give DataTable.Table an aria-label to name the grid.');
-	}
+	const named = Boolean(props['aria-label'] ?? props['aria-labelledby']);
+	useEffect(() => {
+		if (grid && !named && !warned && process.env.NODE_ENV !== 'production') {
+			warned = true;
+			// oxlint-disable-next-line house/no-console-in-source -- a dev-only diagnostic: the library has no logger
+			console.warn('[radan-ui] DataTable navigation="grid": give DataTable.Table an aria-label to name the grid.');
+		}
+	}, [grid, named]);
 	// State, not a ref: the effect must run once the frame exists.
 	const [box, setBox] = useState<HTMLDivElement | null>(null);
 	useNoHoverWhileScrolling(box);
@@ -96,13 +107,18 @@ const DataTableTable = ({ className, children, ...props }: DataTableTableProps) 
 	);
 };
 
-/** The totals row: a table of its own, pinned at the page's bottom, following the rows sideways, shown after them. */
+/**
+ * The totals row, over every row of the list: a table of its own, pinned at the bottom of the page as the header is at
+ * its top, and following the rows sideways. Shown after the rows (`order-last`) wherever it stands in the markup, so a
+ * slow link streams it in at once, not after every row. In a grid the arrows reach it from the last row.
+ */
 const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTableFooterProps) => {
 	const { columns, grid } = useTableState();
 	const pinnedRef = usePinnedRef();
 	return (
 		<div
 			ref={pinnedRef}
+			data-grid-foot
 			className={cn('sticky z-10 order-last shrink-0 overflow-hidden bg-background', bottom, className)}
 		>
 			<TableShell columns={columns}>
@@ -112,8 +128,9 @@ const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTabl
 							<td
 								key={column.id}
 								role={grid ? 'gridcell' : undefined}
+								tabIndex={grid ? -1 : undefined}
 								title={totals.get(column.id)}
-								className={footCell}
+								className={cn(footCell, grid && GRID_FOCUS)}
 							>
 								{totals.get(column.id)}
 							</td>
@@ -139,7 +156,10 @@ const DataTableEmpty = ({ children }: DataTableEmptyProps) => {
 
 const isEmpty = (node: ReactNode) => isValidElement(node) && node.type === DataTableEmpty;
 
-/** The scrolling rows (`Row`s, `Group`s), then a spacer taking the height left. Without rows, `Empty` shows. */
+/**
+ * The scrolling rows (`Row`s and `Group`s), then a spacer that takes the height left and carries the vertical lines.
+ * Without rows the `Empty` child shows instead. Its scroll carries the pinned header and totals along.
+ */
 const DataTableBody = ({ children }: DataTableBodyProps) => {
 	const { columns, setScroller, pinned, grid, scroller } = useTableState();
 	useGridNavigation(scroller, grid);

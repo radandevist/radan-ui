@@ -4,8 +4,12 @@ const ROW = 'tr:not([data-grid-skip], [hidden], [aria-hidden="true"])';
 
 const rowsOf = (root: HTMLElement) =>
 	Array.from(root.querySelectorAll<HTMLTableRowElement>(`:scope > table > tbody > ${ROW}`));
+/** The body's rows, then the totals row (the frame's `[data-grid-foot]`). */
 const gridOf = (root: HTMLElement) =>
-	rowsOf(root).map((row) => Array.from(row.querySelectorAll<HTMLTableCellElement>(':scope > td')));
+	[
+		...rowsOf(root),
+		...(root.parentElement?.querySelectorAll<HTMLTableRowElement>('[data-grid-foot] > table > tbody > tr') ?? []),
+	].map((row) => Array.from(row.querySelectorAll<HTMLTableCellElement>(':scope > td')));
 
 const MOVES = new Map<string, readonly [number, number]>([
 	['ArrowDown', [1, 0]],
@@ -33,6 +37,7 @@ export const useGridNavigation = (root: HTMLElement | null, enabled: boolean) =>
 		if (!root || !enabled) {
 			return;
 		}
+		const frame = root.parentElement ?? root;
 		let stop: HTMLTableCellElement | null = null;
 		let focused = false;
 		let vertical = false;
@@ -45,14 +50,14 @@ export const useGridNavigation = (root: HTMLElement | null, enabled: boolean) =>
 			stop = cell;
 		};
 		const apply = () => {
-			if (stop?.isConnected && root.contains(stop) && stop.parentElement?.matches(ROW)) {
+			if (stop?.isConnected && frame.contains(stop) && stop.parentElement?.matches(ROW)) {
 				return;
 			}
 			const grid = gridOf(root);
 			const cells = grid[Math.min(at.row, grid.length - 1)];
 			const next = cells?.[Math.min(at.col, cells.length - 1)];
 			if (next) {
-				const lost = focused && (document.activeElement === stop || !root.contains(document.activeElement));
+				const lost = focused && (document.activeElement === stop || !frame.contains(document.activeElement));
 				take(next);
 				if (lost) {
 					next.focus();
@@ -93,22 +98,29 @@ export const useGridNavigation = (root: HTMLElement | null, enabled: boolean) =>
 			vertical = false;
 		};
 		const onFocusOut = (e: FocusEvent) => {
-			// A removed cell fires no focusout with a target.
 			if (e.relatedTarget) {
 				focused = false;
+				return;
 			}
+			// Focus went nowhere (a click on the page, a blur) or its cell was removed. A removal is seen by `apply` first
+			// (a microtask); if the stop is still there afterwards, focus is gone for good.
+			setTimeout(() => {
+				if (stop?.isConnected && !frame.contains(document.activeElement)) {
+					focused = false;
+				}
+			}, 0);
 		};
 		apply();
 		const observer = new MutationObserver(apply);
 		observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
-		root.addEventListener('focusin', onFocusIn);
-		root.addEventListener('focusout', onFocusOut);
-		root.addEventListener('keydown', onKeyDown);
+		frame.addEventListener('focusin', onFocusIn);
+		frame.addEventListener('focusout', onFocusOut);
+		frame.addEventListener('keydown', onKeyDown);
 		return () => {
 			observer.disconnect();
-			root.removeEventListener('focusin', onFocusIn);
-			root.removeEventListener('focusout', onFocusOut);
-			root.removeEventListener('keydown', onKeyDown);
+			frame.removeEventListener('focusin', onFocusIn);
+			frame.removeEventListener('focusout', onFocusOut);
+			frame.removeEventListener('keydown', onKeyDown);
 		};
 	}, [root, enabled]);
 };

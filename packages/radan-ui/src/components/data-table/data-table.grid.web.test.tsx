@@ -131,6 +131,52 @@ describe('DataTable navigation="grid"', () => {
 		});
 	});
 
+	it('does not pull the focus back when it went nowhere and the stop row is then removed', async () => {
+		render(<Grid />);
+		const stop = cell('C2');
+		stop.focus();
+		stop.blur();
+		await new Promise((r) => setTimeout(r, 5));
+		fireEvent.click(screen.getByRole('button', { name: 'shrink' }));
+		await vi.waitFor(() => {
+			expect(screen.queryByRole('gridcell', { name: /^C2/ })).toBeNull();
+		});
+		await new Promise((r) => setTimeout(r, 5));
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it('reaches the totals row with the arrows', () => {
+		render(
+			<DataTable columns={columns} navigation="grid">
+				<DataTable.Table aria-label="Totals">
+					<DataTable.Footer
+						totals={
+							new Map([
+								['id', 'T1'],
+								['name', 'T2'],
+								['total', 'T3'],
+							])
+						}
+					/>
+					<DataTable.Body>
+						<DataTable.Row>
+							<DataTable.Cell>R1</DataTable.Cell>
+							<DataTable.Cell>R2</DataTable.Cell>
+							<DataTable.Cell>R3</DataTable.Cell>
+						</DataTable.Row>
+					</DataTable.Body>
+				</DataTable.Table>
+			</DataTable>,
+		);
+		cell('R2').focus();
+		fireEvent.keyDown(cell('R2'), { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(cell('T2'));
+		fireEvent.keyDown(cell('T2'), { key: 'ArrowRight' });
+		expect(document.activeElement).toBe(cell('T3'));
+		fireEvent.keyDown(cell('T3'), { key: 'ArrowUp' });
+		expect(document.activeElement).toBe(cell('R3'));
+	});
+
 	it('keeps the tab stop on the focused cell when rows are reordered or inserted', async () => {
 		render(<Grid />);
 		const focused = cell('B2');

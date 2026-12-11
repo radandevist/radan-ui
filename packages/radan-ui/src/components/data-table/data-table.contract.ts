@@ -38,7 +38,9 @@ export type DataTableProps = {
 	/**
 	 * `'grid'` turns the table into an ARIA grid (name it with `aria-label` on `DataTable.Table`): one cell is the tab
 	 * stop, the arrows, Home and End move between cells (Enter and the rest stay the row's own). Controls inside cells
-	 * keep their place in the Tab order and their own arrows. Without it the table is a plain table.
+	 * keep their place in the Tab order and their own arrows; the arrows reach the totals row too. Cells scroll clear of a
+	 * 40 px pinned header and totals row; taller ones need `scroll-padding` on the page's scroller. Without it the table is
+	 * a plain table.
 	 */
 	navigation?: 'grid';
 	sorting?: DataTableSorting;
