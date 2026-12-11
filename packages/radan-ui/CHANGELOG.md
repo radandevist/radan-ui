@@ -1,5 +1,11 @@
 # @radandevist/radan-ui
 
+## 0.21.0
+
+### Minor Changes
+
+- [#119](https://github.com/radandevist/radan-ui/pull/119) [`dfc2ad4`](https://github.com/radandevist/radan-ui/commit/dfc2ad4fc27b09ff4bcf49a769e098f9daa80ac4) Thanks [@radandevist](https://github.com/radandevist)! - `DataTable` now has a fluid column, a row height and an optional keyboard grid. A column without `width` takes the space the others leave (at least 160 px). `rowHeight` (44, 48, 52 or 56) sets the height of rows and group heads; 48 stays the default. `navigation="grid"` makes the table an ARIA grid (name it with `aria-label` on `DataTable.Table`; the headers are its column headers) with one cell as the tab stop: the arrow keys, Home and End move between cells, and Enter still belongs to the row. Controls inside cells keep their own Tab stops and arrows. Tables that use none of these look and behave as before.
+
 ## 0.20.0
 
 ### Minor Changes
