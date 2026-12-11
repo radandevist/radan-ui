@@ -27,7 +27,7 @@ export type DataTableColumn = {
 /** Which side renders: `table` (from md), `cards` (below md); unknown renders both, each hiding itself on the other side. */
 export type DataTableView = 'table' | 'cards';
 
-/** A row's height in px: 48 unless the table says otherwise. */
+/** A row's height in px (a Tailwind step: 11, 12, 13 or 14): 48 unless the table says otherwise. */
 export type DataTableRowHeight = 44 | 48 | 52 | 56;
 
 export type DataTableProps = {
@@ -36,8 +36,9 @@ export type DataTableProps = {
 	/** The height of the plain rows and group heads, 48 by default. */
 	rowHeight?: DataTableRowHeight;
 	/**
-	 * `'grid'` turns the rows into a keyboard grid: one cell is the tab stop, the arrows, Home and End move between cells
-	 * (Enter and the rest stay the row's own). Without it the table is a plain table.
+	 * `'grid'` turns the table into an ARIA grid (name it with `aria-label` on `DataTable.Table`): one cell is the tab
+	 * stop, the arrows, Home and End move between cells (Enter and the rest stay the row's own). Controls inside cells
+	 * keep their place in the Tab order and their own arrows. Without it the table is a plain table.
 	 */
 	navigation?: 'grid';
 	sorting?: DataTableSorting;
@@ -59,11 +60,7 @@ export type DataTableHeadProps = {
 	className?: string;
 };
 
-export type DataTableBodyProps = {
-	/** Names the grid for screen readers (translated), used when `navigation="grid"`. */
-	'aria-label'?: string;
-	children?: ReactNode;
-};
+export type DataTableBodyProps = { children?: ReactNode };
 export type DataTableEmptyProps = { children?: ReactNode };
 
 export type DataTableFooterProps = {

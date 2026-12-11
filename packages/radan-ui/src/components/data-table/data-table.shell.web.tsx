@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
+import { useTableState } from './data-table.context';
 import type { DataTableColumn } from './data-table.contract';
 import { table } from './data-table.variants';
 
@@ -16,7 +17,7 @@ export const minWidthOf = (columns: readonly DataTableColumn[]) => {
 	return total;
 };
 
-/** A `<table>` on the columns' widths: the head, the body and the totals are three of them, so they line up. */
+/** A `<table>` on the columns' widths (head, body, totals: three of them, aligned); presentational in a grid. */
 export const TableShell = ({
 	columns,
 	className,
@@ -26,13 +27,21 @@ export const TableShell = ({
 	columns: readonly DataTableColumn[];
 	className?: string;
 	children?: ReactNode;
-} & Omit<ComponentPropsWithoutRef<'table'>, 'className' | 'children'>) => (
-	<table {...props} className={cn(table, className)} style={{ minWidth: minWidthOf(columns) }}>
-		<colgroup>
-			{columns.map((column) => (
-				<col key={column.id} style={column.width === undefined ? undefined : { width: column.width }} />
-			))}
-		</colgroup>
-		{children}
-	</table>
-);
+} & Omit<ComponentPropsWithoutRef<'table'>, 'className' | 'children' | 'style' | 'role'>) => {
+	const { grid } = useTableState();
+	return (
+		<table
+			{...props}
+			role={grid ? 'presentation' : undefined}
+			className={cn(table, className)}
+			style={{ minWidth: minWidthOf(columns) }}
+		>
+			<colgroup>
+				{columns.map((column) => (
+					<col key={column.id} style={column.width === undefined ? undefined : { width: column.width }} />
+				))}
+			</colgroup>
+			{children}
+		</table>
+	);
+};

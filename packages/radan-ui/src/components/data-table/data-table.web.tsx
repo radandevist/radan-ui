@@ -70,12 +70,13 @@ const DataTableCards = ({ className, children, ...props }: DataTableCardsProps) 
 	);
 };
 
-/**
- * The table from md: it fills the height left (min 320 px) and the page scrolls it. Compose `Head`, `Footer` and `Body`
- * inside it. While the page scrolls the table ignores the pointer (no hover repaints).
- */
+/** The table from md: fills the height left, the page scrolls it. Holds `Head`, `Footer`, `Body`. In a grid: name it with `aria-label`. */
 const DataTableTable = ({ className, children, ...props }: DataTableTableProps) => {
-	const { view, scroller } = useTableState();
+	const { view, scroller, grid } = useTableState();
+	if (grid && !props['aria-label'] && !props['aria-labelledby'] && process.env.NODE_ENV !== 'production') {
+		// oxlint-disable-next-line house/no-console-in-source -- a dev-only diagnostic: the library has no logger
+		console.warn('[radan-ui] DataTable navigation="grid": give DataTable.Table an aria-label to name the grid.');
+	}
 	// State, not a ref: the effect must run once the frame exists.
 	const [box, setBox] = useState<HTMLDivElement | null>(null);
 	useNoHoverWhileScrolling(box);
@@ -84,19 +85,20 @@ const DataTableTable = ({ className, children, ...props }: DataTableTableProps) 
 		return null;
 	}
 	return (
-		<div {...props} ref={setBox} className={cn(frame, 'data-scrolling:pointer-events-none', className)}>
+		<div
+			role={grid ? 'grid' : undefined}
+			{...props}
+			ref={setBox}
+			className={cn(frame, 'data-scrolling:pointer-events-none', className)}
+		>
 			{children}
 		</div>
 	);
 };
 
-/**
- * The totals row, over every row of the list: a table of its own, pinned at the bottom of the page as the header is at
- * its top, and following the rows sideways. Shown after the rows (`order-last`) wherever it stands in the markup, so a
- * slow link streams it in at once, not after every row.
- */
+/** The totals row: a table of its own, pinned at the page's bottom, following the rows sideways, shown after them. */
 const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTableFooterProps) => {
-	const { columns } = useTableState();
+	const { columns, grid } = useTableState();
 	const pinnedRef = usePinnedRef();
 	return (
 		<div
@@ -104,10 +106,15 @@ const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTabl
 			className={cn('sticky z-10 order-last shrink-0 overflow-hidden bg-background', bottom, className)}
 		>
 			<TableShell columns={columns}>
-				<tbody>
-					<tr className="h-10 text-xs whitespace-nowrap text-muted-foreground">
+				<tbody role={grid ? 'rowgroup' : undefined}>
+					<tr role={grid ? 'row' : undefined} className="h-10 text-xs whitespace-nowrap text-muted-foreground">
 						{columns.map((column) => (
-							<td key={column.id} title={totals.get(column.id)} className={footCell}>
+							<td
+								key={column.id}
+								role={grid ? 'gridcell' : undefined}
+								title={totals.get(column.id)}
+								className={footCell}
+							>
 								{totals.get(column.id)}
 							</td>
 						))}
@@ -120,10 +127,10 @@ const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTabl
 
 /** What an empty list shows instead of the rows, centred in the visible width (the scroller's), not the whole table. */
 const DataTableEmpty = ({ children }: DataTableEmptyProps) => {
-	const { columns } = useTableState();
+	const { columns, grid } = useTableState();
 	return (
-		<tr data-grid-skip>
-			<td colSpan={columns.length} className="p-0 whitespace-normal">
+		<tr role={grid ? 'row' : undefined} data-grid-skip>
+			<td role={grid ? 'gridcell' : undefined} colSpan={columns.length} className="p-0 whitespace-normal">
 				<div className="sticky left-0 w-[100cqw]">{children}</div>
 			</td>
 		</tr>
@@ -132,11 +139,8 @@ const DataTableEmpty = ({ children }: DataTableEmptyProps) => {
 
 const isEmpty = (node: ReactNode) => isValidElement(node) && node.type === DataTableEmpty;
 
-/**
- * The scrolling rows (`Row`s and `Group`s), then a spacer that takes the height left and carries the vertical lines.
- * Without rows the `Empty` child shows instead. Its scroll carries the pinned header and totals along.
- */
-const DataTableBody = ({ 'aria-label': label, children }: DataTableBodyProps) => {
+/** The scrolling rows (`Row`s, `Group`s), then a spacer taking the height left. Without rows, `Empty` shows. */
+const DataTableBody = ({ children }: DataTableBodyProps) => {
 	const { columns, setScroller, pinned, grid, scroller } = useTableState();
 	useGridNavigation(scroller, grid);
 	const parts = Children.toArray(children);
@@ -152,13 +156,8 @@ const DataTableBody = ({ 'aria-label': label, children }: DataTableBodyProps) =>
 		>
 			{/* Full height only once the spacer is there: while the page streams in (a slow link), the rows that
 			    arrived would share the height left and show stretched until the rest came. */}
-			<TableShell
-				columns={columns}
-				role={grid ? 'grid' : undefined}
-				aria-label={grid ? label : undefined}
-				className="[&:has(tr[data-spacer])]:h-full"
-			>
-				<tbody>
+			<TableShell columns={columns} className="[&:has(tr[data-spacer])]:h-full">
+				<tbody role={grid ? 'rowgroup' : undefined}>
 					{rows.length === 0 ? empty : rows}
 					{/* One bordered cell per column. With rows, `h-full` claims the height itself: left over, the browser would
 					    share it out over the auto-height rows. Empty, the empty state keeps its share. */}
@@ -179,11 +178,7 @@ const DataTableBody = ({ 'aria-label': label, children }: DataTableBodyProps) =>
 	);
 };
 
-/**
- * A list table from md, cards below (supplied by the caller): `DataTable` holds the columns and the sort, `Table` the
- * frame with its `Head`, `Body` (`Row`s, or `Group`s of a head row and its lines) and `Footer` (totals); `Cards` the
- * phone view; `Empty` an empty list; `Skeleton` the loading shape.
- */
+/** A list table from md, cards below (the caller's): `Table` frames `Head`, `Body` (`Row`s, `Group`s), `Footer`; `Empty`, `Skeleton`. */
 export const DataTable = Object.assign(DataTableRoot, {
 	Table: DataTableTable,
 	Cards: DataTableCards,

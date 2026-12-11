@@ -11,15 +11,15 @@ import type {
 	DataTableGroupProps,
 	DataTableRowProps,
 } from './data-table.contract';
-import { footBlock, groupCell, lineBlock, lineCell, pinnedFirst, rowCell } from './data-table.variants';
+import { footBlock, groupCell, lineBlock, lineCell, pinnedFirst, rowCell, rowHeights } from './data-table.variants';
 
 // Hover paints every cell `bg-card` at once (the sticky first cell too; no fade, which repainted the row on every
 // frame). A caller's `group/row` on the `tr` is what the cells follow.
 const ROW_HOVER = 'group-hover/row:bg-card group-focus-visible/row:bg-card';
 
-/** A cell of a keyboard grid shows its focus inside itself (the scroller would clip an outside outline). */
+/** Focus drawn inside the cell (the scroller clips an outside outline), scrolled clear of the 40 px pinned rows. */
 const GRID_FOCUS =
-	'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring/50';
+	'scroll-my-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring/50';
 
 /** A cell's place among its row's cells: a line's inset and a foot's closing block need it for gutter and corners. */
 const Positioned = ({ children }: { children?: ReactNode }) => {
@@ -43,16 +43,12 @@ const insetClasses = (index: number, count: number, first: boolean, last: boolea
 		last && index === count - 1 && 'rounded-br-card',
 	);
 
-/**
- * One cell, dressed by the row it sits in: a plain row's (border, hover), a group head's (card colour), a line's (the
- * 44 px block of the inset) or a foot's. The first cell of every row is pinned left. `className` lands on the `td`.
- */
+/** One cell, dressed by its row's kind (row, group head, line, foot); the first is pinned left. `className` lands on the `td`. */
 export const DataTableCell = ({ className, children, ...props }: DataTableCellProps) => {
 	const row = use(RowContext);
 	const { index, count } = use(CellPositionContext);
 	const { grid } = useTableState();
-	// In a keyboard grid the cell says so and shows its focus; `useGridNavigation` hands out the tab stop.
-	const cellProps = grid ? { role: 'gridcell', ...props } : props;
+	const cellProps = grid ? { role: 'gridcell', tabIndex: -1, ...props } : props;
 	const cls = cn(grid && GRID_FOCUS, className);
 	if (row.kind === 'line') {
 		return (
@@ -86,15 +82,11 @@ export const DataTableCell = ({ className, children, ...props }: DataTableCellPr
 	);
 };
 
-/** A plain row: 48 px, `group/row` so its cells follow the hover. Handlers and `tabIndex` come from the caller. */
-export const DataTableRow = ({ className, style, children, ...props }: DataTableRowProps) => {
-	const { rowHeight } = useTableState();
+/** A plain row, `group/row` so its cells follow the hover. In a grid its key handlers get the `td` as `e.target`. */
+export const DataTableRow = ({ className, children, ...props }: DataTableRowProps) => {
+	const { rowHeight = 48, grid } = useTableState();
 	return (
-		<tr
-			{...props}
-			style={rowHeight ? { height: rowHeight, ...style } : style}
-			className={cn('group/row', !rowHeight && 'h-12', className)}
-		>
+		<tr role={grid ? 'row' : undefined} {...props} className={cn('group/row', rowHeights[rowHeight], className)}>
 			{children}
 		</tr>
 	);
@@ -106,16 +98,12 @@ export const DataTableGroup = ({ open = true, children }: DataTableGroupProps) =
 );
 
 /** The group's own row on the table's columns, no bottom border while its lines show. */
-const DataTableGroupHead = ({ className, style, children, ...props }: DataTableGroupHeadProps) => {
+const DataTableGroupHead = ({ className, children, ...props }: DataTableGroupHeadProps) => {
 	const { open } = use(GroupContext);
-	const { rowHeight } = useTableState();
+	const { rowHeight = 48, grid } = useTableState();
 	return (
 		<RowContext value={{ kind: 'head', open }}>
-			<tr
-				{...props}
-				style={rowHeight ? { height: rowHeight, ...style } : style}
-				className={cn(!rowHeight && 'h-12', className)}
-			>
+			<tr role={grid ? 'row' : undefined} {...props} className={cn(rowHeights[rowHeight], className)}>
 				{children}
 			</tr>
 		</RowContext>
@@ -125,10 +113,11 @@ const DataTableGroupHead = ({ className, style, children, ...props }: DataTableG
 /** One line of the inset as a real row (`Positioned` gives each cell its index for the gutter). */
 const DataTableGroupLine = ({ className, children, ...props }: DataTableGroupLineProps) => {
 	const { open } = use(GroupContext);
+	const { grid } = useTableState();
 	const place = use(LinePlaceContext);
 	return (
 		<RowContext value={{ kind: 'line', ...place }}>
-			<tr {...props} hidden={!open} inert={!open} className={className}>
+			<tr role={grid ? 'row' : undefined} {...props} hidden={!open} inert={!open} className={className}>
 				<Positioned>{children}</Positioned>
 			</tr>
 		</RowContext>
@@ -138,9 +127,10 @@ const DataTableGroupLine = ({ className, children, ...props }: DataTableGroupLin
 /** The closing row of a group (a "show more" row): its first cell is pinned and may hold a button. */
 const DataTableGroupFoot = ({ className, children, ...props }: DataTableGroupFootProps) => {
 	const { open } = use(GroupContext);
+	const { grid } = useTableState();
 	return (
 		<RowContext value={{ kind: 'foot' }}>
-			<tr {...props} hidden={!open} inert={!open} className={className}>
+			<tr role={grid ? 'row' : undefined} {...props} hidden={!open} inert={!open} className={className}>
 				<Positioned>{children}</Positioned>
 			</tr>
 		</RowContext>
@@ -162,10 +152,7 @@ const GroupSpacer = () => {
 	);
 };
 
-/**
- * The group's lines: each `Group.Line` knows whether it is the first or last of the inset (the corners), a `Group.Foot`
- * among them closes the block instead of the last line. The band follows.
- */
+/** The group's lines: each knows if it is first or last of the inset; a `Foot` closes it; the band follows. */
 const DataTableGroupLines = ({ children }: DataTableGroupLinesProps) => {
 	const parts = Children.toArray(children);
 	const isFoot = (part: ReactNode) => isValidElement(part) && part.type === DataTableGroupFoot;

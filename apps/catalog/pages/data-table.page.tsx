@@ -243,15 +243,15 @@ const fluidColumns: DataTableColumn[] = columns.map((column) =>
 
 const FluidGrid = () => (
 	<DataTable columns={fluidColumns} rowHeight={56} navigation="grid">
-		<DataTable.Table>
+		<DataTable.Table aria-label="Orders">
 			<DataTable.Head top="md:static" />
-			<DataTable.Body aria-label="Orders">
+			<DataTable.Body>
 				{rows.map(([id, item, date, total]) => (
 					<DataTable.Row key={id}>
 						<DataTable.Cell>{id}</DataTable.Cell>
 						<DataTable.Cell>{item}</DataTable.Cell>
 						<DataTable.Cell>{date}</DataTable.Cell>
-						<DataTable.Cell>{total}</DataTable.Cell>
+						<DataTable.Cell className="text-right tabular-nums">{total}</DataTable.Cell>
 					</DataTable.Row>
 				))}
 			</DataTable.Body>

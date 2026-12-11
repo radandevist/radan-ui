@@ -22,10 +22,16 @@ const Grid = ({ initial = ['A', 'B', 'C'], onOpen }: { initial?: string[]; onOpe
 			<button type="button" onClick={() => setRows(['A'])}>
 				shrink
 			</button>
+			<button type="button" onClick={() => setRows((r) => [...r].reverse())}>
+				reverse
+			</button>
+			<button type="button" onClick={() => setRows((r) => ['Z', ...r])}>
+				insert
+			</button>
 			<DataTable columns={columns} navigation="grid">
-				<DataTable.Table>
+				<DataTable.Table aria-label="Orders">
 					<DataTable.Head />
-					<DataTable.Body aria-label="Orders">
+					<DataTable.Body>
 						{rows.map((id) => (
 							<DataTable.Row key={id} onKeyDown={(e) => e.key === 'Enter' && onOpen?.(id)}>
 								<DataTable.Cell>{id}1</DataTable.Cell>
@@ -106,13 +112,55 @@ describe('DataTable navigation="grid"', () => {
 		expect(onOpen).toHaveBeenCalledWith('B');
 	});
 
-	it('keeps a tab stop when the list shrinks', async () => {
+	it('keeps a tab stop, and the focus, when the focused row goes', async () => {
 		render(<Grid />);
 		cell('C2').focus();
 		fireEvent.click(screen.getByRole('button', { name: 'shrink' }));
 		await vi.waitFor(() => {
 			expect(screen.getAllByRole('gridcell').filter((c) => c.tabIndex === 0)).toEqual([cell('A2')]);
+			expect(document.activeElement).toBe(cell('A2'));
 		});
+	});
+
+	it('does not take the focus back after it left the grid', async () => {
+		render(<Grid />);
+		cell('C2').focus();
+		screen.getByRole('button', { name: 'shrink' }).focus();
+		await vi.waitFor(() => {
+			expect(document.activeElement).toBe(screen.getByRole('button', { name: 'shrink' }));
+		});
+	});
+
+	it('keeps the tab stop on the focused cell when rows are reordered or inserted', async () => {
+		render(<Grid />);
+		const focused = cell('B2');
+		focused.focus();
+		fireEvent.click(screen.getByRole('button', { name: 'reverse' }));
+		await vi.waitFor(() => {
+			expect(screen.getAllByRole('gridcell').filter((c) => c.tabIndex === 0)).toEqual([focused]);
+		});
+		fireEvent.click(screen.getByRole('button', { name: 'insert' }));
+		await vi.waitFor(() => {
+			expect(screen.getAllByRole('gridcell').filter((c) => c.tabIndex === 0)).toEqual([focused]);
+		});
+		expect(document.activeElement).toBe(focused);
+	});
+
+	it('keeps the wanted column through a shorter row', () => {
+		render(<Groups />);
+		cell('L3').focus();
+		fireEvent.keyDown(cell('L3'), { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(cell('F1'));
+		fireEvent.keyDown(cell('F1'), { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(cell('M3'));
+	});
+
+	it('names the columns: the headers belong to the grid', () => {
+		render(<Grid />);
+		const grid = screen.getByRole('grid', { name: 'Orders' });
+		expect(grid.contains(screen.getByRole('columnheader', { name: 'Total' }))).toBe(true);
+		expect(grid.querySelectorAll('[role="row"]').length).toBeGreaterThan(3);
+		expect(screen.queryByRole('table')).toBeNull();
 	});
 
 	it('stays a plain table without it', () => {
@@ -149,7 +197,7 @@ describe('DataTable fluid column and row height', () => {
 	});
 
 	it('sets the row height, 48 by default', () => {
-		const rowHeightOf = (rowHeight?: 44 | 56) => {
+		const rowHeightClass = (rowHeight?: 44 | 56) => {
 			const { container, unmount } = render(
 				<DataTable columns={columns} rowHeight={rowHeight}>
 					<DataTable.Table>
@@ -165,11 +213,112 @@ describe('DataTable fluid column and row height', () => {
 			if (!tr) {
 				throw new Error('no row');
 			}
-			const out = { style: tr.style.height, h12: tr.classList.contains('h-12') };
+			const out = ['h-11', 'h-12', 'h-14'].filter((c) => tr.classList.contains(c));
 			unmount();
 			return out;
 		};
-		expect(rowHeightOf()).toEqual({ style: '', h12: true });
-		expect(rowHeightOf(56)).toEqual({ style: '56px', h12: false });
+		expect(rowHeightClass()).toEqual(['h-12']);
+		expect(rowHeightClass(44)).toEqual(['h-11']);
+		expect(rowHeightClass(56)).toEqual(['h-14']);
+	});
+});
+
+const Groups = () => (
+	<DataTable columns={columns} rowHeight={56} navigation="grid">
+		<DataTable.Table aria-label="Groups">
+			<DataTable.Body>
+				<DataTable.Group open={false}>
+					<DataTable.Group.Head>
+						<DataTable.Cell>folded head</DataTable.Cell>
+					</DataTable.Group.Head>
+					<DataTable.Group.Lines>
+						<DataTable.Group.Line>
+							<DataTable.Cell>hidden1</DataTable.Cell>
+							<DataTable.Cell>hidden2</DataTable.Cell>
+							<DataTable.Cell>hidden3</DataTable.Cell>
+						</DataTable.Group.Line>
+					</DataTable.Group.Lines>
+				</DataTable.Group>
+				<DataTable.Group>
+					<DataTable.Group.Head>
+						<DataTable.Cell>H1</DataTable.Cell>
+					</DataTable.Group.Head>
+					<DataTable.Group.Lines>
+						<DataTable.Group.Line>
+							<DataTable.Cell>L1</DataTable.Cell>
+							<DataTable.Cell>L2</DataTable.Cell>
+							<DataTable.Cell>L3</DataTable.Cell>
+						</DataTable.Group.Line>
+						<DataTable.Group.Foot>
+							<DataTable.Cell>F1</DataTable.Cell>
+						</DataTable.Group.Foot>
+					</DataTable.Group.Lines>
+				</DataTable.Group>
+				<DataTable.Row>
+					<DataTable.Cell>M1</DataTable.Cell>
+					<DataTable.Cell>M2</DataTable.Cell>
+					<DataTable.Cell>M3</DataTable.Cell>
+				</DataTable.Row>
+			</DataTable.Body>
+		</DataTable.Table>
+	</DataTable>
+);
+
+describe('DataTable grid with groups', () => {
+	it('skips a folded group and the spacer bands, and a short head takes the last cell', () => {
+		render(<Groups />);
+		expect(screen.getByRole('gridcell', { name: 'folded head' }).tabIndex).toBe(0);
+		cell('folded head').focus();
+		fireEvent.keyDown(cell('folded head'), { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(cell('H1'));
+		fireEvent.keyDown(cell('H1'), { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(cell('L1'));
+		fireEvent.keyDown(cell('L1'), { key: 'ArrowRight' });
+		fireEvent.keyDown(cell('L2'), { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(cell('F1'));
+		fireEvent.keyDown(cell('F1'), { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(cell('M2'));
+		fireEvent.keyDown(cell('M2'), { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(cell('M2'));
+	});
+});
+
+describe('DataTable shape in the head, footer and skeleton', () => {
+	it('gives the head and footer tables the same fluid column', () => {
+		const { container } = render(
+			<DataTable columns={columns}>
+				<DataTable.Table>
+					<DataTable.Head />
+					<DataTable.Footer totals={new Map()} />
+					<DataTable.Body />
+				</DataTable.Table>
+			</DataTable>,
+		);
+		const tables = container.querySelectorAll('table');
+		expect(tables).toHaveLength(3);
+		for (const t of tables) {
+			expect(t.style.minWidth).toBe('360px');
+			const cols = t.querySelectorAll('col');
+			expect(cols[0]?.style.width).toBe('100px');
+			expect(cols[1]?.style.width).toBe('');
+		}
+	});
+
+	it('gives the skeleton and a group head the row height', () => {
+		const { container } = render(
+			<DataTable.Skeleton columns={columns} rowHeight={56}>
+				<DataTable.Row>
+					<DataTable.Cell>x</DataTable.Cell>
+				</DataTable.Row>
+				<DataTable.Group>
+					<DataTable.Group.Head>
+						<DataTable.Cell>g</DataTable.Cell>
+					</DataTable.Group.Head>
+				</DataTable.Group>
+			</DataTable.Skeleton>,
+		);
+		const rowsOf = container.querySelectorAll('tbody tr');
+		expect(rowsOf[0]?.classList.contains('h-14')).toBe(true);
+		expect(rowsOf[1]?.classList.contains('h-14')).toBe(true);
 	});
 });

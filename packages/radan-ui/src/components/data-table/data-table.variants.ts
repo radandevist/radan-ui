@@ -23,3 +23,5 @@ export const lineBlock =
 	'flex h-11 min-w-0 items-center gap-2 overflow-hidden border-r border-b border-border bg-background px-2';
 /** The 40 px closing row of a group (the "show more" row). */
 export const footBlock = 'h-10 min-w-0 border-b border-border bg-background';
+/** A row's height class by `rowHeight` (literal classes, so Tailwind sees them). */
+export const rowHeights = { 44: 'h-11', 48: 'h-12', 52: 'h-13', 56: 'h-14' } as const;
