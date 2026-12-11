@@ -177,6 +177,68 @@ describe('DataTable navigation="grid"', () => {
 		expect(document.activeElement).toBe(cell('R3'));
 	});
 
+	it('pads the scroll box of the cell it focuses, and finds the totals through a wrapper', () => {
+		const { container } = render(
+			<DataTable columns={columns} navigation="grid">
+				<DataTable.Table aria-label="Totals">
+					<DataTable.Footer
+						totals={
+							new Map([
+								['id', 'T1'],
+								['name', 'T2'],
+								['total', 'T3'],
+							])
+						}
+					/>
+					<div>
+						<DataTable.Body>
+							<DataTable.Row>
+								<DataTable.Cell>R1</DataTable.Cell>
+								<DataTable.Cell>R2</DataTable.Cell>
+								<DataTable.Cell>R3</DataTable.Cell>
+							</DataTable.Row>
+						</DataTable.Body>
+					</div>
+				</DataTable.Table>
+			</DataTable>,
+		);
+		const foot = container.querySelector<HTMLElement>('[data-grid-foot]');
+		cell('R2').focus();
+		fireEvent.keyDown(cell('R2'), { key: 'ArrowDown' });
+		expect(document.activeElement).toBe(cell('T2'));
+		fireEvent.keyDown(cell('T2'), { key: 'ArrowLeft' });
+		expect(document.activeElement).toBe(cell('T1'));
+		expect(foot?.style.scrollPaddingLeft).toBe('0px');
+	});
+
+	it('moves the tab stop off a totals cell when only the footer goes', async () => {
+		const Totals = () => {
+			const [on, setOn] = useState(true);
+			return (
+				<DataTable columns={columns} navigation="grid">
+					<button type="button" onClick={() => setOn(false)}>
+						drop
+					</button>
+					<DataTable.Table aria-label="Totals">
+						{on && <DataTable.Footer totals={new Map([['id', 'T1']])} />}
+						<DataTable.Body>
+							<DataTable.Row>
+								<DataTable.Cell>R1</DataTable.Cell>
+							</DataTable.Row>
+						</DataTable.Body>
+					</DataTable.Table>
+				</DataTable>
+			);
+		};
+		render(<Totals />);
+		cell('T1').focus();
+		expect(cell('T1').tabIndex).toBe(0);
+		fireEvent.click(screen.getByRole('button', { name: 'drop' }));
+		await vi.waitFor(() => {
+			expect(cell('R1').tabIndex).toBe(0);
+		});
+	});
+
 	it('keeps the tab stop on the focused cell when rows are reordered or inserted', async () => {
 		render(<Grid />);
 		const focused = cell('B2');

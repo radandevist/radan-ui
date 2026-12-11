@@ -4,11 +4,13 @@ const ROW = 'tr:not([data-grid-skip], [hidden], [aria-hidden="true"])';
 
 const rowsOf = (root: HTMLElement) =>
 	Array.from(root.querySelectorAll<HTMLTableRowElement>(`:scope > table > tbody > ${ROW}`));
+const frameOf = (root: HTMLElement) => root.closest<HTMLElement>('[role="grid"]') ?? root;
+
 /** The body's rows, then the totals row (the frame's `[data-grid-foot]`). */
 const gridOf = (root: HTMLElement) =>
 	[
 		...rowsOf(root),
-		...(root.parentElement?.querySelectorAll<HTMLTableRowElement>('[data-grid-foot] > table > tbody > tr') ?? []),
+		...frameOf(root).querySelectorAll<HTMLTableRowElement>('[data-grid-foot] > table > tbody > tr'),
 	].map((row) => Array.from(row.querySelectorAll<HTMLTableCellElement>(':scope > td')));
 
 const MOVES = new Map<string, readonly [number, number]>([
@@ -37,7 +39,7 @@ export const useGridNavigation = (root: HTMLElement | null, enabled: boolean) =>
 		if (!root || !enabled) {
 			return;
 		}
-		const frame = root.parentElement ?? root;
+		const frame = frameOf(root);
 		let stop: HTMLTableCellElement | null = null;
 		let focused = false;
 		let vertical = false;
@@ -92,7 +94,8 @@ export const useGridNavigation = (root: HTMLElement | null, enabled: boolean) =>
 			if (target) {
 				e.preventDefault();
 				// The pinned first column must not cover the cell scrolled into view.
-				root.style.scrollPaddingLeft = `${grid[next.row]?.[0]?.offsetWidth ?? 0}px`;
+				(target.closest<HTMLElement>('[data-grid-foot]') ?? root).style.scrollPaddingLeft =
+					`${grid[next.row]?.[0]?.offsetWidth ?? 0}px`;
 				target.focus();
 			}
 			vertical = false;
@@ -112,7 +115,7 @@ export const useGridNavigation = (root: HTMLElement | null, enabled: boolean) =>
 		};
 		apply();
 		const observer = new MutationObserver(apply);
-		observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+		observer.observe(frame, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 		frame.addEventListener('focusin', onFocusIn);
 		frame.addEventListener('focusout', onFocusOut);
 		frame.addEventListener('keydown', onKeyDown);
