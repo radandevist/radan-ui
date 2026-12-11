@@ -236,6 +236,30 @@ const Loading = () => (
 	</DataTable.Skeleton>
 );
 
+// The item column has no width: it takes what the others leave. Rows are 56 px; the arrows, Home and End move between cells.
+const fluidColumns: DataTableColumn[] = columns.map((column) =>
+	column.id === 'item' ? { ...column, width: undefined } : column,
+);
+
+const FluidGrid = () => (
+	<DataTable columns={fluidColumns} rowHeight={56} navigation="grid">
+		<DataTable.Table>
+			<DataTable.Head top="md:static" />
+			<DataTable.Body aria-label="Orders">
+				{rows.map(([id, item, date, total]) => (
+					<DataTable.Row key={id}>
+						<DataTable.Cell>{id}</DataTable.Cell>
+						<DataTable.Cell>{item}</DataTable.Cell>
+						<DataTable.Cell>{date}</DataTable.Cell>
+						<DataTable.Cell>{total}</DataTable.Cell>
+					</DataTable.Row>
+				))}
+			</DataTable.Body>
+		</DataTable.Table>
+		<Cards>The cards view the app supplies below md.</Cards>
+	</DataTable>
+);
+
 const DataTablePage = () => (
 	<main className="mx-auto max-w-6xl p-6">
 		<h1 className="mb-6 text-xl font-semibold">DataTable</h1>
@@ -244,6 +268,9 @@ const DataTablePage = () => (
 		</Section>
 		<Section title="Groups: a head row and its lines in an inset; a closing foot; a folded group">
 			<Groups />
+		</Section>
+		<Section title="Fluid column (no width), 56 px rows, keyboard grid (Tab in, then arrows / Home / End)">
+			<FluidGrid />
 		</Section>
 		<Section title="Empty">
 			<Empty />

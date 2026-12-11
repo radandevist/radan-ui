@@ -1,12 +1,14 @@
 import { createContext, use, type RefObject } from 'react';
 
-import type { DataTableColumn, DataTableSorting, DataTableView } from './data-table.contract';
+import type { DataTableColumn, DataTableRowHeight, DataTableSorting, DataTableView } from './data-table.contract';
 import { pushScroll, scrolledByBrowser } from './data-table.hooks';
 
 /** What the root shares with its parts. */
 export type TableState = {
 	columns: readonly DataTableColumn[];
 	view: DataTableView | undefined;
+	rowHeight: DataTableRowHeight | undefined;
+	grid: boolean;
 	sorting: DataTableSorting;
 	onSorting: ((sorting: DataTableSorting) => void) | undefined;
 	/** The sideways scroller (the body's), state so the cells that read it re-render once it exists. */

@@ -11,8 +11,11 @@ export type DataTableSorting = { id: string; direction: SortDirection } | null;
 /** One column, in display order. `label` is already translated. */
 export type DataTableColumn = {
 	id: string;
-	/** Fixed width in px (`table-layout: fixed`); the table's minimum width is the sum of them. */
-	width: number;
+	/**
+	 * Width in px (`table-layout: fixed`). Leave it out for a fluid column: it takes the width left over, never less than
+	 * `FLUID_COLUMN_MIN` (160 px). The table's minimum width is the fixed widths plus that minimum per fluid column.
+	 */
+	width?: number;
 	icon: DataTableIcon;
 	label: ReactNode;
 	/** A click on the header asks for a sort (`onSorting`). */
@@ -24,9 +27,19 @@ export type DataTableColumn = {
 /** Which side renders: `table` (from md), `cards` (below md); unknown renders both, each hiding itself on the other side. */
 export type DataTableView = 'table' | 'cards';
 
+/** A row's height in px: 48 unless the table says otherwise. */
+export type DataTableRowHeight = 44 | 48 | 52 | 56;
+
 export type DataTableProps = {
 	columns: readonly DataTableColumn[];
 	view?: DataTableView;
+	/** The height of the plain rows and group heads, 48 by default. */
+	rowHeight?: DataTableRowHeight;
+	/**
+	 * `'grid'` turns the rows into a keyboard grid: one cell is the tab stop, the arrows, Home and End move between cells
+	 * (Enter and the rest stay the row's own). Without it the table is a plain table.
+	 */
+	navigation?: 'grid';
 	sorting?: DataTableSorting;
 	onSorting?: (sorting: DataTableSorting) => void;
 	children?: ReactNode;
@@ -46,7 +59,11 @@ export type DataTableHeadProps = {
 	className?: string;
 };
 
-export type DataTableBodyProps = { children?: ReactNode };
+export type DataTableBodyProps = {
+	/** Names the grid for screen readers (translated), used when `navigation="grid"`. */
+	'aria-label'?: string;
+	children?: ReactNode;
+};
 export type DataTableEmptyProps = { children?: ReactNode };
 
 export type DataTableFooterProps = {
@@ -70,6 +87,8 @@ export type DataTableGroupFootProps = ComponentPropsWithoutRef<'tr'>;
 export type DataTableSkeletonProps = {
 	/** The same columns as the real table: widths, header icons, the pinned first column. */
 	columns: readonly DataTableColumn[];
+	/** The same `rowHeight` as the real table, so the bones take the rows' place exactly. */
+	rowHeight?: DataTableRowHeight;
 	/** The announced "Loading…" text, translate it in the app. */
 	label?: string;
 	/** The rows' skeletons: `DataTable.Row` / `DataTable.Group` holding bones in their cells. */

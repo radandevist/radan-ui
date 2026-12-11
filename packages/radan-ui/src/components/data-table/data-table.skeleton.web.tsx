@@ -24,11 +24,13 @@ const noop = () => undefined;
  * the real table, so the same geometry) holding bones in their cells. The cards below md are the caller's own
  * skeletons, beside this one.
  */
-export const DataTableSkeleton = ({ columns, label, children }: DataTableSkeletonProps) => {
+export const DataTableSkeleton = ({ columns, rowHeight, label, children }: DataTableSkeletonProps) => {
 	const pinned = useRef(new Set<HTMLElement>());
 	const state: TableState = {
 		columns,
 		view: 'table',
+		rowHeight,
+		grid: false,
 		sorting: null,
 		onSorting: undefined,
 		scroller: null,

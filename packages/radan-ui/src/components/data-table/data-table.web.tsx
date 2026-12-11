@@ -10,6 +10,7 @@ import type {
 	DataTableProps,
 	DataTableTableProps,
 } from './data-table.contract';
+import { useGridNavigation } from './data-table.grid';
 import { DataTableHead } from './data-table.head.web';
 import { followScroll, useEdgeScroll, useNoHoverWhileScrolling } from './data-table.hooks';
 import {
@@ -26,11 +27,33 @@ import { DataTableSkeleton } from './data-table.skeleton.web';
 import { footCell, frame } from './data-table.variants';
 
 /** The root holds what the parts share (columns, sort, scroller); it draws nothing itself. */
-const DataTableRoot = ({ columns, view, sorting = null, onSorting, children }: DataTableProps) => {
+const DataTableRoot = ({
+	columns,
+	view,
+	rowHeight,
+	navigation,
+	sorting = null,
+	onSorting,
+	children,
+}: DataTableProps) => {
 	const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
 	const pinned = useRef(new Set<HTMLElement>());
 	return (
-		<TableContext value={{ columns, view, sorting, onSorting, scroller, setScroller, pinned }}>{children}</TableContext>
+		<TableContext
+			value={{
+				columns,
+				view,
+				rowHeight,
+				grid: navigation === 'grid',
+				sorting,
+				onSorting,
+				scroller,
+				setScroller,
+				pinned,
+			}}
+		>
+			{children}
+		</TableContext>
 	);
 };
 
@@ -99,7 +122,7 @@ const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTabl
 const DataTableEmpty = ({ children }: DataTableEmptyProps) => {
 	const { columns } = useTableState();
 	return (
-		<tr>
+		<tr data-grid-skip>
 			<td colSpan={columns.length} className="p-0 whitespace-normal">
 				<div className="sticky left-0 w-[100cqw]">{children}</div>
 			</td>
@@ -113,8 +136,9 @@ const isEmpty = (node: ReactNode) => isValidElement(node) && node.type === DataT
  * The scrolling rows (`Row`s and `Group`s), then a spacer that takes the height left and carries the vertical lines.
  * Without rows the `Empty` child shows instead. Its scroll carries the pinned header and totals along.
  */
-const DataTableBody = ({ children }: DataTableBodyProps) => {
-	const { columns, setScroller, pinned } = useTableState();
+const DataTableBody = ({ 'aria-label': label, children }: DataTableBodyProps) => {
+	const { columns, setScroller, pinned, grid, scroller } = useTableState();
+	useGridNavigation(scroller, grid);
 	const parts = Children.toArray(children);
 	const rows = parts.filter((part) => !isEmpty(part));
 	const empty = parts.find(isEmpty);
@@ -128,12 +152,17 @@ const DataTableBody = ({ children }: DataTableBodyProps) => {
 		>
 			{/* Full height only once the spacer is there: while the page streams in (a slow link), the rows that
 			    arrived would share the height left and show stretched until the rest came. */}
-			<TableShell columns={columns} className="[&:has(tr[data-spacer])]:h-full">
+			<TableShell
+				columns={columns}
+				role={grid ? 'grid' : undefined}
+				aria-label={grid ? label : undefined}
+				className="[&:has(tr[data-spacer])]:h-full"
+			>
 				<tbody>
 					{rows.length === 0 ? empty : rows}
 					{/* One bordered cell per column. With rows, `h-full` claims the height itself: left over, the browser would
 					    share it out over the auto-height rows. Empty, the empty state keeps its share. */}
-					<tr aria-hidden="true" data-spacer className={rows.length > 0 ? 'h-full' : undefined}>
+					<tr aria-hidden="true" data-spacer data-grid-skip className={rows.length > 0 ? 'h-full' : undefined}>
 						{columns.map((column) => (
 							<td
 								key={column.id}
