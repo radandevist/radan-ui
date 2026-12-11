@@ -24,10 +24,7 @@ const Arrow = ({ direction }: { direction: SortDirection }) => (
 	</svg>
 );
 
-/**
- * The sort slot after a sortable label, always reserved so nothing moves: the direction arrow while the column is
- * the sort, else a both-ways hint shown on hover or keyboard focus (never on touch, which has no hover).
- */
+/** The sort slot after a sortable label, always reserved: the direction arrow, else a hover/focus hint. */
 const SortSlot = ({ direction }: { direction: SortDirection | undefined }) =>
 	direction ? (
 		<Arrow direction={direction} />
@@ -55,13 +52,9 @@ const nextSorting = (column: DataTableColumn, sorting: DataTableSorting): DataTa
 	return sorting.direction === first ? { id: column.id, direction: OTHER[first] } : null;
 };
 
-/**
- * The header, a table of its own outside the sideways scroller (any overflow would be the box a sticky header sticks
- * in): the browser pins it at `top` of the page and the body's scroll carries it sideways. A click on a sortable
- * label asks for a sort; a header dragged onto another lands before it (the first column stays pinned).
- */
+/** The header: a table outside the scroller, pinned at `top` of the page, carried sideways by the body's scroll. Sortable labels ask for sorts; headers drag before another. */
 export const DataTableHead = ({ top = 'md:top-0', onMove, className }: DataTableHeadProps) => {
-	const { columns, sorting, onSorting } = useTableState();
+	const { columns, sorting, onSorting, grid } = useTableState();
 	const pinnedRef = usePinnedRef();
 	const [dragged, setDragged] = useState<string | null>(null);
 	const [over, setOver] = useState<string | null>(null);
@@ -76,8 +69,8 @@ export const DataTableHead = ({ top = 'md:top-0', onMove, className }: DataTable
 			className={cn('sticky z-10 shrink-0 overflow-hidden [container-type:scroll-state]', top, className)}
 		>
 			<TableShell columns={columns}>
-				<thead>
-					<tr>
+				<thead role={grid ? 'rowgroup' : undefined}>
+					<tr role={grid ? 'row' : undefined}>
 						{columns.map((column, i) => {
 							const Icon = column.icon;
 							const direction = sorting?.id === column.id ? sorting.direction : undefined;
@@ -86,6 +79,7 @@ export const DataTableHead = ({ top = 'md:top-0', onMove, className }: DataTable
 							return (
 								<th
 									key={column.id}
+									role={grid ? 'columnheader' : undefined}
 									aria-sort={direction ? ARIA_SORT[direction] : undefined}
 									draggable={!pinnedHead}
 									onDragStart={(e) => {

@@ -18,17 +18,14 @@ const XsLine = ({ width }: { width: string }) => (
 
 const noop = () => undefined;
 
-/**
- * The table while it loads: the real frame, columns (px widths, header icons, pinned first cell) and totals row, one
- * bone per real element. The rows are the caller's `children`: `DataTable.Row` / `DataTable.Group` (the same parts as
- * the real table, so the same geometry) holding bones in their cells. The cards below md are the caller's own
- * skeletons, beside this one.
- */
-export const DataTableSkeleton = ({ columns, label, children }: DataTableSkeletonProps) => {
+/** The table while it loads: the real frame, columns and totals, one bone per element; the rows are the caller's `Row`/`Group` children. */
+export const DataTableSkeleton = ({ columns, rowHeight, label, children }: DataTableSkeletonProps) => {
 	const pinned = useRef(new Set<HTMLElement>());
 	const state: TableState = {
 		columns,
 		view: 'table',
+		rowHeight,
+		grid: false,
 		sorting: null,
 		onSorting: undefined,
 		scroller: null,
