@@ -15,8 +15,25 @@ test('a bone is hidden from assistive tech, carries the token and the pulse, and
 	const { container } = render(<Bone className="size-10" />);
 	const bone = container.firstElementChild!;
 	expect(bone.getAttribute('aria-hidden')).toBe('true');
-	expect(bone.className).toBe('animate-pulse bg-foreground/10 size-10');
+	expect(bone.className).toBe('animate-pulse bg-foreground/10 motion-reduce:animate-none size-10');
 	expect(bone.textContent).toBe('');
+});
+
+test('the pulse stops under prefers-reduced-motion, on every bone shape (a caller class never brings it back)', () => {
+	const { container } = render(
+		<BoneRegion>
+			<Bone />
+			<BoneLine />
+			<BonePill />
+			<BoneText lines={2} />
+			<Button.Skeleton />
+		</BoneRegion>,
+	);
+	const bones = [...container.querySelectorAll('[aria-hidden]')];
+	expect(bones).toHaveLength(6);
+	for (const el of bones) {
+		expect(el.className).toContain('motion-reduce:animate-none');
+	}
 });
 
 test('line size and width, pill, and a shorter last text line', () => {
@@ -61,6 +78,8 @@ test('a nested region adds no second status, and the label is overridable', () =
 
 test('Button.Skeleton is a bone from the same library', () => {
 	const { container } = render(<Button.Skeleton size="lg" />);
-	expect(container.firstElementChild!.className).toBe('animate-pulse bg-foreground/10 rounded-control h-10 w-24');
+	expect(container.firstElementChild!.className).toBe(
+		'animate-pulse bg-foreground/10 motion-reduce:animate-none rounded-control h-10 w-24',
+	);
 	expect(container.firstElementChild!.getAttribute('aria-hidden')).toBe('true');
 });

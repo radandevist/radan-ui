@@ -205,7 +205,7 @@ test('the skeletons are hidden bones of the same size, radius and spacing', () =
 		expect(bar!.className).toContain(cls);
 	}
 	const real = render(<SplitBar.Legend tone="chart-1" />).container.firstElementChild!;
-	expect(dot!.className.replace(/ ?animate-pulse| ?bg-foreground\/10/g, '').trim()).toBe(
+	expect(dot!.className.replace(/ ?animate-pulse| ?bg-foreground\/10| ?motion-reduce:animate-none/g, '').trim()).toBe(
 		real.className.replace(/ ?bg-\S+/, '').trim(),
 	);
 });
