@@ -42,5 +42,9 @@
 	"sheet": {
 		"reason": "A web layout: the sheet is a Base UI dialog pinned to the bottom edge with a CSS drag; native has its own action sheets",
 		"issue": "https://github.com/radandevist/radan-ui/issues/129"
+	},
+	"split-bar": {
+		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet; the native bar (Views with flexGrow) follows once an app needs it",
+		"issue": "https://github.com/radandevist/radan-ui/issues/123"
 	}
 }
