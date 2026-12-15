@@ -15,11 +15,13 @@ const Demo = ({
 	title,
 	described,
 	rows,
+	closable = false,
 }: {
 	label: string;
 	title: string;
 	described: boolean;
 	rows: number;
+	closable?: boolean;
 }) => {
 	const [open, setOpen] = useState(false);
 	return (
