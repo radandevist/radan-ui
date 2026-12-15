@@ -105,7 +105,9 @@ export const LandedCostCard = () => (
 					<DataRow.Label>
 						<DataRow.Icon>{icons.cart}</DataRow.Icon>
 						Achat
-						<SplitBar.Legend tone="chart-1" />
+						<DataRow.Mark>
+							<SplitBar.Legend tone="chart-1" />
+						</DataRow.Mark>
 					</DataRow.Label>
 					<DataRow.Secondary>16,8 ¥</DataRow.Secondary>
 					<DataRow.Value>11 676</DataRow.Value>
@@ -114,7 +116,9 @@ export const LandedCostCard = () => (
 					<DataRow.Label>
 						<DataRow.Icon>{icons.ship}</DataRow.Icon>
 						Fret
-						<SplitBar.Legend tone="chart-2" />
+						<DataRow.Mark>
+							<SplitBar.Legend tone="chart-2" />
+						</DataRow.Mark>
 					</DataRow.Label>
 					<DataRow.Secondary>0,8 kg</DataRow.Secondary>
 					<DataRow.Value>28 318</DataRow.Value>
@@ -123,7 +127,9 @@ export const LandedCostCard = () => (
 					<DataRow.Label title="Frais plateforme + carte">
 						<DataRow.Icon>{icons.receipt}</DataRow.Icon>
 						Frais plateforme + carte
-						<SplitBar.Legend tone="chart-3" />
+						<DataRow.Mark>
+							<SplitBar.Legend tone="chart-3" />
+						</DataRow.Mark>
 					</DataRow.Label>
 					<DataRow.Value>735</DataRow.Value>
 				</DataRow>

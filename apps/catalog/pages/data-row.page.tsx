@@ -1,5 +1,6 @@
 import { Card } from '@radandevist/radan-ui/card';
 import { DataRow } from '@radandevist/radan-ui/data-row';
+import { SplitBar } from '@radandevist/radan-ui/split-bar';
 
 import { InvestCard, LandedCostCard, Section, icons } from './estimation-v3.demo';
 
@@ -13,7 +14,7 @@ const DataRowPage = () => (
 				<InvestCard />
 			</div>
 		</Section>
-		<Section title="Divided (default): icon, label, secondary value, value">
+		<Section title="Divided (default): icon, label, mark, hint, secondary value, value">
 			<Card>
 				<Card.Body className="py-1">
 					<DataRow.List>
@@ -30,9 +31,19 @@ const DataRowPage = () => (
 							<DataRow.Value>735</DataRow.Value>
 						</DataRow>
 						<DataRow>
+							<DataRow.Label>
+								Freight (forwarder's bill)
+								<DataRow.Hint>Replaces the computed freight</DataRow.Hint>
+							</DataRow.Label>
+							<DataRow.Value>28,318</DataRow.Value>
+						</DataRow>
+						<DataRow>
 							<DataRow.Label title="A very long label that does not fit on one line of a phone, so it is cut with an ellipsis">
 								<DataRow.Icon>{icons.receipt}</DataRow.Icon>A very long label that does not fit on one line of a phone,
 								so it is cut with an ellipsis
+								<DataRow.Mark>
+									<SplitBar.Legend tone="chart-3" />
+								</DataRow.Mark>
 							</DataRow.Label>
 							<DataRow.Secondary>0.8 kg</DataRow.Secondary>
 							<DataRow.Value>28,318</DataRow.Value>
@@ -40,7 +51,7 @@ const DataRowPage = () => (
 						<DataRow>
 							<DataRow.Label>Value as a node (unknown, with its reason)</DataRow.Label>
 							<DataRow.Value>
-								<span className="text-muted-foreground underline decoration-dotted" title="Weight unknown">
+								<span className="text-muted-foreground" title="Weight unknown">
 									—
 								</span>
 							</DataRow.Value>
@@ -58,8 +69,11 @@ const DataRowPage = () => (
 								<DataRow.Skeleton key={width}>
 									<DataRow.Label.Skeleton width={width}>
 										<DataRow.Icon.Skeleton />
+										<DataRow.Mark>
+											<SplitBar.Legend.Skeleton />
+										</DataRow.Mark>
 									</DataRow.Label.Skeleton>
-									<DataRow.Secondary.Skeleton width="w-10" />
+									<DataRow.Secondary.Skeleton />
 									<DataRow.Value.Skeleton />
 								</DataRow.Skeleton>
 							))}
