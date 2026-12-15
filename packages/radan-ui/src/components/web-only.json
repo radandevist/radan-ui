@@ -34,5 +34,9 @@
 	"stepper": {
 		"reason": "Web first: built on the web Button and a typed input; the native stepper follows once an app needs it",
 		"issue": "https://github.com/radandevist/radan-ui/issues/121"
+	},
+	"responsive-menu": {
+		"reason": "A web layout: the phone sheet and the desktop dropdown switch by CSS media query; native has its own action sheets and menus",
+		"issue": "https://github.com/radandevist/radan-ui/issues/122"
 	}
 }
