@@ -1,23 +1,16 @@
-import { Dialog } from '@base-ui/react/dialog';
+import type { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
-import {
-	MenuContext,
-	SheetHandlersContext,
-	TitleContext,
-	useMenu,
-	useSheetHandlers,
-	useTitle,
-} from './responsive-menu.context';
+import { Sheet } from '../sheet/sheet.web';
+import { MenuContext, useMenu } from './responsive-menu.context';
 import type {
 	ResponsiveMenuContentProps,
 	ResponsiveMenuOptionProps,
 	ResponsiveMenuPartProps,
 	ResponsiveMenuProps,
 } from './responsive-menu.contract';
-import { useSheetDrag } from './responsive-menu.drag';
 import {
 	OptionIconSkeleton,
 	OptionLabelSkeleton,
@@ -35,16 +28,9 @@ import {
 	optionIconSheet,
 	optionLabel,
 	optionMeta,
-	sheetBackdrop,
-	sheetGrab,
-	sheetHandle,
 	sheetOptionBox,
 	sheetOptionChecked,
-	sheetPopup,
-	sheetScroll,
 	sheetSeparator,
-	sheetSubtitle,
-	sheetTitle,
 } from './responsive-menu.variants';
 
 // Platform states live here (hover:, focus-visible:), the shared geometry is in responsive-menu.variants.
@@ -135,9 +121,9 @@ const ResponsiveMenuRoot = ({
 						align,
 					}}
 				>
-					<Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
+					<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
 						{children}
-					</Dialog.Root>
+					</Sheet>
 				</MenuContext>
 			</span>
 		</>
@@ -152,49 +138,21 @@ const ResponsiveMenuTrigger = (props: ResponsiveMenuTriggerProps) => {
 		return <Menu.Trigger data-slot="responsive-menu-trigger" {...props} />;
 	}
 	// SAFETY: the two triggers differ only in their `handle` prop, which this part never exposes.
-	return <Dialog.Trigger data-slot="responsive-menu-trigger" {...(props as Dialog.Trigger.Props)} />;
+	return <Sheet.Trigger data-slot="responsive-menu-trigger" {...(props as Dialog.Trigger.Props)} />;
 };
 
-const SheetContent = ({
-	title,
-	className,
-	maxHeight = '80vh',
-	closeLabel = 'Close',
-	children,
-}: ResponsiveMenuContentProps) => {
-	const { close } = useMenu();
-	const { popupRef, backdropRef, handlers } = useSheetDrag(close);
-	return (
-		<Dialog.Portal>
-			{/* Rendered even when nested (a sheet opened from a drawer): Base UI skips a nested dialog's backdrop otherwise. */}
-			<Dialog.Backdrop ref={backdropRef} forceRender className={sheetBackdrop} />
-			<Dialog.Popup
-				ref={popupRef}
-				data-slot="responsive-menu-content"
-				data-mode="sheet"
-				aria-label={title}
-				// The focus goes to the sheet itself, not to its first control (the keyboard-only close button).
-				initialFocus={popupRef}
-				style={{ maxHeight }}
-				className={cn(sheetPopup, className)}
-			>
-				<SheetHandlersContext value={handlers}>
-					<div {...handlers} className={sheetGrab}>
-						<div aria-hidden className={sheetHandle} />
-					</div>
-					<div className={sheetScroll}>{children}</div>
-					{/* No visible x, as in a native sheet: swipe, backdrop or Escape close it. The button is for screen readers and shows when a keyboard reaches it. */}
-					<Dialog.Close
-						aria-label={closeLabel}
-						className="sr-only rounded-control focus-visible:not-sr-only focus-visible:flex focus-visible:h-11 focus-visible:items-center focus-visible:justify-center focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						{closeLabel}
-					</Dialog.Close>
-				</SheetHandlersContext>
-			</Dialog.Popup>
-		</Dialog.Portal>
-	);
-};
+const SheetContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => (
+	<Sheet.Content
+		data-slot="responsive-menu-content"
+		data-mode="sheet"
+		title={title}
+		className={className}
+		maxHeight={maxHeight}
+		closeLabel={closeLabel}
+	>
+		{children}
+	</Sheet.Content>
+);
 
 const DropdownContent = ({ title, className, children }: ResponsiveMenuContentProps) => {
 	const { value, pick, align } = useMenu();
@@ -218,35 +176,23 @@ const DropdownContent = ({ title, className, children }: ResponsiveMenuContentPr
 
 /** The surface: the sheet below `md`, the dropdown from `md`. Its children are the same parts in both. */
 const ResponsiveMenuContent = (props: ResponsiveMenuContentProps) => {
-	const surface = useMenu().mode === 'dropdown' ? <DropdownContent {...props} /> : <SheetContent {...props} />;
-	return <TitleContext value={props.title}>{surface}</TitleContext>;
+	return useMenu().mode === 'dropdown' ? <DropdownContent {...props} /> : <SheetContent {...props} />;
 };
 
 /** The sheet's title: it draws `Content`'s `title` unless given children, and is a swipe zone. Not drawn in the dropdown (see `Heading`). */
 const ResponsiveMenuTitle = ({ className, children }: ResponsiveMenuPartProps) => {
-	const handlers = useSheetHandlers();
-	const title = useTitle();
 	if (useMenu().mode === 'dropdown') {
 		return null;
 	}
-	return (
-		<Dialog.Title {...handlers} className={cn(sheetTitle, className)}>
-			{children ?? title}
-		</Dialog.Title>
-	);
+	return <Sheet.Title className={className}>{children}</Sheet.Title>;
 };
 
 /** A line under the title in the sheet, a muted line above the options in the dropdown. */
 const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuPartProps) => {
-	const handlers = useSheetHandlers();
 	if (useMenu().mode === 'dropdown') {
 		return <div className={cn(dropdownSubtitle, className)}>{children}</div>;
 	}
-	return (
-		<Dialog.Description {...handlers} className={cn(sheetSubtitle, className)}>
-			{children}
-		</Dialog.Description>
-	);
+	return <Sheet.Description className={className}>{children}</Sheet.Description>;
 };
 
 /** The dropdown's muted head line; it also names the radio group for a screen reader. Not drawn in the sheet (see `Title`). */
