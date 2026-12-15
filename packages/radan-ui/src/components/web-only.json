@@ -30,5 +30,9 @@
 	"tabs": {
 		"reason": "The bars are web layouts (sticky, sideways scroll, hover, anchors); native has its own tab bars and the phone's segmented control is not promoted yet",
 		"issue": "https://github.com/radandevist/radan-ui/issues/107"
+	},
+	"stepper": {
+		"reason": "Web first: built on the web Button and a typed input; the native stepper follows once an app needs it",
+		"issue": "https://github.com/radandevist/radan-ui/issues/121"
 	}
 }
