@@ -46,5 +46,9 @@
 	"split-bar": {
 		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet; the native bar (Views with flexGrow) follows once an app needs it",
 		"issue": "https://github.com/radandevist/radan-ui/issues/123"
+	},
+	"data-row": {
+		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet (dl / dt / dd semantics); the native row follows once an app needs it",
+		"issue": "https://github.com/radandevist/radan-ui/issues/124"
 	}
 }
