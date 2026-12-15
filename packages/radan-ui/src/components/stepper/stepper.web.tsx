@@ -1,4 +1,4 @@
-import { useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 
 import { cn } from '../../lib/cn';
 import { Button } from '../button/button.web';
@@ -199,13 +199,17 @@ const StepperValue = ({
 	} = state;
 	const [focused, setFocused] = useState(false);
 	// A value set from elsewhere (a button, a form reset) or an `invalid` that is lifted shows through while the field has no focus.
-	const [seen, setSeen] = useState({ value, invalid });
-	if (!Object.is(seen.value, value) || seen.invalid !== invalid) {
-		setSeen({ value, invalid });
-		if (!focused && typing !== undefined && (!Object.is(seen.value, value) || !invalid)) {
+	const seen = useRef({ value, invalid });
+	useEffect(() => {
+		const valueMoved = !Object.is(seen.current.value, value);
+		const lifted = seen.current.invalid && !invalid;
+		seen.current = { value, invalid };
+		if (!focused && typing !== undefined && (valueMoved || lifted)) {
 			setTyping(undefined);
 		}
-	}
+	}, [value, invalid, focused, typing, setTyping]);
+	// An `autoFocus` field has the focus before any handler is attached.
+	useLayoutEffect(() => setFocused(document.activeElement === valueRef.current), [valueRef]);
 	// SAFETY: the handle is read after mount, when `valueRef` holds the input. The caller's ref gets the same node.
 	useImperativeHandle(ref, () => valueRef.current as HTMLInputElement);
 	const shown = format(value);

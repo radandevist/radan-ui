@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { Stepper } from './stepper.web';
 
-afterEach(cleanup);
+// A React warning (an update during render, say) fails the test.
+beforeEach(() => {
+	vi.spyOn(console, 'error').mockImplementation((...args) => {
+		throw new Error(`console.error: ${args.join(' ')}`);
+	});
+});
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
 const Demo = ({ start = 3, min = 1, max = 5, step }: { start?: number; min?: number; max?: number; step?: number }) => {
 	const [n, setN] = useState(start);
