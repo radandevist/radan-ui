@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
 
-import { Stepper } from './stepper.web';
+import { Stepper, stepperUnit } from './stepper.web';
 
 afterEach(cleanup);
 
@@ -116,4 +116,92 @@ test('spinbutton exposes its range, the group its name, focus moves to the value
 	screen.getByRole('button', { name: 'More' }).focus();
 	fireEvent.click(screen.getByRole('button', { name: 'More' }));
 	expect(document.activeElement).toBe(field());
+});
+
+const Framed = ({
+	start = 1.5,
+	unit = '%',
+	step,
+	max,
+}: {
+	start?: number;
+	unit?: string;
+	step?: number;
+	max?: number;
+}) => {
+	const [n, setN] = useState(start);
+	return (
+		<Stepper value={n} onValueChange={setN} step={step} max={max} format={(v) => String(v).replace('.', ',')}>
+			<Stepper.Frame>
+				<Stepper.Value accessibilityLabel="Quantity" />
+				<Stepper.Decrement accessibilityLabel="Less" />
+				<Stepper.Increment accessibilityLabel="More" />
+				<Stepper.Unit>{unit}</Stepper.Unit>
+			</Stepper.Frame>
+		</Stepper>
+	);
+};
+
+test('French comma: "1,5" parses to 1.5, shows "1,5", valuetext carries the unit', () => {
+	render(<Framed {...stepperUnit('%')} />);
+	expect(field().value).toBe('1,5');
+	fireEvent.change(field(), { target: { value: '2,5' } });
+	expect(field().value).toBe('2,5');
+	expect(field().ariaValueNow).toBe('2.5');
+	expect(field().getAttribute('aria-valuetext')).toBe('2,5 %');
+});
+
+test('unit-derived steps and the % cap', () => {
+	expect(stepperUnit('Ar')).toEqual({ step: 1 });
+	expect(stepperUnit('kg')).toEqual({ step: 0.01 });
+	expect(stepperUnit('m³')).toEqual({ step: 0.01 });
+	expect(stepperUnit('zz')).toEqual({});
+	render(<Framed start={99.9} {...stepperUnit('%')} />);
+	expect(off('More')).toBe(false);
+	fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	expect(field().value).toBe('100');
+	expect(off('More')).toBe(true);
+	fireEvent.change(field(), { target: { value: '250' } });
+	fireEvent.blur(field());
+	expect(field().value).toBe('100');
+});
+
+test('snap=false keeps the typed precision (2,95 + 0,1 = 3,05); NaN is an empty field; onEmpty and onInvalid', () => {
+	const calls: string[] = [];
+	const Probe = () => {
+		const [n, setN] = useState(2.95);
+		return (
+			<Stepper
+				value={n}
+				onValueChange={setN}
+				step={0.1}
+				snap={false}
+				onEmpty={() => {
+					calls.push('empty');
+					setN(Number.NaN);
+				}}
+				onInvalid={() => calls.push('invalid')}
+			>
+				<Stepper.Value accessibilityLabel="Quantity" />
+				<Stepper.Increment accessibilityLabel="More" />
+			</Stepper>
+		);
+	};
+	render(<Probe />);
+	fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	expect(field().value).toBe('3.05');
+	fireEvent.change(field(), { target: { value: 'abc' } });
+	fireEvent.change(field(), { target: { value: 'Infinity' } });
+	fireEvent.change(field(), { target: { value: '' } });
+	expect(calls).toEqual(['invalid', 'invalid', 'empty']);
+	fireEvent.blur(field());
+	expect(field().value).toBe('');
+	expect(field().getAttribute('aria-valuenow')).toBeNull();
+	fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	expect(field().value).toBe('0.1');
+});
+
+test('the frame skeleton is one aria-hidden bone', () => {
+	const { container } = render(<Stepper.Skeleton.Frame />);
+	expect(container.querySelectorAll('[aria-hidden]').length).toBe(1);
 });
