@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
 
-import { Stepper, stepperUnit } from './stepper.web';
+import { Stepper } from './stepper.web';
 
 afterEach(cleanup);
 
@@ -143,7 +143,7 @@ const Framed = ({
 };
 
 test('French comma: "1,5" parses to 1.5, shows "1,5", valuetext carries the unit', () => {
-	render(<Framed {...stepperUnit('%')} />);
+	render(<Framed unit="%" />);
 	expect(field().value).toBe('1,5');
 	fireEvent.change(field(), { target: { value: '2,5' } });
 	expect(field().value).toBe('2,5');
@@ -151,19 +151,92 @@ test('French comma: "1,5" parses to 1.5, shows "1,5", valuetext carries the unit
 	expect(field().getAttribute('aria-valuetext')).toBe('2,5 %');
 });
 
-test('unit-derived steps and the % cap', () => {
-	expect(stepperUnit('Ar')).toEqual({ step: 1 });
-	expect(stepperUnit('kg')).toEqual({ step: 0.01 });
-	expect(stepperUnit('m³')).toEqual({ step: 0.01 });
-	expect(stepperUnit('zz')).toEqual({});
-	render(<Framed start={99.9} {...stepperUnit('%')} />);
-	expect(off('More')).toBe(false);
+test('a cap (max 100) stops the + and clamps a typed number on blur, not while typing', () => {
+	render(<Framed start={99.9} step={0.1} max={100} unit="%" />);
 	fireEvent.click(screen.getByRole('button', { name: 'More' }));
 	expect(field().value).toBe('100');
 	expect(off('More')).toBe(true);
 	fireEvent.change(field(), { target: { value: '250' } });
+	expect(field().value).toBe('250');
+	expect(field().ariaValueNow).toBe('250');
 	fireEvent.blur(field());
 	expect(field().value).toBe('100');
+});
+
+test("without a step: the value's decimals give it (12,5 -> 12,6; 14 -> 15), nothing snaps", () => {
+	render(<Framed start={12.5} />);
+	fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	expect(field().value).toBe('12,6');
+	fireEvent.change(field(), { target: { value: '2,5' } });
+	fireEvent.blur(field());
+	expect(field().value).toBe('2,5');
+	fireEvent.change(field(), { target: { value: '14' } });
+	fireEvent.blur(field());
+	fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	expect(field().value).toBe('15');
+	expect(field().inputMode).toBe('decimal');
+});
+
+test('invalid keeps the typed text on blur (no clamp, no reset)', () => {
+	const Probe = ({ invalid }: { invalid: boolean }) => {
+		const [n, setN] = useState(5);
+		return (
+			<Stepper value={n} onValueChange={setN} max={10} onInvalid={() => {}}>
+				<Stepper.Value accessibilityLabel="Quantity" invalid={invalid} />
+			</Stepper>
+		);
+	};
+	const { rerender } = render(<Probe invalid />);
+	fireEvent.change(field(), { target: { value: '250' } });
+	fireEvent.change(field(), { target: { value: 'abc' } });
+	fireEvent.blur(field());
+	expect(field().value).toBe('abc');
+	expect(field().getAttribute('aria-invalid')).toBe('true');
+	rerender(<Probe invalid={false} />);
+	fireEvent.blur(field());
+	expect(field().value).toBe('10');
+});
+
+test('input props pass through and compose: id, describedby, placeholder, name, ref, onBlur, onKeyDown, sanitize', () => {
+	const seen: string[] = [];
+	let node: HTMLInputElement | null = null;
+	const Probe = () => {
+		const [n, setN] = useState(3);
+		return (
+			<Stepper value={n} onValueChange={setN} min={1} sanitize={(t) => t.replace(/\D/g, '')}>
+				<Stepper.Value
+					accessibilityLabel="Quantity"
+					id="qty"
+					name="qty"
+					placeholder="1"
+					aria-describedby="err"
+					inputMode="numeric"
+					ref={(el) => {
+						node = el;
+					}}
+					onBlur={() => seen.push('blur')}
+					onKeyDown={(e) => seen.push(e.key)}
+				/>
+			</Stepper>
+		);
+	};
+	render(<Probe />);
+	const el = field();
+	expect([el.id, el.name, el.placeholder, el.getAttribute('aria-describedby'), el.inputMode]).toEqual([
+		'qty',
+		'qty',
+		'1',
+		'err',
+		'numeric',
+	]);
+	expect(node).toBe(el);
+	fireEvent.keyDown(el, { key: 'ArrowUp' });
+	expect(el.value).toBe('4');
+	fireEvent.keyDown(el, { key: 'Enter' });
+	fireEvent.change(el, { target: { value: '1a2' } });
+	expect(el.value).toBe('12');
+	fireEvent.blur(el);
+	expect(seen).toEqual(['ArrowUp', 'Enter', 'blur']);
 });
 
 test('snap=false keeps the typed precision (2,95 + 0,1 = 3,05); NaN is an empty field; onEmpty and onInvalid', () => {

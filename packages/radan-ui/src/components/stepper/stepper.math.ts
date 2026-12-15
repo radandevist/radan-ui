@@ -25,3 +25,9 @@ export const parseNumber = (text: string) => {
 
 /** The default format: `String(n)`, nothing for NaN. */
 export const formatNumber = (n: number) => (Number.isNaN(n) ? '' : String(n));
+
+/** The step when none is given: the held value's decimals (at most 2: 12.5 -> 0.1), else 1. */
+export const autoStep = (n: number) => {
+	const d = Math.min(Number.isNaN(n) ? 0 : decimals(n), 2);
+	return d > 0 ? 10 ** -d : 1;
+};

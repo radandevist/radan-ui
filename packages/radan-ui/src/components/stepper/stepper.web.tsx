@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 import { cn } from '../../lib/cn';
 import { Button } from '../button/button.web';
@@ -10,9 +10,11 @@ import type {
 	StepperUnitProps,
 	StepperValueProps,
 } from './stepper.contract';
-import { clamp, formatNumber, parseNumber, snapToGrid, stepFree } from './stepper.math';
+import { autoStep, clamp, formatNumber, parseNumber, snapToGrid, stepFree } from './stepper.math';
 import { StepperSkeleton } from './stepper.skeleton.web';
 import { stepperFrame, stepperFrameValue, stepperRoot, stepperUnitText, stepperValue } from './stepper.variants';
+
+const asTyped = (text: string) => text;
 
 // The value one step from `n` (a NaN value steps from 0), within the bounds.
 const stepFrom = (n: number, direction: 1 | -1, { step, min, max, snap }: StepperState) => {
@@ -44,9 +46,10 @@ const StepperRoot = ({
 	onValueChange,
 	min = 0,
 	max = Infinity,
-	step = 1,
+	step: stepProp,
 	disabled = false,
-	snap = true,
+	snap: snapProp = true,
+	sanitize = asTyped,
 	parse = parseNumber,
 	format = formatNumber,
 	onEmpty,
@@ -58,6 +61,9 @@ const StepperRoot = ({
 }: StepperProps) => {
 	const valueRef = useRef<HTMLInputElement>(null);
 	const [unit, setUnit] = useState<string>();
+	const auto = stepProp === undefined;
+	const step = stepProp ?? autoStep(value);
+	const snap = snapProp && !auto;
 	return (
 		<StepperContext
 			value={{
@@ -67,6 +73,8 @@ const StepperRoot = ({
 				step,
 				disabled,
 				snap,
+				auto,
+				sanitize,
 				parse,
 				format,
 				onEmpty,
@@ -75,6 +83,7 @@ const StepperRoot = ({
 				setUnit,
 				valueRef,
 				set: (n) => onValueChange(clamp(n, min, max)),
+				setTyped: onValueChange,
 			}}
 		>
 			<div
@@ -100,7 +109,7 @@ const StepperFrame = ({ className, children }: StepperFrameProps) => (
 				'transition-[color,box-shadow,background-color] focus-within:border-ring focus-within:bg-background focus-within:ring-3 focus-within:ring-ring/30',
 				'has-[[aria-invalid=true]]:border-field-invalid has-[[aria-invalid=true]]:ring-3 has-[[aria-invalid=true]]:ring-field-invalid-ring',
 				'has-[[aria-invalid=true]]:focus-within:border-destructive has-[[aria-invalid=true]]:focus-within:ring-destructive',
-				'has-disabled:cursor-not-allowed has-disabled:opacity-50',
+				'has-disabled:cursor-not-allowed has-disabled:opacity-50 forced-colors:focus-within:outline-2 forced-colors:focus-within:outline-ring',
 				className,
 			)}
 		>
@@ -152,15 +161,28 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 const StepperDecrement = (props: StepperButtonProps) => <StepperButton direction={-1} {...props} />;
 const StepperIncrement = (props: StepperButtonProps) => <StepperButton direction={1} {...props} />;
 
-/** The typed value. While it has focus it shows what is typed (an emptied field stays empty, and counts as `min`); on blur it shows the number again. ↑ ↓ step. */
-const StepperValue = ({ accessibilityLabel, invalid, className }: StepperValueProps) => {
+/** The typed value. While it has focus it shows what is typed, passed to the form as typed (an emptied field counts as `min`); on blur the value is clamped (and snapped to the grid) and shown as a number again, unless the field is `invalid`: then the typed text stays. ↑ ↓ step. */
+const StepperValue = ({
+	accessibilityLabel,
+	invalid,
+	className,
+	ref,
+	onBlur,
+	onKeyDown,
+	inputMode,
+	...rest
+}: StepperValueProps) => {
 	const state = useStepper();
 	const framed = useContext(FrameContext);
-	const { value, min, max, step, disabled, snap, unit, valueRef, parse, format, set } = state;
+	const { value, min, max, step, disabled, snap, auto, unit, valueRef, parse, format, sanitize, set, setTyped } = state;
 	const [typing, setTyping] = useState<string>();
+	// SAFETY: the handle is read after mount, when `valueRef` holds the input. The caller's ref gets the same node.
+	useImperativeHandle(ref, () => valueRef.current as HTMLInputElement);
 	const shown = format(value);
 	return (
 		<input
+			autoComplete="off"
+			{...rest}
 			ref={valueRef}
 			role="spinbutton"
 			aria-valuemin={Number.isFinite(min) ? min : undefined}
@@ -170,12 +192,11 @@ const StepperValue = ({ accessibilityLabel, invalid, className }: StepperValuePr
 			aria-invalid={invalid || undefined}
 			data-slot="stepper-value"
 			aria-label={accessibilityLabel}
-			inputMode={Number.isInteger(step) ? 'numeric' : 'decimal'}
-			autoComplete="off"
+			inputMode={inputMode ?? (Number.isInteger(step) && !auto ? 'numeric' : 'decimal')}
 			disabled={disabled}
 			value={typing ?? shown}
 			onChange={(e) => {
-				const text = e.target.value;
+				const text = sanitize(e.target.value);
 				setTyping(text);
 				if (text.trim() === '') {
 					if (state.onEmpty) {
@@ -187,7 +208,7 @@ const StepperValue = ({ accessibilityLabel, invalid, className }: StepperValuePr
 				}
 				const n = parse(text);
 				if (Number.isFinite(n)) {
-					set(n);
+					setTyped(n);
 				} else {
 					state.onInvalid?.();
 				}
@@ -198,14 +219,18 @@ const StepperValue = ({ accessibilityLabel, invalid, className }: StepperValuePr
 					setTyping(undefined);
 					set(stepFrom(Number.isNaN(value) ? value : clamp(value, min, max), e.key === 'ArrowUp' ? 1 : -1, state));
 				}
+				onKeyDown?.(e);
 			}}
-			onBlur={() => {
-				// With the grid, the typed number lands on the step's grid once typing is over, not while it goes on; a blur
-				// without typing changes nothing.
-				if (snap && typing !== undefined && !Number.isNaN(value)) {
-					set(snapToGrid(value, step, min));
+			onBlur={(e) => {
+				// A rejected (invalid) text stays as typed, for the form to show. Otherwise the typed number is clamped and, with
+				// a grid, lands on it once typing is over, not while it goes on; a blur without typing changes nothing.
+				if (!invalid) {
+					if (typing !== undefined && !Number.isNaN(value)) {
+						set(snap ? snapToGrid(clamp(value, min, max), step, min) : value);
+					}
+					setTyping(undefined);
 				}
-				setTyping(undefined);
+				onBlur?.(e);
 			}}
 			className={cn(
 				framed ? stepperFrameValue : stepperValue,
@@ -227,7 +252,6 @@ export const Stepper = Object.assign(StepperRoot, {
 	Skeleton: StepperSkeleton,
 });
 
-export { stepperUnit } from './stepper.units';
 export type {
 	StepperButtonProps,
 	StepperFrameProps,

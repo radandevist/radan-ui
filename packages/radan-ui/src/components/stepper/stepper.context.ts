@@ -7,6 +7,11 @@ export type StepperState = {
 	step: number;
 	disabled: boolean;
 	snap: boolean;
+	/** No `step` was given: it follows the value's decimals. */
+	auto: boolean;
+	/** Sets a typed number as it is (no clamp). */
+	setTyped: (n: number) => void;
+	sanitize: (text: string) => string;
 	set: (n: number) => void;
 	/** The typed field was emptied / is not a number (the `onEmpty` / `onInvalid` props). */
 	onEmpty?: () => void;

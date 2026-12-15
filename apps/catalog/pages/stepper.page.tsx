@@ -1,4 +1,4 @@
-import { Stepper, stepperUnit } from '@radandevist/radan-ui/stepper';
+import { Stepper } from '@radandevist/radan-ui/stepper';
 import { useState } from 'react';
 
 // A catalog page: every state of the stepper, nothing random (the screenshot must be stable).
@@ -37,11 +37,15 @@ const fr = (n: number) => String(n).replace('.', ',');
 const FramedDemo = ({
 	start,
 	unit,
+	step,
+	max,
 	invalid,
 	disabled,
 }: {
 	start: number;
 	unit?: string;
+	step?: number;
+	max?: number;
 	invalid?: boolean;
 	disabled?: boolean;
 }) => {
@@ -54,7 +58,8 @@ const FramedDemo = ({
 			snap={false}
 			disabled={disabled}
 			className="w-[194px] md:w-[170px]"
-			{...(unit ? stepperUnit(unit) : {})}
+			step={step}
+			max={max}
 		>
 			<Stepper.Frame>
 				<Stepper.Value accessibilityLabel="Margin" invalid={invalid} />
@@ -85,16 +90,16 @@ const StepperPage = () => (
 			<Demo start={2} min={1} disabled />
 		</Row>
 		<Row title="Stepper.Frame, percent (step 0,1, capped at 100, decimal comma)">
-			<FramedDemo start={12.5} unit="%" />
+			<FramedDemo start={12.5} unit="%" step={0.1} max={100} />
 		</Row>
 		<Row title="Stepper.Frame, Ar (step 1)">
-			<FramedDemo start={25000} unit="Ar" />
+			<FramedDemo start={25000} unit="Ar" step={1} />
 		</Row>
-		<Row title="Stepper.Frame, no unit">
-			<FramedDemo start={3} />
+		<Row title="Stepper.Frame, no unit, no step (decimals of the value: 12,5 steps by 0,1)">
+			<FramedDemo start={12.5} />
 		</Row>
 		<Row title="Stepper.Frame, at the cap (+ disabled)">
-			<FramedDemo start={100} unit="%" />
+			<FramedDemo start={100} unit="%" step={0.1} max={100} />
 		</Row>
 		<Row title="Stepper.Frame, invalid">
 			<FramedDemo start={7} unit="kg" invalid />
