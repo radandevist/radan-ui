@@ -96,7 +96,7 @@ Light values on `:root`, dark values on `.dark`. A value is either a CSS value o
 | Token | Light | Dark | Hue |
 | --- | --- | --- | --- |
 | `chart-1` | `#2563eb` | `#60a5fa` | blue |
-| `chart-2` | `#b45309` | `#f59e0b` | amber |
+| `chart-2` | `#b7791f` | `#f59e0b` | amber |
 | `chart-3` | `#7c3aed` | `#a78bfa` | violet |
 | `chart-4` | `#db2777` | `#f472b6` | pink |
 

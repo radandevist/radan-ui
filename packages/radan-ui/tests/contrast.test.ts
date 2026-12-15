@@ -82,6 +82,12 @@ for (const theme of ['light', 'dark'] as const) {
 	}
 }
 
+// A chart tone is not a status: in light, the amber `chart-2` must not pass for `status-warning` (ΔE76 ≈ 20.6 today).
+test('light: chart-2 is visibly apart from status-warning (>= 1.3:1)', () => {
+	const get = (k: string) => hex(semantic.light[k], k);
+	expect(contrast(get('chart-2'), get('status-warning'))).toBeGreaterThanOrEqual(1.3);
+});
+
 // `muted` is the hover fill (`hover:bg-muted`): in light it must stand out from the page and from a card, or hover is invisible.
 for (const surface of ['background', 'card']) {
 	test(`light: muted hover fill is visibly distinct from ${surface} (>= 1.08:1)`, () => {

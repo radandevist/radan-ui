@@ -39,9 +39,10 @@ export const semantic: { light: Record<string, TokenValue>; dark: Record<string,
 		'status-success': '#157f3d',
 		'status-warning': '#b35309',
 		// Categorical tones for charts and split bars (no status meaning): blue, amber, violet, pink. Light = Tailwind
-		// 600 (amber 700), each >= 3:1 on background / card / popover-surface (WCAG 1.4.11, graphics).
+		// 600 for blue / violet / pink and a golden amber (#b7791f) kept apart from `status-warning` (#b35309): each
+		// >= 3:1 on background / card / popover-surface (WCAG 1.4.11, graphics).
 		'chart-1': '#2563eb',
-		'chart-2': '#b45309',
+		'chart-2': '#b7791f',
 		'chart-3': '#7c3aed',
 		'chart-4': '#db2777',
 		'status-open-background': '#dff2fe',
