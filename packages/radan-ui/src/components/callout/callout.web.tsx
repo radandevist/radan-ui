@@ -33,7 +33,7 @@ const CalloutText = ({ className, children }: CalloutTextProps) => (
 	<p className={cn(calloutText, className)}>{children}</p>
 );
 
-/** A short inline alert: `Callout.Icon` (glyph + its label in words) then `Callout.Text`; the tone colours the icon. */
+/** A short inline note: `Callout.Icon` (glyph + its label in words) then `Callout.Text`; the tone colours the icon. */
 export const Callout = Object.assign(CalloutRoot, {
 	Icon: Object.assign(CalloutIcon, { Skeleton: CalloutIconSkeleton }),
 	Text: Object.assign(CalloutText, { Skeleton: CalloutTextSkeleton }),

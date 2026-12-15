@@ -19,7 +19,7 @@ test('a bone is hidden from assistive tech, carries the token and the pulse, and
 	expect(bone.textContent).toBe('');
 });
 
-test('the pulse stops under prefers-reduced-motion, on every bone shape (a caller class never brings it back)', () => {
+test('every bone shape carries the reduced-motion stop (motion-reduce:animate-none)', () => {
 	const { container } = render(
 		<BoneRegion>
 			<Bone />
