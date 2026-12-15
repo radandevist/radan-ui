@@ -2,10 +2,11 @@ import type { CalloutTone } from './callout.contract';
 
 // Classes valid on both platforms: no hover:, focus-visible: or color-mix() here.
 
-/** The line: icon then text, 10 px apart, top-aligned (the text may wrap); 14 px secondary foreground, whatever the tone. */
-export const callout = 'flex items-start gap-2.5 text-sm text-foreground-secondary';
-/** The icon: the library's 16 px glyph, centred on the first 20 px line (2 px down). */
-export const calloutIcon = 'mt-0.5 flex size-4 shrink-0';
+// The ResponsiveMenu sheet option's values, as DataRow: 15 px text on a 20 px line, 20 px icon, 14 px gap.
+/** The line: icon then text, 14 px apart, top-aligned (the text may wrap); secondary foreground, whatever the tone. */
+export const callout = 'flex items-start gap-3.5 text-[15px] leading-5 text-foreground-secondary';
+/** The icon: 20 px, exactly the first line's height, so it sits on that line. */
+export const calloutIcon = 'flex size-5 shrink-0';
 /** The text: wraps, balanced. */
 export const calloutText = 'min-w-0 flex-1 text-pretty';
 

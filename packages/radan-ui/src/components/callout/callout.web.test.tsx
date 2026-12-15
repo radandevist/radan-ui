@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 
+import { optionIconSheet, sheetOptionBox } from '../responsive-menu/responsive-menu.variants';
 import type { CalloutTone } from './callout.contract';
 import { Callout } from './callout.web';
 
@@ -30,11 +31,23 @@ test.each([
 		const slot = screen.getByTestId('glyph').parentElement!;
 		expect(slot.getAttribute('aria-hidden')).toBe('true');
 		expect(slot.className).toContain(cls);
-		expect(slot.className).toContain('size-4');
+		expect(slot.className).toContain('size-5');
 		// The text keeps the secondary foreground whatever the tone: the colour is on the icon only.
 		expect(note.className).toContain('text-foreground-secondary');
 	},
 );
+
+test('the same values as the ResponsiveMenu sheet option (and DataRow): 15 px text on a 20 px line, 20 px icon, 14 px gap', () => {
+	render(line('warning', 'Warning', 'x'));
+	expect(sheetOptionBox).toContain('text-[15px]');
+	expect(sheetOptionBox).toContain('gap-3.5');
+	expect(optionIconSheet).toContain('size-5');
+	const note = screen.getByRole('note');
+	for (const cls of ['text-[15px]', 'leading-5', 'gap-3.5']) {
+		expect(note.className).toContain(cls);
+	}
+	expect(screen.getByTestId('glyph').parentElement!.className).toContain('size-5');
+});
 
 test('never an alert: nothing is announced on mount', () => {
 	render(line('warning', 'Warning', 'x'));
@@ -53,7 +66,8 @@ test('a long text wraps beside the icon, which stays on the first line', () => {
 	}
 	expect(text.className).not.toContain('truncate');
 	expect(screen.getByRole('note').className).toContain('items-start');
-	expect(screen.getByTestId('glyph').parentElement!.className).toContain('mt-0.5'); // centred on the 20 px first line
+	// The 20 px icon is exactly the 20 px first line: no offset.
+	expect(screen.getByTestId('glyph').parentElement!.className).not.toMatch(/\bmt-/);
 });
 
 test('the skeleton: same frame, an icon bone of the icon slot, a text line in its 20 px box', () => {
@@ -69,10 +83,10 @@ test('the skeleton: same frame, an icon bone of the icon slot, a text line in it
 	const bones = frame.querySelectorAll('.animate-pulse');
 	expect(bones).toHaveLength(2);
 	const iconSlot = screen.getByTestId('glyph').parentElement!;
-	expect(bones[0]!.className).toContain('size-4');
-	expect(bones[0]!.className).toContain('mt-0.5');
-	expect(iconSlot.className).toContain('mt-0.5');
+	expect(bones[0]!.className).toContain('size-5');
+	expect(iconSlot.className).toContain('size-5');
 	expect(bones[1]!.parentElement!.className).toContain('h-5');
+	expect(bones[1]!.className).toContain('h-4'); // the md bar of 15 px text
 	for (const bone of bones) {
 		expect(bone.getAttribute('aria-hidden')).toBe('true');
 	}

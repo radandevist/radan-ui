@@ -13,9 +13,9 @@ export const CalloutIconSkeleton = ({ className }: { className?: string }) => (
 	<Bone className={cn(calloutIcon, 'rounded', className)} />
 );
 
-/** One 14 px text line in its 20 px line box. */
+/** One 15 px text line in its 20 px line box. */
 export const CalloutTextSkeleton = ({ width = 'w-2/3', className }: CalloutTextSkeletonProps) => (
 	<div className={cn(calloutText, className)}>
-		<BoneTextLine size="sm" width={width} />
+		<BoneTextLine size="md" width={width} />
 	</div>
 );
