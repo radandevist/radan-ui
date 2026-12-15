@@ -62,6 +62,11 @@ const PAIRS: [string, string[], number][] = [
 	['foreground', ['field'], AA],
 	['muted-foreground', ['field'], AA],
 	['ring', ['background', 'card', 'popover'], UI],
+	// Chart tones are graphics (split-bar segments, legend dots): 3:1 on every surface they are drawn on.
+	['chart-1', ['background', 'card', 'popover', 'popover-surface'], UI],
+	['chart-2', ['background', 'card', 'popover', 'popover-surface'], UI],
+	['chart-3', ['background', 'card', 'popover', 'popover-surface'], UI],
+	['chart-4', ['background', 'card', 'popover', 'popover-surface'], UI],
 ];
 
 for (const theme of ['light', 'dark'] as const) {
@@ -76,6 +81,12 @@ for (const theme of ['light', 'dark'] as const) {
 		}
 	}
 }
+
+// A chart tone is not a status: in light, the amber `chart-2` must not pass for `status-warning` (ΔE76 ≈ 20.6 today).
+test('light: chart-2 is visibly apart from status-warning (>= 1.3:1)', () => {
+	const get = (k: string) => hex(semantic.light[k], k);
+	expect(contrast(get('chart-2'), get('status-warning'))).toBeGreaterThanOrEqual(1.3);
+});
 
 // `muted` is the hover fill (`hover:bg-muted`): in light it must stand out from the page and from a card, or hover is invisible.
 for (const surface of ['background', 'card']) {

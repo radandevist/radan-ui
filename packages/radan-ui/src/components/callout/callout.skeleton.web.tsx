@@ -1,0 +1,21 @@
+import { cn } from '../../lib/cn';
+import { BoneTextLine } from '../bone-text-line/bone-text-line.web';
+import { Bone } from '../bone/bone.web';
+import type { CalloutSkeletonProps, CalloutTextSkeletonProps } from './callout.contract';
+import { callout, calloutIcon, calloutText } from './callout.variants';
+
+/** The line's frame, same gap and alignment: compose `Callout.Icon.Skeleton` and `Callout.Text.Skeleton` inside. */
+export const CalloutSkeleton = ({ className, children }: CalloutSkeletonProps) => (
+	<div className={cn(callout, className)}>{children}</div>
+);
+
+export const CalloutIconSkeleton = ({ className }: { className?: string }) => (
+	<Bone className={cn(calloutIcon, 'rounded', className)} />
+);
+
+/** One 15 px text line in its 20 px line box. */
+export const CalloutTextSkeleton = ({ width = 'w-2/3', className }: CalloutTextSkeletonProps) => (
+	<div className={cn(calloutText, className)}>
+		<BoneTextLine size="md" width={width} />
+	</div>
+);
