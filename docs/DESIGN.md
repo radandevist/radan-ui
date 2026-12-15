@@ -91,6 +91,19 @@ Light values on `:root`, dark values on `.dark`. A value is either a CSS value o
 
 `input` is the field outline (`border-input`); the fill is `field` (`bg-field`, ShopKartOS's former `muted` fill: radan-ui's `muted` is the hover tone and must not be reused). The field text is `foreground`; `input-foreground` stays a public token but `Input` no longer reads it. `--radan-ui-input-border` is kept as a component token that points at `input`.
 
+**Chart tones** (categorical, no status meaning: split-bar segments and their legend dots, charts)
+
+| Token | Light | Dark | Hue |
+| --- | --- | --- | --- |
+| `chart-1` | `#2563eb` | `#60a5fa` | blue |
+| `chart-2` | `#b45309` | `#f59e0b` | amber |
+| `chart-3` | `#7c3aed` | `#a78bfa` | violet |
+| `chart-4` | `#db2777` | `#f472b6` | pink |
+
+Dark values are the ShopKartOS estimation sheet v3 colours; light ones keep at least 3:1 (graphics, WCAG 1.4.11) on
+`background`, `card` and `popover` (pinned by `tests/contrast.test.ts`). They are graphics, not text colours. Never use
+them for a status: that is what §6 is for.
+
 **Effects**
 
 | Token | Light | Dark |
@@ -134,7 +147,7 @@ Components and screens use Tailwind names; the `@theme inline` block maps each t
 | `rounded-card`, `rounded-card-body`, `rounded-control`, `rounded-popover`, `rounded-toast` | the component radius tokens |
 | `shadow-raised-control`, `shadow-primary-raised`, `shadow-popover` | the `effect-*` tokens |
 
-Only the semantic names listed in `tailwindColors` (29, including `status-success` / `status-warning`) get colour
+Only the semantic names listed in `tailwindColors` (36, including `status-success` / `status-warning` and `chart-1` … `chart-4`) get colour
 utilities (`bg-*`, `text-*`, `border-*`, `ring-*`). The five domain status triplets are **not** in that list: there is
 no `bg-status-open-background` utility — read them through arbitrary values on the prefixed variable (§6).
 `input` and `input-foreground` are bridged: `border-input` is the pale outline (`#e4e4e7`), `text-input-foreground` the field text (`#414141`).

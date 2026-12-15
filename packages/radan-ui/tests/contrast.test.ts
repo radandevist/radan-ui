@@ -62,6 +62,11 @@ const PAIRS: [string, string[], number][] = [
 	['foreground', ['field'], AA],
 	['muted-foreground', ['field'], AA],
 	['ring', ['background', 'card', 'popover'], UI],
+	// Chart tones are graphics (split-bar segments, legend dots): 3:1 on every surface they are drawn on.
+	['chart-1', ['background', 'card', 'popover', 'popover-surface'], UI],
+	['chart-2', ['background', 'card', 'popover', 'popover-surface'], UI],
+	['chart-3', ['background', 'card', 'popover', 'popover-surface'], UI],
+	['chart-4', ['background', 'card', 'popover', 'popover-surface'], UI],
 ];
 
 for (const theme of ['light', 'dark'] as const) {
