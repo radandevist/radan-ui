@@ -21,6 +21,9 @@ export type StepperState = {
 	/** The text of `Stepper.Unit`, for the value's `aria-valuetext`. */
 	unit: string | undefined;
 	setUnit: (unit: string | undefined) => void;
+	/** The text being typed in the value (kept after a blur while `invalid`), or undefined. */
+	typing: string | undefined;
+	setTyping: (text: string | undefined) => void;
 	valueRef: RefObject<HTMLInputElement | null>;
 };
 

@@ -61,6 +61,7 @@ const StepperRoot = ({
 }: StepperProps) => {
 	const valueRef = useRef<HTMLInputElement>(null);
 	const [unit, setUnit] = useState<string>();
+	const [typing, setTyping] = useState<string>();
 	const auto = stepProp === undefined;
 	const step = stepProp ?? autoStep(value);
 	const snap = snapProp && !auto;
@@ -81,6 +82,8 @@ const StepperRoot = ({
 				onInvalid,
 				unit,
 				setUnit,
+				typing,
+				setTyping,
 				valueRef,
 				set: (n) => onValueChange(clamp(n, min, max)),
 				setTyped: onValueChange,
@@ -135,7 +138,7 @@ const StepperUnit = ({ children }: StepperUnitProps) => {
 const StepperButton = ({ direction, accessibilityLabel, className }: StepperButtonProps & { direction: 1 | -1 }) => {
 	const state = useStepper();
 	const framed = useContext(FrameContext);
-	const { value, min, max, disabled, valueRef, set } = state;
+	const { value, min, max, disabled, valueRef, set, setTyping } = state;
 	const atBound = direction === 1 ? value >= max : value <= min;
 	return (
 		<Button
@@ -145,6 +148,7 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 			disabled={disabled || atBound}
 			onPress={() => {
 				const next = stepFrom(value, direction, state);
+				setTyping(undefined);
 				set(next);
 				// A button that becomes disabled at its bound would drop the keyboard focus: the value takes it.
 				if (direction === 1 ? next >= max : next <= min) {
@@ -168,14 +172,40 @@ const StepperValue = ({
 	className,
 	ref,
 	onBlur,
+	onFocus,
 	onKeyDown,
 	inputMode,
 	...rest
 }: StepperValueProps) => {
 	const state = useStepper();
 	const framed = useContext(FrameContext);
-	const { value, min, max, step, disabled, snap, auto, unit, valueRef, parse, format, sanitize, set, setTyped } = state;
-	const [typing, setTyping] = useState<string>();
+	const {
+		value,
+		min,
+		max,
+		step,
+		disabled,
+		snap,
+		auto,
+		unit,
+		valueRef,
+		parse,
+		format,
+		sanitize,
+		set,
+		setTyped,
+		typing,
+		setTyping,
+	} = state;
+	const [focused, setFocused] = useState(false);
+	// A value set from elsewhere (a button, a form reset) or an `invalid` that is lifted shows through while the field has no focus.
+	const [seen, setSeen] = useState({ value, invalid });
+	if (!Object.is(seen.value, value) || seen.invalid !== invalid) {
+		setSeen({ value, invalid });
+		if (!focused && typing !== undefined && (!Object.is(seen.value, value) || !invalid)) {
+			setTyping(undefined);
+		}
+	}
 	// SAFETY: the handle is read after mount, when `valueRef` holds the input. The caller's ref gets the same node.
 	useImperativeHandle(ref, () => valueRef.current as HTMLInputElement);
 	const shown = format(value);
@@ -221,7 +251,12 @@ const StepperValue = ({
 				}
 				onKeyDown?.(e);
 			}}
+			onFocus={(e) => {
+				setFocused(true);
+				onFocus?.(e);
+			}}
 			onBlur={(e) => {
+				setFocused(false);
 				// A rejected (invalid) text stays as typed, for the form to show. Otherwise the typed number is clamped and, with
 				// a grid, lands on it once typing is over, not while it goes on; a blur without typing changes nothing.
 				if (!invalid) {
