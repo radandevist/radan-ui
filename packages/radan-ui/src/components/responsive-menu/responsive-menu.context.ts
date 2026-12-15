@@ -19,11 +19,3 @@ export const MenuContext = createContext<MenuContextValue>({
 	align: 'start',
 });
 export const useMenu = () => use(MenuContext);
-
-/** Provided by `Content` to the parts inside the sheet. */
-export const SheetHandlersContext = createContext<object>({});
-export const useSheetHandlers = () => use(SheetHandlersContext);
-
-/** The `title` given to `Content`: names the surface and is what a bare `Title` draws. */
-export const TitleContext = createContext('');
-export const useTitle = () => use(TitleContext);

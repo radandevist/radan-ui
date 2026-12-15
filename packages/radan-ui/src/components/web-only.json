@@ -38,5 +38,9 @@
 	"responsive-menu": {
 		"reason": "A web layout: the phone sheet and the desktop dropdown switch by CSS media query; native has its own action sheets and menus",
 		"issue": "https://github.com/radandevist/radan-ui/issues/122"
+	},
+	"sheet": {
+		"reason": "A web layout: the sheet is a Base UI dialog pinned to the bottom edge with a CSS drag; native has its own action sheets",
+		"issue": "https://github.com/radandevist/radan-ui/issues/129"
 	}
 }

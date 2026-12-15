@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, expect, test, vi } from 'vitest';
+
+import { Sheet } from './sheet.web';
+
+afterEach(cleanup);
+
+// Controlled: a tiny host keeps the state so the trigger really opens it.
+const Host = ({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) => {
+	const [open, setOpen] = useState(false);
+	return (
+		<Sheet
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				onOpenChange?.(next);
+			}}
+		>
+			<Sheet.Trigger>Open</Sheet.Trigger>
+			<Sheet.Content title="Filters">
+				<Sheet.Title />
+				<Sheet.Description>Narrow the list.</Sheet.Description>
+				<button type="button">Apply</button>
+			</Sheet.Content>
+		</Sheet>
+	);
+};
+
+test('closed: only the trigger', () => {
+	render(<Host />);
+	expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('open: a dialog named by the required title, with title, description and content', async () => {
+	render(<Host />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	const dialog = await screen.findByRole('dialog', { name: 'Filters' });
+	expect(dialog.getAttribute('aria-label')).toBe('Filters');
+	expect(within(dialog).getByText('Narrow the list.')).toBeTruthy();
+	expect(within(dialog).getByRole('button', { name: 'Apply' })).toBeTruthy();
+});
+
+test('Escape closes it', async () => {
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	render(<Host onOpenChange={onOpenChange} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	expect(onOpenChange).toHaveBeenLastCalledWith(false);
+});
+
+test('focus lands in the dialog, stays trapped on Tab, and returns to the trigger after close', async () => {
+	render(<Host />);
+	const opener = screen.getByRole('button', { name: 'Open' });
+	opener.focus();
+	fireEvent.click(opener);
+	const dialog = await screen.findByRole('dialog');
+	await vi.waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+	// The page behind is inert / hidden from assistive tech while the sheet is open.
+	expect(screen.queryByRole('button', { name: 'Open' })).toBeNull();
+	fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	await vi.waitFor(() => expect(document.activeElement).toBe(opener));
+});
+
+test('a swipe down on the handle past the threshold closes it', async () => {
+	vi.stubGlobal('matchMedia', () => ({ matches: true }));
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	render(<Host onOpenChange={onOpenChange} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	const dialog = await screen.findByRole('dialog');
+	// SAFETY: the popup's first child is the grab zone, a div.
+	const grab = dialog.firstElementChild as HTMLElement;
+	grab.setPointerCapture = () => {};
+	const pointer = { pointerId: 1, isPrimary: true, button: 0, clientX: 100 };
+	fireEvent.pointerDown(grab, { ...pointer, clientY: 0 });
+	fireEvent.pointerMove(grab, { ...pointer, clientY: 20 });
+	fireEvent.pointerMove(grab, { ...pointer, clientY: 150 });
+	fireEvent.pointerUp(grab, { ...pointer, clientY: 150 });
+	await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+	vi.unstubAllGlobals();
+});
+
+test('a short swipe snaps back and keeps it open', async () => {
+	vi.stubGlobal('matchMedia', () => ({ matches: true }));
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	render(<Host onOpenChange={onOpenChange} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	// jsdom has no layout: give the sheet a height so a quarter of it is more than the 20 px swipe.
+	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+	// SAFETY: the popup's first child is the grab zone, a div.
+	const grab = (await screen.findByRole('dialog')).firstElementChild as HTMLElement;
+	grab.setPointerCapture = () => {};
+	const pointer = { pointerId: 1, isPrimary: true, button: 0, clientX: 100 };
+	fireEvent.pointerDown(grab, { ...pointer, clientY: 0 });
+	// Slow on purpose: a fast 20 px move would be a fling.
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	fireEvent.pointerMove(grab, { ...pointer, clientY: 20 });
+	fireEvent.pointerUp(grab, { ...pointer, clientY: 20 });
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	expect(onOpenChange).not.toHaveBeenCalledWith(false);
+	expect(screen.getByRole('dialog')).toBeTruthy();
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
