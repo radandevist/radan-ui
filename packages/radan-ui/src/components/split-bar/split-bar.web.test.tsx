@@ -1,50 +1,57 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
+import { spokenShares } from './split-bar.shares';
 import { SplitBar } from './split-bar.web';
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
 const items = () => within(screen.getByRole('list', { name: 'Split' })).queryAllByRole('listitem');
-const grow = (el: HTMLElement) => el.style.flexGrow;
+const texts = () => items().map((el) => el.textContent?.replace(/\s/g, ' '));
 
-test('a named list: each segment reads its name and its share, and grows by its value', () => {
-	render(
-		<SplitBar label="Split" locale="en">
-			<SplitBar.Segment value={11676} tone="chart-1">
-				Purchase
-			</SplitBar.Segment>
-			<SplitBar.Segment value={28318} tone="chart-2">
-				Freight
-			</SplitBar.Segment>
-			<SplitBar.Segment value={735} tone="chart-3">
-				Fees
-			</SplitBar.Segment>
-		</SplitBar>,
-	);
-	const [purchase, freight, fees] = items();
+const landed = (
+	<SplitBar label="Split" locale="en">
+		<SplitBar.Segment value={11676} tone="chart-1">
+			Purchase
+		</SplitBar.Segment>
+		<SplitBar.Segment value={28318} tone="chart-2">
+			Freight
+		</SplitBar.Segment>
+		<SplitBar.Segment value={735} tone="chart-3">
+			Fees
+		</SplitBar.Segment>
+	</SplitBar>
+);
+
+test('an explicit list (role="list": Safari drops it under list-style none), named, one item per segment', () => {
+	render(landed);
+	const bar = screen.getByRole('list', { name: 'Split' });
+	expect(bar.tagName).toBe('UL');
+	expect(bar.getAttribute('role')).toBe('list');
 	expect(items()).toHaveLength(3);
-	expect(purchase!.textContent).toBe('Purchase 29%');
-	expect(freight!.textContent).toBe('Freight 70%');
-	expect(fees!.textContent).toBe('Fees 2%');
-	expect([purchase, freight, fees].map((el) => grow(el!))).toEqual(['11676', '28318', '735']);
-	// The text is for screen readers only.
-	expect(purchase!.querySelector('.sr-only')).not.toBeNull();
+	expect(items().map((el) => el.style.flexGrow)).toEqual(['11676', '28318', '735']);
+	expect(items()[0]!.querySelector('.sr-only')).not.toBeNull();
+});
+
+test('the spoken shares add up to 100: 28.7 / 69.5 / 1.8 read 29 / 69 / 2 (not the rounded 29 / 70 / 2 = 101)', () => {
+	render(landed);
+	expect(texts()).toEqual(['Purchase 29%', 'Freight 69%', 'Fees 2%']);
+	expect(spokenShares([11676, 28318, 735], 'en')).toEqual(['29%', '69%', '2%']);
+});
+
+test('largest remainder: three thirds read 34 / 33 / 33, the earlier first on a tie', () => {
+	expect(spokenShares([1, 1, 1], 'en')).toEqual(['34%', '33%', '33%']);
 });
 
 test('every tone maps to its chart token, on the segment and on its legend dot', () => {
-	const tokens = {
-		'chart-1': 'bg-chart-1',
-		'chart-2': 'bg-chart-2',
-		'chart-3': 'bg-chart-3',
-		'chart-4': 'bg-chart-4',
-	} as const;
-	// SAFETY: `tokens` is a literal object, its keys are exactly the tones.
-	for (const [tone, cls] of Object.entries(tokens) as [keyof typeof tokens, string][]) {
+	for (const tone of ['chart-1', 'chart-2', 'chart-3', 'chart-4'] as const) {
 		const { container, unmount } = render(
 			<>
-				<SplitBar label="Split">
+				<SplitBar label="Split" locale="en">
 					<SplitBar.Segment value={1} tone={tone}>
 						x
 					</SplitBar.Segment>
@@ -52,9 +59,8 @@ test('every tone maps to its chart token, on the segment and on its legend dot',
 				<SplitBar.Legend tone={tone} />
 			</>,
 		);
-		expect(items()[0]!.className).toContain(cls);
-		const dot = container.querySelector('span[aria-hidden]')!;
-		expect(dot.className).toContain(cls);
+		expect(items()[0]!.className).toContain(`bg-${tone}`);
+		expect(container.querySelector('span[aria-hidden]')!.className).toContain(`bg-${tone}`);
 		unmount();
 	}
 });
@@ -70,10 +76,10 @@ test('the shares follow the values, whatever they sum to; the French locale read
 			</SplitBar.Segment>
 		</SplitBar>,
 	);
-	expect(items().map((el) => el.textContent?.replace(/\s/g, ' '))).toEqual(['a 50 %', 'b 50 %']);
+	expect(texts()).toEqual(['a 50 %', 'b 50 %']);
 });
 
-test('zero, negative and NaN segments are neither drawn nor counted', () => {
+test('zero, negative, NaN and infinite segments are neither drawn nor counted', () => {
 	render(
 		<SplitBar label="Split" locale="en">
 			<SplitBar.Segment value={0} tone="chart-1">
@@ -96,12 +102,12 @@ test('zero, negative and NaN segments are neither drawn nor counted', () => {
 			</SplitBar.Segment>
 		</SplitBar>,
 	);
-	expect(items().map((el) => el.textContent)).toEqual(['one 25%', 'three 75%']);
+	expect(texts()).toEqual(['one 25%', 'three 75%']);
 });
 
 test('all zero: an empty list, an outlined track (not a filled bone), no segment, no NaN', () => {
 	render(
-		<SplitBar label="Split">
+		<SplitBar label="Split" locale="en">
 			<SplitBar.Segment value={0} tone="chart-1">
 				a
 			</SplitBar.Segment>
@@ -124,10 +130,10 @@ test('one segment fills the bar: 100 %', () => {
 			</SplitBar.Segment>
 		</SplitBar>,
 	);
-	expect(items().map((el) => el.textContent)).toEqual(['only 100%']);
+	expect(texts()).toEqual(['only 100%']);
 });
 
-test('a share under 1 % is still seen (4 px minimum) and read with one decimal', () => {
+test('a share under 1 % is still seen (4 px minimum) and reads "< 1 %", the others still add to 100', () => {
 	render(
 		<SplitBar label="Split" locale="en">
 			<SplitBar.Segment value={999} tone="chart-1">
@@ -138,19 +144,16 @@ test('a share under 1 % is still seen (4 px minimum) and read with one decimal',
 			</SplitBar.Segment>
 		</SplitBar>,
 	);
-	const tiny = items()[1]!;
-	expect(tiny.className).toContain('min-w-1');
-	expect(tiny.textContent).toBe('tiny 0.1%');
+	expect(items()[1]!.className).toContain('min-w-1');
+	expect(texts()).toEqual(['big 100%', 'tiny < 1%']);
 });
 
 test('segments in arrays and fragments are counted', () => {
-	const values = [1, 1];
 	render(
 		<SplitBar label="Split" locale="en">
-			{values.map((value, i) => (
-				// oxlint-disable-next-line react/no-array-index-key -- a fixed test list
-				<SplitBar.Segment key={i} value={value} tone="chart-1">
-					{`s${i}`}
+			{['s0', 's1'].map((name) => (
+				<SplitBar.Segment key={name} value={1} tone="chart-1">
+					{name}
 				</SplitBar.Segment>
 			))}
 			<>
@@ -160,17 +163,42 @@ test('segments in arrays and fragments are counted', () => {
 			</>
 		</SplitBar>,
 	);
-	expect(items().map((el) => el.textContent)).toEqual(['s0 25%', 's1 25%', 'f 50%']);
+	expect(texts()).toEqual(['s0 25%', 's1 25%', 'f 50%']);
+});
+
+test('a segment wrapped in another component is dropped, with a development warning (never an empty-yet-spoken bar)', () => {
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	const Wrapped = () => (
+		<SplitBar.Segment value={5} tone="chart-3">
+			hidden
+		</SplitBar.Segment>
+	);
+	render(
+		<SplitBar label="Split" locale="en">
+			<SplitBar.Segment value={1} tone="chart-1">
+				seen
+			</SplitBar.Segment>
+			<Wrapped />
+		</SplitBar>,
+	);
+	expect(texts()).toEqual(['seen 100%']);
+	expect(warn).toHaveBeenCalledWith(expect.stringContaining('SplitBar: only SplitBar.Segment children are drawn'));
+});
+
+test('no warning for well-formed children; a segment alone (outside a bar) draws nothing', () => {
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	render(landed);
+	expect(warn).not.toHaveBeenCalled();
+	const { container } = render(
+		<SplitBar.Segment value={1} tone="chart-1">
+			x
+		</SplitBar.Segment>,
+	);
+	expect(container.innerHTML).toBe('');
 });
 
 test('the bar: 8 px high, 6 px radius, 2 px gaps, no motion of its own', () => {
-	render(
-		<SplitBar label="Split">
-			<SplitBar.Segment value={1} tone="chart-1">
-				a
-			</SplitBar.Segment>
-		</SplitBar>,
-	);
+	render(landed);
 	const bar = screen.getByRole('list', { name: 'Split' });
 	for (const cls of ['h-2', 'rounded-sm', 'gap-0.5', 'overflow-hidden']) {
 		expect(bar.className).toContain(cls);

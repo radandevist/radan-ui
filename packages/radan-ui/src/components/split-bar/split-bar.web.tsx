@@ -1,60 +1,64 @@
-import { Children, Fragment, createContext, isValidElement, useContext, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
 import type { SplitBarLegendProps, SplitBarProps, SplitBarSegmentProps } from './split-bar.contract';
+import { spokenShares } from './split-bar.shares';
 import { SplitBarLegendSkeleton, SplitBarSkeleton } from './split-bar.skeleton.web';
 import { splitBar, splitBarLegend, splitBarSegment, splitBarTone } from './split-bar.variants';
-
-const SplitBarContext = createContext<{ total: number; locale?: string }>({ total: 0 });
 
 /** A value that takes a share: finite and above zero. */
 const drawn = (value: number) => Number.isFinite(value) && value > 0;
 
-const SplitBarSegment = ({ value, tone, className, children }: SplitBarSegmentProps) => {
-	const { total, locale } = useContext(SplitBarContext);
-	if (!drawn(value) || total <= 0) {
-		return null;
+// `SplitBar.Segment` draws nothing itself: `SplitBar` reads its props and draws the `li`, so every share is known (and
+// the spoken shares add up to 100 %) on the first render.
+const SplitBarSegment = (_props: SplitBarSegmentProps): ReactNode => null;
+
+const warn = (message: string) => {
+	if (process.env.NODE_ENV !== 'production') {
+		// oxlint-disable-next-line house/no-console-in-source -- a dev-only diagnostic: the library has no logger
+		console.warn(`[radan-ui] SplitBar: ${message}`);
 	}
-	const share = value / total;
-	const percent = new Intl.NumberFormat(locale, {
-		style: 'percent',
-		// Under 1 %, one decimal ("0.4 %"), so the share does not read as zero.
-		maximumFractionDigits: share < 0.01 ? 1 : 0,
-	}).format(share);
-	return (
-		<li className={cn(splitBarSegment, splitBarTone[tone], className)} style={{ flexGrow: value }}>
-			<span className="sr-only">
-				{children} {percent}
-			</span>
-		</li>
-	);
 };
 
-// ponytail: the total is read from the children (arrays and fragments included), so it is known on the first render;
-// a segment wrapped in another component is not counted.
-const values = (children: ReactNode): number[] =>
+/** The `SplitBar.Segment` children, through arrays and fragments; anything else is reported (dev) and dropped. */
+const segments = (children: ReactNode): ReactElement<SplitBarSegmentProps>[] =>
 	Children.toArray(children).flatMap((child) => {
-		if (!isValidElement<{ children?: ReactNode; value?: number }>(child)) {
-			return [];
+		if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+			return segments(child.props.children);
 		}
-		if (child.type === Fragment) {
-			return values(child.props.children);
+		if (isValidElement<SplitBarSegmentProps>(child) && child.type === SplitBarSegment) {
+			return [child];
 		}
-		const { value } = child.props;
-		return child.type === SplitBarSegment && value !== undefined && drawn(value) ? [value] : [];
+		warn(
+			'only SplitBar.Segment children are drawn (directly, in arrays or fragments); a segment wrapped in another component is ignored.',
+		);
+		return [];
 	});
 
 const SplitBarRoot = ({ label, locale, className, children }: SplitBarProps) => {
-	let total = 0;
-	for (const value of values(children)) {
-		total += value;
-	}
+	const shown = segments(children).filter((segment) => drawn(segment.props.value));
+	const spoken = spokenShares(
+		shown.map((segment) => segment.props.value),
+		locale,
+	);
+	// `role="list"`: Safari drops the list role of a `ul` styled `list-style: none`.
 	return (
-		<SplitBarContext value={{ total, locale }}>
-			<ul aria-label={label} className={cn(splitBar, className)}>
-				{children}
-			</ul>
-		</SplitBarContext>
+		<ul role="list" aria-label={label} className={cn(splitBar, className)}>
+			{shown.map((segment, i) => {
+				const { value, tone, className: segmentClass, children: name } = segment.props;
+				return (
+					<li
+						key={segment.key}
+						className={cn(splitBarSegment, splitBarTone[tone], segmentClass)}
+						style={{ flexGrow: value }}
+					>
+						<span className="sr-only">
+							{name} {spoken[i]}
+						</span>
+					</li>
+				);
+			})}
+		</ul>
 	);
 };
 

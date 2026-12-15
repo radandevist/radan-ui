@@ -38,7 +38,7 @@ const SplitBarPage = () => (
 				</SplitBar.Segment>
 			</SplitBar>
 		</Section>
-		<Section title="A share under 1 % keeps 4 px (999 : 1)">
+		<Section title="A share under 1 % keeps 4 px and reads « < 1 % » (999 : 1)">
 			<SplitBar label="Tiny share" locale="en">
 				<SplitBar.Segment value={999} tone="chart-2">
 					Freight
@@ -73,6 +73,12 @@ const SplitBarPage = () => (
 					Purchase
 				</SplitBar.Segment>
 			</SplitBar>
+		</Section>
+		<Section title="Limit: segments must be direct children (or in arrays / fragments)">
+			<p className="text-sm text-foreground-secondary">
+				The bar reads its children's props: a <code>SplitBar.Segment</code> wrapped in your own component is not seen.
+				It is dropped, with a console warning in development.
+			</p>
 		</Section>
 		<Section title="Skeleton: the bar and the legend dot">
 			<div className="flex flex-col gap-3">
