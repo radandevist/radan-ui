@@ -112,7 +112,7 @@ const StepperFrame = ({ className, children }: StepperFrameProps) => (
 				'transition-[color,box-shadow,background-color] focus-within:border-ring focus-within:bg-background focus-within:ring-3 focus-within:ring-ring/30',
 				'has-[[aria-invalid=true]]:border-field-invalid has-[[aria-invalid=true]]:ring-3 has-[[aria-invalid=true]]:ring-field-invalid-ring',
 				'has-[[aria-invalid=true]]:focus-within:border-destructive has-[[aria-invalid=true]]:focus-within:ring-destructive',
-				'has-disabled:cursor-not-allowed has-disabled:opacity-50 forced-colors:focus-within:outline-2 forced-colors:focus-within:outline-ring',
+				'has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50 forced-colors:focus-within:outline-2 forced-colors:focus-within:outline-ring',
 				className,
 			)}
 		>
