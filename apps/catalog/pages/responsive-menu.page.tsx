@@ -35,8 +35,8 @@ const Transport = () => {
 				<Glyph />
 				{current?.label}
 			</ResponsiveMenu.Trigger>
-			<ResponsiveMenu.Content className="min-w-[max(220px,var(--anchor-width))]">
-				<ResponsiveMenu.Title>Transport</ResponsiveMenu.Title>
+			<ResponsiveMenu.Content title="Transport" className="min-w-[max(220px,var(--anchor-width))]">
+				<ResponsiveMenu.Title />
 				<ResponsiveMenu.Subtitle>Le fret et le prix / pc se recalculent tout de suite.</ResponsiveMenu.Subtitle>
 				<ResponsiveMenu.Heading>Transport</ResponsiveMenu.Heading>
 				{options.map((o) => (
@@ -73,8 +73,8 @@ const Actions = () => (
 		<ResponsiveMenu.Trigger render={<Button variant="ghost" size="icon" accessibilityLabel="Actions" />}>
 			…
 		</ResponsiveMenu.Trigger>
-		<ResponsiveMenu.Content>
-			<ResponsiveMenu.Title>Actions du colis</ResponsiveMenu.Title>
+		<ResponsiveMenu.Content title="Actions du colis">
+			<ResponsiveMenu.Title />
 			<ResponsiveMenu.Option value="measure">
 				<ResponsiveMenu.Option.Icon>
 					<Glyph />

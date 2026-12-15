@@ -68,12 +68,14 @@ export const useSheetDrag = (onDismiss: () => void) => {
 		if (!d?.claimed) {
 			return;
 		}
+		// Reduced motion: no inline slide or snap, the surface just goes (or stays).
+		const still = reduced();
 		if (!cancelled && shouldDismiss(d.distance, d.size, d.velocity)) {
-			paint(d.size, `translate ${EXIT_MS}ms cubic-bezier(0.4,0,1,1)`);
+			paint(d.size, still ? 'none' : `translate ${EXIT_MS}ms cubic-bezier(0.4,0,1,1)`);
 			after(EXIT_MS, onDismiss);
 			return;
 		}
-		paint(0, `translate ${SNAP_MS}ms cubic-bezier(0.22,1,0.36,1)`);
+		paint(0, still ? 'none' : `translate ${SNAP_MS}ms cubic-bezier(0.22,1,0.36,1)`);
 		after(SNAP_MS, clear);
 	};
 

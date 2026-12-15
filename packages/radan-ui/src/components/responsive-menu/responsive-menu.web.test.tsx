@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { BoneRegion } from '../bone-region/bone-region.web';
+import { shouldDismiss } from './responsive-menu.drag';
 import { ResponsiveMenu } from './responsive-menu.web';
 
 afterEach(cleanup);
@@ -18,8 +19,8 @@ const Demo = ({
 }) => (
 	<ResponsiveMenu value={value} onChange={onChange} allowCurrent={allowCurrent}>
 		<ResponsiveMenu.Trigger>Transport</ResponsiveMenu.Trigger>
-		<ResponsiveMenu.Content>
-			<ResponsiveMenu.Title>Transport title</ResponsiveMenu.Title>
+		<ResponsiveMenu.Content title="Transport title">
+			<ResponsiveMenu.Title />
 			<ResponsiveMenu.Subtitle>The freight is recomputed.</ResponsiveMenu.Subtitle>
 			<ResponsiveMenu.Heading>Transport heading</ResponsiveMenu.Heading>
 			<ResponsiveMenu.Option value="sea">
@@ -132,4 +133,76 @@ test('skeleton: option rows are aria-hidden bones in a busy region', () => {
 		</BoneRegion>,
 	);
 	expect(document.querySelector('[aria-busy]')?.querySelectorAll('[aria-hidden]').length).toBeGreaterThanOrEqual(3);
+});
+
+// distance px, sheet height px, velocity px/ms (positive = downward, toward closing)
+test.each([
+	['a tap', 3, 600, 0, false],
+	['a short slow drag', 40, 600, 0.1, false],
+	['81 px', 81, 600, 0.1, true],
+	['a quarter of a short sheet', 61, 240, 0.1, true],
+	['a fling down from a short distance', 20, 600, 0.6, true],
+	['a fling up', 200, 600, -0.6, false],
+])('shouldDismiss: %s', (_name, distance, size, velocity, expected) => {
+	expect(shouldDismiss(distance, size, velocity)).toBe(expected);
+});
+
+test('sheet: focus lands in the dialog and returns to the trigger after close', async () => {
+	render(<Demo />);
+	const opener = trigger('sheet');
+	opener.focus();
+	fireEvent.click(opener);
+	const dialog = await screen.findByRole('dialog');
+	await vi.waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+	fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	await vi.waitFor(() => expect(document.activeElement).toBe(opener));
+});
+
+test('dropdown: the checked option only closes, unless allowCurrent', async () => {
+	const onChange = vi.fn<(value: string) => void>();
+	const { rerender } = render(<Demo onChange={onChange} />);
+	fireEvent.click(trigger('dropdown'));
+	fireEvent.click(await screen.findByRole('menuitemradio', { hidden: true, name: /Boat/ }));
+	expect(onChange).not.toHaveBeenCalled();
+	await vi.waitFor(() => expect(screen.queryByRole('menu', { hidden: true })).toBeNull());
+	rerender(<Demo onChange={onChange} allowCurrent />);
+	fireEvent.click(trigger('dropdown'));
+	fireEvent.click(await screen.findByRole('menuitemradio', { hidden: true, name: /Boat/ }));
+	expect(onChange).toHaveBeenCalledExactlyOnceWith('sea');
+});
+
+test('dropdown: ArrowDown moves the highlight from option to option', async () => {
+	render(<Demo />);
+	fireEvent.click(trigger('dropdown'));
+	const menu = await screen.findByRole('menu', { hidden: true });
+	const highlighted = () => menu.querySelector('[data-highlighted]')?.textContent ?? '';
+	fireEvent.keyDown(menu, { key: 'ArrowDown' });
+	await vi.waitFor(() => expect(highlighted()).toMatch(/Boat|Plane/));
+	const first = highlighted();
+	fireEvent.keyDown(menu, { key: 'ArrowDown' });
+	await vi.waitFor(() => expect(highlighted()).not.toBe(first));
+});
+
+test('crossing md closes an open sheet', async () => {
+	const listeners: (() => void)[] = [];
+	vi.stubGlobal('matchMedia', () => ({
+		matches: false,
+		addEventListener: (_type: string, fn: () => void) => listeners.push(fn),
+		removeEventListener() {},
+	}));
+	render(<Demo />);
+	fireEvent.click(trigger('sheet'));
+	await screen.findByRole('dialog');
+	for (const fn of listeners) {
+		fn();
+	}
+	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	vi.unstubAllGlobals();
+});
+
+test('the sheet is named by the Content title', async () => {
+	render(<Demo />);
+	fireEvent.click(trigger('sheet'));
+	expect((await screen.findByRole('dialog')).getAttribute('aria-label')).toBe('Transport title');
 });
