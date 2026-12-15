@@ -26,7 +26,13 @@ const Demo = ({
 		<Sheet open={open} onOpenChange={setOpen}>
 			<Sheet.Trigger render={<Button variant="outline" />}>{label}</Sheet.Trigger>
 			<Sheet.Content title={title} maxHeight="70vh">
-				<Sheet.Title />
+				{closable && (
+					<div className="flex items-center justify-between pr-2">
+						<Sheet.Title />
+						<Sheet.Close label="Close" />
+					</div>
+				)}
+				{!closable && <Sheet.Title />}
 				{described && <Sheet.Description>Swipe down, tap outside or press Escape to close.</Sheet.Description>}
 				<Rows count={rows} />
 			</Sheet.Content>
@@ -39,6 +45,7 @@ const SheetPage = () => (
 		<h2 className="text-sm font-semibold text-muted-foreground">Bottom sheet (every width)</h2>
 		<div className="flex flex-wrap gap-3">
 			<Demo label="Title + description" title="Filters" described rows={4} />
+			<Demo label="With close button" title="Settings" described={false} rows={3} closable />
 			<Demo label="Scrolling content" title="Long list" described={false} rows={30} />
 		</div>
 	</main>

@@ -1,5 +1,5 @@
 import { Dialog } from '@base-ui/react/dialog';
-import type { HTMLAttributes } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
 import { SheetContext, SheetPartsContext, useSheet, useSheetParts } from './sheet.context';
@@ -39,6 +39,7 @@ const SheetContent = ({
 	className,
 	maxHeight = '80vh',
 	closeLabel = 'Close',
+	style,
 	children,
 	...props
 }: SheetContentWebProps) => {
@@ -55,7 +56,7 @@ const SheetContent = ({
 				aria-label={title}
 				// The focus goes to the sheet itself, not to its first control (the keyboard-only close button).
 				initialFocus={popupRef}
-				style={{ maxHeight }}
+				style={{ ...style, maxHeight }}
 				className={cn(sheetPopup, className)}
 			>
 				<SheetPartsContext value={{ handlers, title }}>
@@ -93,12 +94,38 @@ const SheetDescription = ({ className, children }: SheetPartProps) => (
 	</Dialog.Description>
 );
 
+export type SheetCloseProps = {
+	/** The accessible name (required: the button shows only an icon). Translate it in the app. */
+	label: string;
+	className?: string;
+	/** The icon; a cross by default. */
+	children?: ReactNode;
+};
+
+/** A visible close button for a header: compose it in `Content`, first for it to be first in the tab order. */
+const SheetClose = ({ label, className, children }: SheetCloseProps) => (
+	<Dialog.Close
+		aria-label={label}
+		className={cn(
+			'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring [&>svg]:size-5',
+			className,
+		)}
+	>
+		{children ?? (
+			<svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+				<path d="M6 6l12 12M18 6L6 18" />
+			</svg>
+		)}
+	</Dialog.Close>
+);
+
 /** `Sheet` holds the open state; `.Trigger` opens it; `.Content` is the surface holding `.Title`, `.Description` and your content. */
 export const Sheet = Object.assign(SheetRoot, {
 	Trigger: SheetTrigger,
 	Content: SheetContent,
 	Title: SheetTitle,
 	Description: SheetDescription,
+	Close: SheetClose,
 });
 
 export type { SheetContentProps, SheetPartProps, SheetProps } from './sheet.contract';

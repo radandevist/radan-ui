@@ -19,7 +19,8 @@ const Host = ({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) => {
 			}}
 		>
 			<Sheet.Trigger>Open</Sheet.Trigger>
-			<Sheet.Content title="Filters">
+			<Sheet.Content title="Filters" style={{ color: 'red' }}>
+				<Sheet.Close label="Close it" />
 				<Sheet.Title />
 				<Sheet.Description>Narrow the list.</Sheet.Description>
 				<button type="button">Apply</button>
@@ -105,4 +106,40 @@ test('a short swipe snaps back and keeps it open', async () => {
 	expect(screen.getByRole('dialog')).toBeTruthy();
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
+});
+
+test('Sheet.Close is a named button, first in tab order, that closes the sheet', async () => {
+	render(<Host />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	const dialog = await screen.findByRole('dialog');
+	const close = within(dialog).getByRole('button', { name: 'Close it' });
+	expect(dialog.querySelector('button')).toBe(close);
+	fireEvent.click(close);
+	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+test("Content merges the caller's style with maxHeight", async () => {
+	render(<Host />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	const dialog = await screen.findByRole('dialog');
+	expect(dialog.style.color).toBe('red');
+	expect(dialog.style.maxHeight).toBe('80vh');
+});
+
+test('a backdrop click closes it', async () => {
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	render(<Host onOpenChange={onOpenChange} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	const backdrop = document.querySelector('[data-base-ui-portal] > [data-open][role="presentation"]');
+	expect(backdrop).toBeTruthy();
+	if (backdrop) {
+		fireEvent.pointerDown(backdrop);
+		fireEvent.mouseDown(backdrop);
+		fireEvent.pointerUp(backdrop);
+		fireEvent.mouseUp(backdrop);
+		fireEvent.click(backdrop);
+	}
+	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	expect(onOpenChange).toHaveBeenLastCalledWith(false);
 });
