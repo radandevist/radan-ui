@@ -90,13 +90,13 @@ export const LandedCostCard = () => (
 				40 729 <span className="text-lg text-muted-foreground">Ar</span>
 			</p>
 			<SplitBar label="Répartition du prix / pc" locale="fr" className="mb-2">
-				<SplitBar.Segment value={11676} tone="info">
+				<SplitBar.Segment value={11676} tone="chart-1">
 					Achat
 				</SplitBar.Segment>
-				<SplitBar.Segment value={28318} tone="warning">
+				<SplitBar.Segment value={28318} tone="chart-2">
 					Fret
 				</SplitBar.Segment>
-				<SplitBar.Segment value={735} tone="neutral">
+				<SplitBar.Segment value={735} tone="chart-3">
 					Frais plateforme + carte
 				</SplitBar.Segment>
 			</SplitBar>
@@ -105,7 +105,7 @@ export const LandedCostCard = () => (
 					<DataRow.Label>
 						<DataRow.Icon>{icons.cart}</DataRow.Icon>
 						Achat
-						<SplitBar.Legend tone="info" />
+						<SplitBar.Legend tone="chart-1" />
 					</DataRow.Label>
 					<DataRow.Secondary>16,8 ¥</DataRow.Secondary>
 					<DataRow.Value>11 676</DataRow.Value>
@@ -114,7 +114,7 @@ export const LandedCostCard = () => (
 					<DataRow.Label>
 						<DataRow.Icon>{icons.ship}</DataRow.Icon>
 						Fret
-						<SplitBar.Legend tone="warning" />
+						<SplitBar.Legend tone="chart-2" />
 					</DataRow.Label>
 					<DataRow.Secondary>0,8 kg</DataRow.Secondary>
 					<DataRow.Value>28 318</DataRow.Value>
@@ -123,7 +123,7 @@ export const LandedCostCard = () => (
 					<DataRow.Label title="Frais plateforme + carte">
 						<DataRow.Icon>{icons.receipt}</DataRow.Icon>
 						Frais plateforme + carte
-						<SplitBar.Legend tone="neutral" />
+						<SplitBar.Legend tone="chart-3" />
 					</DataRow.Label>
 					<DataRow.Value>735</DataRow.Value>
 				</DataRow>

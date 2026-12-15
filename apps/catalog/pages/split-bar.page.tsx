@@ -3,7 +3,7 @@ import { SplitBar } from '@radandevist/radan-ui/split-bar';
 import { LandedCostCard, Section } from './estimation-v3.demo';
 
 // A catalog page: the split bar in the estimation sheet, every tone, the edge cases and the skeleton (nothing random).
-const tones = ['info', 'warning', 'neutral', 'success'] as const;
+const tones = ['chart-1', 'chart-2', 'chart-3', 'chart-4'] as const;
 
 const SplitBarPage = () => (
 	<main className="mx-auto max-w-3xl p-6">
@@ -33,43 +33,43 @@ const SplitBarPage = () => (
 		</Section>
 		<Section title="One segment (100 %)">
 			<SplitBar label="One segment" locale="en">
-				<SplitBar.Segment value={42} tone="info">
+				<SplitBar.Segment value={42} tone="chart-1">
 					Purchase
 				</SplitBar.Segment>
 			</SplitBar>
 		</Section>
 		<Section title="A share under 1 % keeps 4 px (999 : 1)">
 			<SplitBar label="Tiny share" locale="en">
-				<SplitBar.Segment value={999} tone="warning">
+				<SplitBar.Segment value={999} tone="chart-2">
 					Freight
 				</SplitBar.Segment>
-				<SplitBar.Segment value={1} tone="neutral">
+				<SplitBar.Segment value={1} tone="chart-3">
 					Fees
 				</SplitBar.Segment>
 			</SplitBar>
 		</Section>
 		<Section title="Zero, negative and unknown values are skipped (0, −5, NaN, 2, 1)">
 			<SplitBar label="Skipped values" locale="en">
-				<SplitBar.Segment value={0} tone="info">
+				<SplitBar.Segment value={0} tone="chart-1">
 					Zero
 				</SplitBar.Segment>
-				<SplitBar.Segment value={-5} tone="info">
+				<SplitBar.Segment value={-5} tone="chart-1">
 					Negative
 				</SplitBar.Segment>
-				<SplitBar.Segment value={Number.NaN} tone="info">
+				<SplitBar.Segment value={Number.NaN} tone="chart-1">
 					Unknown
 				</SplitBar.Segment>
-				<SplitBar.Segment value={2} tone="warning">
+				<SplitBar.Segment value={2} tone="chart-2">
 					Freight
 				</SplitBar.Segment>
-				<SplitBar.Segment value={1} tone="success">
+				<SplitBar.Segment value={1} tone="chart-4">
 					Pickup
 				</SplitBar.Segment>
 			</SplitBar>
 		</Section>
 		<Section title="Nothing to split (all zero): an outlined empty track">
 			<SplitBar label="Empty" locale="en">
-				<SplitBar.Segment value={0} tone="info">
+				<SplitBar.Segment value={0} tone="chart-1">
 					Purchase
 				</SplitBar.Segment>
 			</SplitBar>

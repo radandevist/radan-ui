@@ -11,10 +11,10 @@ export const splitBarSegment = 'h-full min-w-1 basis-0';
 /** The legend dot: 8 px, 2 px radius; 8 px after whatever precedes it in a line (a row's label). */
 export const splitBarLegend = 'inline-block size-2 shrink-0 rounded-xs align-middle not-first:ms-2';
 
-/** Tone → theme token, one place for the segment and its dot. Status triplets are not in the Tailwind bridge: read by var. */
+/** Tone → chart token, one place for the segment and its dot. */
 export const splitBarTone = {
-	info: 'bg-[var(--radan-ui-status-open-foreground)]',
-	warning: 'bg-status-warning',
-	neutral: 'bg-muted-foreground',
-	success: 'bg-status-success',
+	'chart-1': 'bg-chart-1',
+	'chart-2': 'bg-chart-2',
+	'chart-3': 'bg-chart-3',
+	'chart-4': 'bg-chart-4',
 } satisfies Record<SplitBarTone, string>;

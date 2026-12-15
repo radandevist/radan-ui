@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
 /**
- * A segment's colour: one theme tone (no chart palette in the theme yet). `info` = `status-open-foreground`, `warning` =
- * `status-warning`, `neutral` = `muted-foreground`, `success` = `status-success`. The legend dot takes the same tones.
+ * A segment's colour: one of the theme's categorical chart tokens (`chart-1` blue, `chart-2` amber, `chart-3` violet,
+ * `chart-4` pink). They carry no status meaning. The legend dot takes the same tones.
  */
-export type SplitBarTone = 'info' | 'warning' | 'neutral' | 'success';
+export type SplitBarTone = 'chart-1' | 'chart-2' | 'chart-3' | 'chart-4';
 
 export type SplitBarProps = {
 	/** The accessible name of the bar ("Price per piece, split"): the library has no i18n. */

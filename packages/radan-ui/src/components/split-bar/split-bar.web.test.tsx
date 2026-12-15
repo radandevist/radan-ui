@@ -12,13 +12,13 @@ const grow = (el: HTMLElement) => el.style.flexGrow;
 test('a named list: each segment reads its name and its share, and grows by its value', () => {
 	render(
 		<SplitBar label="Split" locale="en">
-			<SplitBar.Segment value={11676} tone="info">
+			<SplitBar.Segment value={11676} tone="chart-1">
 				Purchase
 			</SplitBar.Segment>
-			<SplitBar.Segment value={28318} tone="warning">
+			<SplitBar.Segment value={28318} tone="chart-2">
 				Freight
 			</SplitBar.Segment>
-			<SplitBar.Segment value={735} tone="neutral">
+			<SplitBar.Segment value={735} tone="chart-3">
 				Fees
 			</SplitBar.Segment>
 		</SplitBar>,
@@ -33,12 +33,12 @@ test('a named list: each segment reads its name and its share, and grows by its 
 	expect(purchase!.querySelector('.sr-only')).not.toBeNull();
 });
 
-test('every tone maps to a theme token, on the segment and on its legend dot', () => {
+test('every tone maps to its chart token, on the segment and on its legend dot', () => {
 	const tokens = {
-		info: 'bg-[var(--radan-ui-status-open-foreground)]',
-		warning: 'bg-status-warning',
-		neutral: 'bg-muted-foreground',
-		success: 'bg-status-success',
+		'chart-1': 'bg-chart-1',
+		'chart-2': 'bg-chart-2',
+		'chart-3': 'bg-chart-3',
+		'chart-4': 'bg-chart-4',
 	} as const;
 	// SAFETY: `tokens` is a literal object, its keys are exactly the tones.
 	for (const [tone, cls] of Object.entries(tokens) as [keyof typeof tokens, string][]) {
@@ -62,10 +62,10 @@ test('every tone maps to a theme token, on the segment and on its legend dot', (
 test('the shares follow the values, whatever they sum to; the French locale reads "50 %"', () => {
 	render(
 		<SplitBar label="Split" locale="fr">
-			<SplitBar.Segment value={3} tone="info">
+			<SplitBar.Segment value={3} tone="chart-1">
 				a
 			</SplitBar.Segment>
-			<SplitBar.Segment value={3} tone="warning">
+			<SplitBar.Segment value={3} tone="chart-2">
 				b
 			</SplitBar.Segment>
 		</SplitBar>,
@@ -76,22 +76,22 @@ test('the shares follow the values, whatever they sum to; the French locale read
 test('zero, negative and NaN segments are neither drawn nor counted', () => {
 	render(
 		<SplitBar label="Split" locale="en">
-			<SplitBar.Segment value={0} tone="info">
+			<SplitBar.Segment value={0} tone="chart-1">
 				zero
 			</SplitBar.Segment>
-			<SplitBar.Segment value={-5} tone="info">
+			<SplitBar.Segment value={-5} tone="chart-1">
 				negative
 			</SplitBar.Segment>
-			<SplitBar.Segment value={Number.NaN} tone="info">
+			<SplitBar.Segment value={Number.NaN} tone="chart-1">
 				nan
 			</SplitBar.Segment>
-			<SplitBar.Segment value={Number.POSITIVE_INFINITY} tone="info">
+			<SplitBar.Segment value={Number.POSITIVE_INFINITY} tone="chart-1">
 				infinite
 			</SplitBar.Segment>
-			<SplitBar.Segment value={1} tone="warning">
+			<SplitBar.Segment value={1} tone="chart-2">
 				one
 			</SplitBar.Segment>
-			<SplitBar.Segment value={3} tone="neutral">
+			<SplitBar.Segment value={3} tone="chart-3">
 				three
 			</SplitBar.Segment>
 		</SplitBar>,
@@ -102,10 +102,10 @@ test('zero, negative and NaN segments are neither drawn nor counted', () => {
 test('all zero: an empty list, an outlined track (not a filled bone), no segment, no NaN', () => {
 	render(
 		<SplitBar label="Split">
-			<SplitBar.Segment value={0} tone="info">
+			<SplitBar.Segment value={0} tone="chart-1">
 				a
 			</SplitBar.Segment>
-			<SplitBar.Segment value={0} tone="warning">
+			<SplitBar.Segment value={0} tone="chart-2">
 				b
 			</SplitBar.Segment>
 		</SplitBar>,
@@ -119,7 +119,7 @@ test('all zero: an empty list, an outlined track (not a filled bone), no segment
 test('one segment fills the bar: 100 %', () => {
 	render(
 		<SplitBar label="Split" locale="en">
-			<SplitBar.Segment value={42} tone="info">
+			<SplitBar.Segment value={42} tone="chart-1">
 				only
 			</SplitBar.Segment>
 		</SplitBar>,
@@ -130,10 +130,10 @@ test('one segment fills the bar: 100 %', () => {
 test('a share under 1 % is still seen (4 px minimum) and read with one decimal', () => {
 	render(
 		<SplitBar label="Split" locale="en">
-			<SplitBar.Segment value={999} tone="info">
+			<SplitBar.Segment value={999} tone="chart-1">
 				big
 			</SplitBar.Segment>
-			<SplitBar.Segment value={1} tone="warning">
+			<SplitBar.Segment value={1} tone="chart-2">
 				tiny
 			</SplitBar.Segment>
 		</SplitBar>,
@@ -149,12 +149,12 @@ test('segments in arrays and fragments are counted', () => {
 		<SplitBar label="Split" locale="en">
 			{values.map((value, i) => (
 				// oxlint-disable-next-line react/no-array-index-key -- a fixed test list
-				<SplitBar.Segment key={i} value={value} tone="info">
+				<SplitBar.Segment key={i} value={value} tone="chart-1">
 					{`s${i}`}
 				</SplitBar.Segment>
 			))}
 			<>
-				<SplitBar.Segment value={2} tone="warning">
+				<SplitBar.Segment value={2} tone="chart-2">
 					f
 				</SplitBar.Segment>
 			</>
@@ -166,7 +166,7 @@ test('segments in arrays and fragments are counted', () => {
 test('the bar: 8 px high, 6 px radius, 2 px gaps, no motion of its own', () => {
 	render(
 		<SplitBar label="Split">
-			<SplitBar.Segment value={1} tone="info">
+			<SplitBar.Segment value={1} tone="chart-1">
 				a
 			</SplitBar.Segment>
 		</SplitBar>,
@@ -179,7 +179,7 @@ test('the bar: 8 px high, 6 px radius, 2 px gaps, no motion of its own', () => {
 });
 
 test('the legend dot is decorative: hidden, 8 px, 2 px radius, spaced after what precedes it', () => {
-	const { container } = render(<SplitBar.Legend tone="info" />);
+	const { container } = render(<SplitBar.Legend tone="chart-1" />);
 	const dot = container.firstElementChild!;
 	expect(dot.getAttribute('aria-hidden')).toBe('true');
 	for (const cls of ['size-2', 'rounded-xs', 'not-first:ms-2']) {
@@ -204,7 +204,7 @@ test('the skeletons are hidden bones of the same size, radius and spacing', () =
 	for (const cls of ['h-2', 'w-full', 'rounded-sm']) {
 		expect(bar!.className).toContain(cls);
 	}
-	const real = render(<SplitBar.Legend tone="info" />).container.firstElementChild!;
+	const real = render(<SplitBar.Legend tone="chart-1" />).container.firstElementChild!;
 	expect(dot!.className.replace(/ ?animate-pulse| ?bg-foreground\/10/g, '').trim()).toBe(
 		real.className.replace(/ ?bg-\S+/, '').trim(),
 	);
