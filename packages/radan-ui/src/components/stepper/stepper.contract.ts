@@ -9,6 +9,9 @@ export type StepperProps = {
 	max?: number;
 	step?: number;
 	disabled?: boolean;
+	/** The accessible name of the group ("Quantity"). */
+	accessibilityLabel?: string;
+	'aria-labelledby'?: string;
 	className?: string;
 	/** `Stepper.Decrement`, `Stepper.Value`, `Stepper.Increment`. */
 	children: ReactNode;

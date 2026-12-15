@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type RefObject } from 'react';
 
 export type StepperState = {
 	value: number;
@@ -7,6 +7,7 @@ export type StepperState = {
 	step: number;
 	disabled: boolean;
 	set: (n: number) => void;
+	valueRef: RefObject<HTMLInputElement | null>;
 };
 
 export const StepperContext = createContext<StepperState | null>(null);
