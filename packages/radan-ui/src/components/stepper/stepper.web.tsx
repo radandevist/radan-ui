@@ -119,9 +119,12 @@ const StepperValue = ({ accessibilityLabel, className }: StepperValueProps) => {
 				}
 			}}
 			onBlur={() => {
+				// The typed number lands on the step's grid once typing is over, not while it goes on; a blur without typing
+				// changes nothing.
+				if (typing !== undefined) {
+					set(snap(value, step, min));
+				}
 				setTyping(undefined);
-				// The typed number lands on the step's grid once typing is over, not while it goes on.
-				set(snap(value, step, min));
 			}}
 			className={cn(
 				stepperValue,
