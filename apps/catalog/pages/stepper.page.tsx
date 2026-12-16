@@ -74,6 +74,10 @@ const FramedDemo = ({
 const StepperPage = () => (
 	<main className="mx-auto max-w-3xl p-6">
 		<h1 className="mb-6 text-xl font-semibold">Stepper</h1>
+		<p className="sr-only">
+			Hold − or + : the first step is at the press, the repeat starts after 400 ms and speeds up (150, 100, 60, then 40
+			ms). A tap at a bound never focuses the field.
+		</p>
 		<Row title="quantity 1 to 999">
 			<Demo start={3} min={1} max={999} />
 		</Row>

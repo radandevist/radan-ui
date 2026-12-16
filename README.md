@@ -139,6 +139,15 @@ destructive border and ring. Every other native `<input>` and ARIA prop passes t
 `aria-describedby`, `required`, `onBlur`, ...); `accessibilityLabel` is a shorthand for `aria-label` when no `<label>`
 points at it. Text is 16 px below `md` (iOS does not zoom), 14 px from `md`. `Input.Skeleton` (`className`) is its silhouette. Web only for now: [#58](https://github.com/radandevist/radan-ui/issues/58).
 
+#### Stepper
+
+`Stepper.Decrement` / `Stepper.Increment` step once on a tap. Holding one repeats: the first step is at the press, the
+repeat starts after 400 ms and speeds up (every 150 ms, then 100, 60, and 40 ms after about 2 s), so 1 to 50 takes about
+3 s. It stops on release, on leaving or cancelling the press (a scroll on native), on blur, at the bound and when the
+Stepper is disabled. Each repeat is one `onValueChange`: a hold fires many changes, so an app that saves on each change
+should debounce. A pointer press at a bound never focuses the value (no phone keyboard); only a key press hands its
+focus to it. Keyboard key-repeat and the screen reader's increment / decrement actions are unchanged.
+
 #### Card and skeletons
 
 Every component carries its own skeleton as a static member, and the generic bones are components imported one by one

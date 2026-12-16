@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { Stepper } from '@radandevist/radan-ui/stepper';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Dimensions, Platform, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
@@ -311,5 +311,48 @@ test('a tablet width keeps the frame at 44 px (no md: 36 px field under the touc
 		expect(styleOf(kids(kids(screen.getByTestId('sk'))[0])[0]).height).toBe(44);
 	} finally {
 		Dimensions.set({ window: phone, screen: phone });
+	}
+});
+
+test('a tap is one step; a scroll-cancelled press none; a screen reader press (no pressIn) one; a hold repeats and accelerates', async () => {
+	const onValueChange = jest.fn();
+	await render(<Qty value={1} max={50} onValueChange={onValueChange} />);
+	jest.useFakeTimers();
+	try {
+		fireEvent(plus(), 'pressIn');
+		fireEvent(plus(), 'pressOut');
+		fireEvent.press(plus());
+		jest.advanceTimersByTime(10);
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		fireEvent(plus(), 'pressIn');
+		jest.advanceTimersByTime(100);
+		fireEvent(plus(), 'pressOut');
+		jest.advanceTimersByTime(5000);
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		fireEvent.press(plus());
+		expect(onValueChange).toHaveBeenCalledTimes(2);
+		// then a hold: repeats with accelerating gaps, stops on release and at the bound; its onPress adds no step
+		fireEvent(plus(), 'pressIn');
+		jest.advanceTimersByTime(399);
+		expect(onValueChange).toHaveBeenCalledTimes(2);
+		jest.advanceTimersByTime(1);
+		expect(onValueChange).toHaveBeenCalledTimes(3);
+		jest.advanceTimersByTime(150);
+		expect(onValueChange).toHaveBeenCalledTimes(4);
+		jest.advanceTimersByTime(1000);
+		const held = onValueChange.mock.calls.length;
+		expect(held).toBeGreaterThan(8);
+		fireEvent(plus(), 'pressOut');
+		fireEvent.press(plus());
+		jest.advanceTimersByTime(5000);
+		expect(onValueChange).toHaveBeenCalledTimes(held);
+		fireEvent(plus(), 'pressIn');
+		jest.advanceTimersByTime(10_000);
+		expect(onValueChange).toHaveBeenLastCalledWith(50);
+		const last = onValueChange.mock.calls.length;
+		jest.advanceTimersByTime(5000);
+		expect(onValueChange).toHaveBeenCalledTimes(last);
+	} finally {
+		jest.useRealTimers();
 	}
 });
