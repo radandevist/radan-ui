@@ -16,6 +16,11 @@ export type InputNativeProps = Omit<InputFieldProps, 'autoComplete'> & {
 	autoComplete?: TextInputProps['autoComplete'];
 	nativeID?: string;
 	accessibilityLabelledBy?: string;
+	/**
+	 * What the screen reader says after the name. React Native has no invalid accessibility state, so `invalid` is
+	 * visual only here: give the error in words through this hint (or in the label).
+	 */
+	accessibilityHint?: string;
 	onFocus?: () => void;
 	onBlur?: () => void;
 	testID?: string;
@@ -78,4 +83,4 @@ const InputRoot = ({
 /** `Input.Skeleton`: the field's silhouette, one hidden bone. */
 export const Input = Object.assign(InputRoot, { Skeleton: InputSkeleton });
 
-export type { InputFieldProps, InputProps, InputSkeletonProps, InputType } from './input.contract';
+export type { InputFieldProps, InputSkeletonProps, InputType } from './input.contract';

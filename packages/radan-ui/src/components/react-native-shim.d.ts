@@ -15,6 +15,7 @@ declare module 'react-native' {
 		importantForAccessibility?: 'auto' | 'yes' | 'no' | 'no-hide-descendants';
 		accessibilityValue?: { text?: string; min?: number; max?: number; now?: number };
 		accessibilityLabelledBy?: string;
+		accessibilityHint?: string;
 		nativeID?: string;
 		role?: 'note' | 'list' | 'listitem' | 'none';
 	};

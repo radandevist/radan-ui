@@ -115,3 +115,22 @@ test('the skeleton: one hidden bone, the field height and radius', async () => {
 	expect(bs).toMatchObject({ height: 36, width: '100%', borderRadius: style().borderRadius });
 	expect(bone.props.importantForAccessibility).toBe('no-hide-descendants');
 });
+
+test('invalid is visual only on native: the error reaches the screen reader through accessibilityHint', async () => {
+	await render(<Input accessibilityLabel="Email" invalid accessibilityHint="Enter a valid email address" />);
+	expect(field('Email').props.accessibilityHint).toBe('Enter a valid email address');
+});
+
+test("the consumer's onFocus / onBlur run and the focus ring still shows", async () => {
+	const onFocus = jest.fn();
+	const onBlur = jest.fn();
+	await render(<Input accessibilityLabel="Name" onFocus={onFocus} onBlur={onBlur} />);
+	const before = style();
+	await fireEvent(field(), 'focus');
+	expect(onFocus).toHaveBeenCalledTimes(1);
+	expect(style().borderColor).not.toBe(before.borderColor);
+	expect(JSON.stringify(style().boxShadow)).toContain('"spreadDistance":3');
+	await fireEvent(field(), 'blur');
+	expect(onBlur).toHaveBeenCalledTimes(1);
+	expect(style()).toEqual(before);
+});

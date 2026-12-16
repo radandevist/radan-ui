@@ -11,7 +11,10 @@ export type InputFieldProps = {
 	onValueChange?: (value: string) => void;
 	placeholder?: string;
 	disabled?: boolean;
-	/** Marks the value wrong: destructive border and ring (`aria-invalid` on web). */
+	/**
+	 * Marks the value wrong: destructive border and ring. Web: also `aria-invalid`, so it is announced. Native: visual
+	 * only (React Native has no invalid accessibility state): the app gives the error through `accessibilityHint` or the label.
+	 */
 	invalid?: boolean;
 	autoComplete?: string;
 	inputMode?: 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search';
