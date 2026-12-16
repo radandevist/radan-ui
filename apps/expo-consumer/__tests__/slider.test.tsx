@@ -338,3 +338,32 @@ test('skeleton: the same box (16 pt sides, 44 pt track), the bar and thumb bones
 	expect(barBone?.props.accessibilityElementsHidden).toBe(true);
 	expect(styleOf(marksBox)).toMatchObject({ height: 28, marginTop: -8 });
 });
+
+// Device report D6 (not yet re-checked on the phone): a move-claimed drag did nothing in the Sheet on an Android phone.
+// A finger landing on the thumb (its 44 pt target) takes the touch at the down; elsewhere the move claim stays, so a
+// vertical swipe on the track still scrolls.
+test('a finger on the thumb grabs it at the down: a still press changes nothing, a drag moves it; off the thumb, no grab', async () => {
+	const onValueChange = jest.fn();
+	const onValueCommitted = jest.fn();
+	await render(<Margin value={50} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
+	await measure();
+	const on = handlers();
+	// The thumb sits at 100 pt (50 of 0..150 on 300 pt): 120 is inside its reach, 130 outside.
+	expect(on.onStartShouldSetResponder?.(at(130, 0))).toBe(false);
+	await act(async () => on.onTouchCancel?.());
+	on.onTouchStart?.(at(118, 0));
+	expect(on.onStartShouldSetResponder?.(at(118, 0))).toBe(true);
+	await act(async () => on.onResponderMove?.(at(121, 10))); // inside the slop: nothing
+	await act(async () => on.onResponderRelease?.(at(121, 20)));
+	await act(async () => on.onTouchEnd?.(at(121, 20))); // not a tap either
+	expect(onValueChange).not.toHaveBeenCalled();
+	expect(onValueCommitted).not.toHaveBeenCalled();
+	on.onTouchStart?.(at(100, 100));
+	expect(on.onStartShouldSetResponder?.(at(100, 100))).toBe(true);
+	await act(async () => on.onResponderMove?.(at(130, 110))); // 50 + 15 -> 65
+	await act(async () => on.onResponderRelease?.(at(130, 120)));
+	await act(async () => on.onTouchEnd?.(at(130, 120)));
+	expect(onValueChange).toHaveBeenLastCalledWith(65);
+	expect(onValueCommitted).toHaveBeenCalledTimes(1);
+	expect(onValueCommitted).toHaveBeenCalledWith(65);
+});

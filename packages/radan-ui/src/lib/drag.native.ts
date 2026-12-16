@@ -3,12 +3,12 @@ import { useEffect, useRef } from 'react';
 /** A drag since the touch went down: the distance in points and the speed in points per ms (the web's units). */
 export type Drag = { dx: number; dy: number; vx: number; vy: number };
 
-type Touch = { nativeEvent: { pageX: number; pageY: number; timestamp: number } };
+type Touch = { nativeEvent: { pageX: number; pageY: number; timestamp: number; locationX?: number } };
 type Track = { x: number; y: number; lastX: number; lastY: number; lastT: number; vx: number; vy: number };
 
 type Options = {
 	/** A finger went down here: `true` takes the touch at once (a still press is ours too). Default: only a drag is. */
-	press?: () => boolean;
+	press?: (event: Touch) => boolean;
 	/** Whether this move makes the drag ours (past a tap slop, in the right direction): a tap keeps its press. */
 	claim: (drag: Drag) => boolean;
 	move: (drag: Drag) => void;
@@ -61,7 +61,7 @@ export const useDrag = (options: Options) => {
 		// Asked on every touch down: it notes where the touch started; the press stays the controls' unless `press` takes it.
 		onStartShouldSetResponder: (event: Touch) => {
 			start(event);
-			return latest.current.press?.() ?? false;
+			return latest.current.press?.(event) ?? false;
 		},
 		onMoveShouldSetResponder: (event: Touch) => latest.current.claim(follow(event)),
 		onResponderTerminationRequest: () => false,
