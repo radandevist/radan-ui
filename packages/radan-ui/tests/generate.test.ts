@@ -114,15 +114,14 @@ test('native output adds the system dark media block with the same dark values, 
 test('native output re-emits the alpha colour utilities with both color-mix weights (react-native-css drops a lone one)', () => {
 	expect(generateThemeCss()).not.toContain('@utility');
 	const css = generateThemeCss({ native: true });
-	for (const [root, property] of [
-		['bg', 'background-color'],
-		['text', 'color'],
-		['border', 'border-color'],
-	]) {
-		expect(css).toContain(
-			`@utility ${root}-* {\n\t${property}: color-mix(in oklab, --value(--color-*, [color]) calc(--modifier(integer) * 1%), transparent calc(100% - --modifier(integer) * 1%));\n}`,
-		);
+	for (const root of ['bg', 'text', 'border', 'border-x', 'border-t', 'outline', 'fill', 'stroke', 'shadow']) {
+		expect(css).toContain(`@utility ${root}-* {`);
 	}
+	expect(css).toContain(
+		'\tbackground-color: color-mix(in oklab, --value(--color-*, [color]) calc(--modifier(number) * 1%), transparent calc(100% - --modifier(number) * 1%));',
+	);
+	expect(css).toContain('--modifier([number]) * 100%');
+	expect(css).toContain('--modifier([percentage]), transparent calc(100% - --modifier([percentage]))');
 });
 
 test('no output ever contains :root.dark (a hard compile error on native)', () => {

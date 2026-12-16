@@ -28,7 +28,19 @@ Measured in `apps/expo-consumer`'s Jest suite; each has a test there.
 - **Line height in px.** A spacing-based `leading-<n>` (`leading-5`) is multiplied by the font size on native (15 px text
   gets a 300 px line). Text-size tokens (`text-xs`, `text-sm`, `text-base`) carry correct line heights; any other line
   height on a native Text is written `leading-[20px]`.
-- **No inheritance from a View.** Font size, line height and colour go on each `Text`, never on the View around it.
+- **No inheritance from a View**, with one exception that hurts: a `leading-<n>` on a View sets `--tw-leading`, which
+  every Text below inherits; a bare `text-xs` there gets `--tw-leading` × its font size (240 px). Font size, line
+  height and colour go on each `Text`, never on the View around it, and a container View carries no type classes.
+- **Alpha colours** (Tailwind's `color-mix(…, transparent)` with one weight) paint nothing on a device: react-native-css
+  drops the colour once Metro's JSON hand-off turns the missing weight into `null` (Jest's `registerCSS` hides it).
+  `theme.native.css` re-emits them with both weights. Covered: `bg-`, `text-`, `border-`, `border-x/y/t/r/b/l-`,
+  `outline-`, `fill-`, `stroke-`, `shadow-` colours with `/10`, `/12.5`, `/[0.35]`, `/[35%]`; `ring-*/NN` already worked.
+  Not covered: `/(--var)`, `bg-current/*` (no `currentColor` on native: give the tone's class), `border-s/e-*/NN`
+  (use `border-l/r`), `divide-*` (no child selectors). `apps/expo-consumer/__tests__/metro-alpha-colors.test.tsx`
+  checks each form through the JSON round trip.
+- **TextInput padding on Android.** Edges given as `padding-inline` / `padding-block` (`px-*`, `py-*`) are not seen by
+  Android, which puts the EditText theme padding back and cuts the text: the library's fields go through
+  `lib/text-input.native.tsx`, which makes every edge physical.
 - **No child selectors.** `*:`, `divide-y`, `space-y-*`, `not-first:` resolve to nothing: give each child its classes
   (through context) or draw the hairline as a View.
 - **Nothing for** `truncate`, `whitespace-nowrap`, `text-pretty`, `tabular-nums`: use `numberOfLines={1}`, and

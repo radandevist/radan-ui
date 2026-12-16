@@ -63,3 +63,31 @@ test('text and border alpha colours resolve too; opaque colours and font sizes a
 	expect(flat(screen.getByTestId('border').props.style).borderColor).toMatch(rgba);
 	expect(flat(screen.getByTestId('opaque').props.style).backgroundColor).toMatch(/^#/);
 });
+
+// Every modifier form and colour utility the native theme re-emits (docs/rules/mobile-native.md lists them).
+test.each([
+	['bg-foreground/12.5', 'backgroundColor', 0.125],
+	['bg-foreground/[0.35]', 'backgroundColor', 0.35],
+	['bg-foreground/[35%]', 'backgroundColor', 0.35],
+	['border-t-foreground/20', 'borderTopColor', 0.2],
+	['border-x-foreground/20', 'borderLeftColor', 0.2],
+	['border-x-foreground/20', 'borderRightColor', 0.2],
+	['outline-2 outline-foreground/20', 'outlineColor', 0.2],
+])('%s: %s is a real rgba at %s', async (cls, key, alpha) => {
+	await render(<View testID="probe" className={cls} />);
+	expect(flat(screen.getByTestId('probe').props.style)[key]).toBe(`rgba(24, 24, 27, ${alpha})`);
+});
+
+test('fill / stroke (svg props) and the shadow colour resolve too', async () => {
+	await render(
+		<>
+			<View testID="fill" className="fill-foreground/20" />
+			<View testID="stroke" className="stroke-foreground/20" />
+			<View testID="shadow" className="shadow-lg shadow-foreground/20" />
+		</>,
+	);
+	expect(screen.getByTestId('fill').props.fill).toBe('rgba(24, 24, 27, 0.2)');
+	expect(screen.getByTestId('stroke').props.stroke).toBe('rgba(24, 24, 27, 0.2)');
+	const shadows = flat(screen.getByTestId('shadow').props.style).boxShadow as { color: string }[];
+	expect(shadows.map((shadow) => shadow.color)).toEqual(['rgba(24, 24, 27, 0.2)', 'rgba(24, 24, 27, 0.2)']);
+});

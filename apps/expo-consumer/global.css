@@ -8,4 +8,4 @@
 @source './node_modules/@radandevist/radan-ui/dist/native';
 
 /* Skeleton token of the library (spec: bg-foreground/10) is not in the Button; keep it generated to test colour-mix. The text and border alpha classes check the native theme's alpha utilities. */
-@source inline('bg-foreground/10 rounded-4xl text-foreground/70 border-foreground/10');
+@source inline('bg-foreground/10 rounded-4xl text-foreground/70 border-foreground/10 px-4 py-2 bg-foreground/12.5 bg-foreground/[0.35] bg-foreground/[35%] border-t-foreground/20 border-x-foreground/20 outline-2 outline-foreground/20 fill-foreground/20 stroke-foreground/20 shadow-lg shadow-foreground/20');
