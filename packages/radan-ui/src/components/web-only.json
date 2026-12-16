@@ -23,10 +23,6 @@
 		"reason": "The list table is a web desktop layout (sticky header, sideways scroll, hover); the phone shows the caller's cards",
 		"issue": "https://github.com/radandevist/radan-ui/issues/96"
 	},
-	"collapse": {
-		"reason": "The animation is a CSS grid track; native has its own layout animation",
-		"issue": "https://github.com/radandevist/radan-ui/issues/98"
-	},
 	"tabs": {
 		"reason": "The bars are web layouts (sticky, sideways scroll, hover, anchors); native has its own tab bars and the phone's segmented control is not promoted yet",
 		"issue": "https://github.com/radandevist/radan-ui/issues/107"
