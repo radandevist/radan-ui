@@ -1,5 +1,6 @@
 import { Children, cloneElement, createContext, isValidElement, use, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useNativeVariable } from 'react-native-css/native';
 
 import { cn } from '../../lib/cn';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
@@ -37,6 +38,12 @@ const Mark = ({ type, children }: { type: ToastType; children: string }) => (
 	<Text className={cn('text-[12px] leading-[14px] font-bold', toastNativeMark[type])}>{children}</Text>
 );
 
+// The spinner's colour as a prop: ActivityIndicator takes `color`, read here from the theme's muted foreground.
+const Spinner = () => {
+	const color = useNativeVariable('--radan-ui-muted-foreground');
+	return <ActivityIndicator size="small" color={color == null ? undefined : String(color)} />;
+};
+
 const Glyph = ({ type }: { type: Exclude<ToastType, 'default'> }) => {
 	const still = useReducedMotion();
 	const ink = toastNativeInk[type];
@@ -70,7 +77,7 @@ const Glyph = ({ type }: { type: Exclude<ToastType, 'default'> }) => {
 			if (still) {
 				return <View className={cn('size-5 rounded-full border-2 border-t-transparent', ink)} />;
 			}
-			return <ActivityIndicator size="small" className={toastNativeMark.loading} />;
+			return <Spinner />;
 	}
 };
 

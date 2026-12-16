@@ -4,6 +4,7 @@ import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { cn } from '../../lib/cn';
 import { useDrag } from '../../lib/drag.native';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
+import { publishTopLayer, useTopLayer } from '../../lib/top-layer.native';
 import {
 	ToastAction,
 	ToastContent,
@@ -43,15 +44,28 @@ export type ToastData = {
 	description?: ReactNode;
 	/** This toast's own duration in ms; `Infinity` keeps it until dismissed. */
 	duration?: number;
-	/** The chip at the bottom right; pressing it runs `onClick`, then the toast goes. */
+	/** The chip at the bottom right; pressing it runs `onClick`, then the toast goes (no `onDismiss`, as sonner). */
 	action?: { label: ReactNode; onClick: () => void };
+	/** Called when it is sent away: a swipe or `toast.dismiss` (sonner's). */
+	onDismiss?: (toast: { id: string | number }) => void;
+	/** Called when its time ran out (sonner's). */
+	onAutoClose?: (toast: { id: string | number }) => void;
 };
 
-type Item = ToastData & { id: string | number; type: ToastType; title: ReactNode; leaving: boolean };
+type Id = string | number;
+type Item = ToastData & { id: Id; type: ToastType; title: ReactNode; leaving: boolean };
 
-// The one stack of the app (sonner's model: `toast()` works from anywhere, the `<Toaster />` draws it).
+// The one stack of the app (sonner's model: `toast()` works from anywhere, the `<Toaster />` draws it). The timers and
+// the "has dropped in" marks live here too, not in the cards: a card is drawn again when the stack moves into a Sheet's
+// window (lib/top-layer), and it must not restart its time or its entrance there.
 let items: Item[] = [];
 let counter = 0;
+// What the mounted Toaster set: the default duration, and the labels the announcement starts with.
+type ToasterConfig = { duration: number; labels?: ToasterBaseProps['labels'] };
+const config: ToasterConfig = { duration: 4000 };
+type Timer = { left: number; since: number; handle?: ReturnType<typeof setTimeout> };
+const timers = new Map<Id, Timer>();
+const entered = new Set<Id>();
 const listeners = new Set<() => void>();
 const emit = (next: Item[]) => {
 	items = next;
@@ -67,6 +81,62 @@ const subscribe = (listener: () => void) => {
 };
 const snapshot = () => items;
 
+// What a screen reader can say of a title or description: its text and numbers (elements are skipped).
+const text = (node: ReactNode) =>
+	Children.toArray(node)
+		.filter((child) => !isValidElement(child))
+		.join('');
+
+const stop = (id: Id) => {
+	clearTimeout(timers.get(id)?.handle);
+	timers.delete(id);
+};
+const forget = (id: Id) => {
+	stop(id);
+	entered.delete(id);
+};
+
+/** Sends cards away; `reason` names the callback to call (none for an action, as sonner). */
+const leave = (hit: (item: Item) => boolean, reason?: 'onDismiss' | 'onAutoClose') => {
+	const going = items.filter((item) => hit(item) && !item.leaving);
+	for (const item of going) {
+		stop(item.id);
+		if (reason) {
+			item[reason]?.({ id: item.id });
+		}
+	}
+	// With no Toaster mounted nothing would play the exit (and remove the card): it goes at once.
+	if (listeners.size === 0) {
+		for (const item of going) {
+			forget(item.id);
+		}
+		emit(items.filter((item) => !going.includes(item)));
+		return;
+	}
+	emit(items.map((item) => (going.includes(item) ? { ...item, leaving: true } : item)));
+};
+
+const run = (id: Id, timer: Timer) => {
+	timer.since = Date.now();
+	timer.handle = setTimeout(() => leave((item) => item.id === id, 'onAutoClose'), timer.left);
+};
+/** A held card waits: its time left is kept. */
+const pause = (id: Id) => {
+	const timer = timers.get(id);
+	if (timer?.handle !== undefined) {
+		clearTimeout(timer.handle);
+		timer.handle = undefined;
+		timer.left = Math.max(0, timer.left - (Date.now() - timer.since));
+	}
+};
+/** Released, it goes on with the time it had left. */
+const resume = (id: Id) => {
+	const timer = timers.get(id);
+	if (timer && timer.handle === undefined) {
+		run(id, timer);
+	}
+};
+
 const show =
 	(type: ToastType) =>
 	(title: ReactNode, data: ToastData = {}) => {
@@ -77,14 +147,30 @@ const show =
 				? items.map((other) => (other.id === id ? item : other))
 				: [item, ...items],
 		);
+		// A new toast, or one replaced in place (even while it was leaving), gets its whole time.
+		stop(id);
+		const ms = data.duration ?? (type === 'loading' ? Infinity : config.duration);
+		if (Number.isFinite(ms)) {
+			const timer: Timer = { left: ms, since: 0 };
+			timers.set(id, timer);
+			run(id, timer);
+		}
+		// Announced on arrival and when replaced in place (loading → success): the type's word, then the text.
+		AccessibilityInfo.announceForAccessibility(
+			[config.labels?.[type], text(title), text(data.description)].filter(Boolean).join('. '),
+		);
 		return id;
 	};
-const remove = (id: string | number) => emit(items.filter((item) => item.id !== id));
+const remove = (id: Id) => {
+	forget(id);
+	emit(items.filter((item) => item.id !== id));
+};
 
 /**
- * Fires a toast, as sonner's `toast` on the web: `toast(title, { description, action, duration, id })`, a typed one with
- * `toast.success` / `.error` / `.warning` / `.info` / `.loading`; `toast.dismiss(id)` sends one away (all without id).
- * Returns the id. ponytail: no `toast.custom` / `toast.promise`; add them when an app needs them on native.
+ * Fires a toast, as sonner's `toast` on the web: `toast(title, { description, action, duration, id, onDismiss,
+ * onAutoClose })`, a typed one with `toast.success` / `.error` / `.warning` / `.info` / `.loading`; `toast.dismiss(id)`
+ * sends one away (all without id). Returns the id. ponytail: no `toast.custom` / `toast.promise`; add them when an app
+ * needs them on native.
  */
 export const toast = Object.assign(show('default'), {
 	success: show('success'),
@@ -92,15 +178,7 @@ export const toast = Object.assign(show('default'), {
 	warning: show('warning'),
 	info: show('info'),
 	loading: show('loading'),
-	// With no Toaster mounted nothing would play the exit (and remove the card): it goes at once.
-	dismiss: (id?: string | number) => {
-		const hit = (item: Item) => id === undefined || item.id === id;
-		emit(
-			listeners.size === 0
-				? items.filter((item) => !hit(item))
-				: items.map((item) => (hit(item) ? { ...item, leaving: true } : item)),
-		);
-	},
+	dismiss: (id?: Id) => leave((item) => id === undefined || item.id === id, 'onDismiss'),
 });
 
 // Sonner's numbers: 14 px between stacked cards, each one behind 5 % smaller; a swipe past 45 px or a fling dismisses.
@@ -126,14 +204,7 @@ type CardProps = {
 	onFrontHeight: (height: number) => void;
 	labels: ToasterBaseProps['labels'];
 	now?: string;
-	duration: number;
 };
-
-// What a screen reader can say of a title or description: its text and numbers (elements are skipped).
-const text = (node: ReactNode) =>
-	Children.toArray(node)
-		.filter((child) => !isValidElement(child))
-		.join('');
 
 /** A swipe released short of the threshold: the card springs back, at once under reduced motion. */
 const springBack = (dx: Animated.Value, dy: Animated.Value, still: boolean) => {
@@ -148,10 +219,11 @@ const springBack = (dx: Animated.Value, dy: Animated.Value, still: boolean) => {
 	]).start();
 };
 
-/** One card of the stack: drops in, stacks, swipes away (up or sideways), times out, and announces itself. */
-const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, now, duration }: CardProps) => {
+/** One card of the stack: drops in, stacks, swipes away (up or sideways), and waits while a finger holds it. */
+const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, now }: CardProps) => {
 	const still = useReducedMotion();
-	const [shown] = useState(() => new Animated.Value(0));
+	// Drawn again in another window (a Sheet opened): a card that already dropped in stays in place.
+	const [shown] = useState(() => new Animated.Value(entered.has(item.id) ? 1 : 0));
 	const [place] = useState(() => new Animated.Value(slot));
 	const [dx] = useState(() => new Animated.Value(0));
 	const [dy] = useState(() => new Animated.Value(0));
@@ -160,14 +232,19 @@ const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, 
 		latest.current = { still, id: item.id };
 	});
 
-	// Announced on arrival, and again when replaced in place (loading → success): the type's word, then the text.
-	const spoken = [labels[item.type], text(item.title), text(item.description)].filter(Boolean).join('. ');
+	// Drop in from above the screen (a plain fade under reduced motion); again when fired anew during its exit.
+	const wasLeaving = useRef(item.leaving);
 	useEffect(() => {
-		AccessibilityInfo.announceForAccessibility(spoken);
-	}, [spoken]);
-
-	// Drop in from above the screen (a plain fade under reduced motion).
-	useEffect(() => {
+		const { id } = latest.current;
+		if (item.leaving) {
+			wasLeaving.current = true;
+			return;
+		}
+		if (entered.has(id) && !wasLeaving.current) {
+			return;
+		}
+		wasLeaving.current = false;
+		entered.add(id);
 		const animation = Animated.timing(shown, {
 			toValue: 1,
 			duration: latest.current.still ? FADE_IN_MS : ENTER_MS,
@@ -176,7 +253,7 @@ const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, 
 		});
 		animation.start();
 		return () => animation.stop();
-	}, [shown]);
+	}, [item.leaving, shown]);
 
 	// A card moving in the stack glides to its new slot (at once under reduced motion); a mount moves nothing.
 	const placed = useRef(slot);
@@ -215,23 +292,16 @@ const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, 
 		return () => animation.stop();
 	}, [item.leaving, shown]);
 
-	// The timer: a `loading` card or an `Infinity` one stays; a held card waits (the timer starts again on release).
-	const ms = item.duration ?? (item.type === 'loading' ? Infinity : duration);
-	const [held, setHeld] = useState(false);
-	useEffect(() => {
-		if (item.leaving || held || !Number.isFinite(ms)) {
-			return;
-		}
-		const timer = setTimeout(() => toast.dismiss(item.id), ms);
-		return () => clearTimeout(timer);
-		// `item` is a new object when replaced in place (`id` reused): the replacement gets its whole time.
-	}, [item, held, ms]);
-
+	// A finger on the card holds it (its timer waits), still or moving; lifted, the time left runs on.
 	const drag = useDrag({
+		press: () => {
+			pause(item.id);
+			return true;
+		},
 		claim: (g) => {
 			const ours = Math.max(Math.abs(g.dx), Math.abs(g.dy)) > TAP_SLOP;
 			if (ours) {
-				setHeld(true);
+				pause(item.id);
 			}
 			return ours;
 		},
@@ -246,10 +316,10 @@ const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, 
 			}
 		},
 		release: (g) => {
-			setHeld(false);
 			const sideways = Math.abs(g.dx) > Math.abs(g.dy);
 			const away = sideways ? Math.abs(g.dx) > SWIPE || Math.abs(g.vx) > FLING : g.dy < -SWIPE || g.vy < -FLING;
 			if (!away) {
+				resume(item.id);
 				springBack(dx, dy, still);
 				return;
 			}
@@ -261,7 +331,7 @@ const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, 
 			toast.dismiss(item.id);
 		},
 		cancel: () => {
-			setHeld(false);
+			resume(item.id);
 			springBack(dx, dy, still);
 		},
 	});
@@ -310,7 +380,7 @@ const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, 
 					<Toast.Action
 						onPress={() => {
 							item.action?.onClick();
-							toast.dismiss(item.id);
+							leave((other) => other.id === item.id);
 						}}
 					>
 						{item.action.label}
@@ -321,22 +391,11 @@ const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, 
 	);
 };
 
-/**
- * The stack of toasts, native: a system-notification look, the full width less 12 px a side, dropping in under the
- * status bar (the app's `SafeAreaProvider` gives the inset; 8 px below it). The newest is in front, `visibleToasts`
- * peek out behind it. A card goes on its timer, on a swipe up or sideways, or on its action. Each is announced to the
- * screen reader as it arrives. Render it once, last in the app's root view (it lies over the screens, touch passes
- * through around the cards). The theme comes from `theme`, never the OS's.
- */
-export const Toaster = ({
-	labels,
-	containerAriaLabel,
-	now,
-	theme = 'light',
-	duration = 4000,
-	visibleToasts = 3,
-	className,
-}: ToasterProps) => {
+type StackProps = Required<Pick<ToasterProps, 'labels' | 'containerAriaLabel' | 'theme' | 'visibleToasts'>> &
+	Pick<ToasterProps, 'now' | 'className'>;
+
+/** The drawn stack: in the app's root view, or in the topmost Sheet's window while one is open (lib/top-layer). */
+const ToastStack = ({ labels, containerAriaLabel, now, theme, visibleToasts, className }: StackProps) => {
 	const all = useSyncExternalStore(subscribe, snapshot, snapshot);
 	const [frontHeight, setFrontHeight] = useState(0);
 	// The slots count the staying cards only; a leaving card keeps the slot of the card before it until it is gone.
@@ -367,12 +426,50 @@ export const Toaster = ({
 						onFrontHeight={setFrontHeight}
 						labels={labels}
 						now={now}
-						duration={duration}
 					/>
 				))}
 			</View>
 		</View>
 	);
+};
+
+/**
+ * The stack of toasts, native: a system-notification look, the full width less 12 px a side, dropping in under the
+ * status bar (the app's `SafeAreaProvider` gives the inset; 8 px below it). The newest is in front, `visibleToasts`
+ * peek out behind it. A card goes on its timer, on a swipe up or sideways, or on its action; a finger on it holds its
+ * time. Each is announced to the screen reader as it is fired. Render it once, last in the app's root view (it lies
+ * over the screens, touch passes through around the cards). While a library Sheet is open the stack is drawn in the
+ * sheet's window instead, so a toast fired from a sheet shows over it. The theme comes from `theme`, never the OS's.
+ */
+export const Toaster = ({
+	labels,
+	containerAriaLabel,
+	now,
+	theme = 'light',
+	duration = 4000,
+	visibleToasts = 3,
+	className,
+}: ToasterProps) => {
+	const top = useTopLayer(true);
+	const stack = (
+		<ToastStack
+			labels={labels}
+			containerAriaLabel={containerAriaLabel}
+			now={now}
+			theme={theme}
+			visibleToasts={visibleToasts}
+			className={className}
+		/>
+	);
+	useEffect(() => {
+		config.duration = duration;
+		config.labels = labels;
+	}, [duration, labels]);
+	useEffect(() => {
+		publishTopLayer(stack);
+	});
+	useEffect(() => () => publishTopLayer(null), []);
+	return top ? stack : null;
 };
 
 /**

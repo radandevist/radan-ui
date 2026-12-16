@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 
+import { Sheet } from '@radandevist/radan-ui/sheet';
 import { Toast, Toaster, toast } from '@radandevist/radan-ui/toast';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { vars } from 'nativewind';
-import { AccessibilityInfo, Animated, View } from 'react-native';
+import { AccessibilityInfo, Animated, Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -132,6 +133,9 @@ test("the tile: 40 px, the theme's rounded-xl, tinted at 15 % of its tone; hidde
 	for (const [type, tint] of Object.entries(tones)) {
 		const expected = (await resolved(tint)).backgroundColor;
 		const radius = (await resolved('rounded-xl')).borderRadius;
+		// The references resolve to real values: an unresolved class would make both sides undefined.
+		expect(String(expected)).toMatch(/^rgba\(.+, 0\.15\)$/);
+		expect(radius).toEqual(expect.any(Number));
 		await render(
 			<Toast type={type as keyof typeof tones}>
 				<Toast.Icon />
@@ -324,27 +328,155 @@ test('toast.dismiss(id) sends one away; an action runs its onClick, then the toa
 	expect(screen.queryByText('Keep')).toBeNull();
 });
 
-test('swipe: up or sideways past 45 px (or a fling) dismisses; a short drag springs back; the timer waits while held', async () => {
+test('swipe: a finger down holds the card; up or sideways past 45 px (or a fling) dismisses; a short drag springs back', async () => {
 	await render(<App />);
 	await act(async () => {
 		toast('Swipe me');
 	});
 	const on = () => slotOf('Swipe me').props as Record<string, (event?: unknown) => unknown>;
 	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
-	expect(on().onStartShouldSetResponder?.(touch(0, 0, 0))).toBe(false);
-	expect(on().onMoveShouldSetResponder?.(touch(2, 3, 10))).toBe(false);
 	await act(async () => {
-		on().onMoveShouldSetResponder?.(touch(0, -8, 20)); // claimed: held
+		expect(on().onStartShouldSetResponder?.(touch(0, 0, 0))).toBe(true); // a still press is ours: it holds
 	});
 	await act(async () => jest.advanceTimersByTime(6000)); // held: no timeout
 	expect(screen.getByText('Swipe me')).toBeTruthy();
-	await act(async () => on().onResponderRelease?.(touch(0, -20, 2000))); // short and slow
+	await act(async () => on().onResponderMove?.(touch(0, -20, 20)));
+	await act(async () => on().onResponderRelease?.(touch(0, -20, 2000))); // short, and still for a while: no fling
 	expect(screen.getByText('Swipe me')).toBeTruthy();
 	on().onStartShouldSetResponder?.(touch(0, 0, 3000));
 	await act(async () => on().onResponderMove?.(touch(30, 2, 3300)));
 	await act(async () => on().onResponderRelease?.(touch(60, 4, 3600)));
 	await act(async () => jest.advanceTimersByTime(500));
 	expect(screen.queryByText('Swipe me')).toBeNull();
+});
+
+test('a hold pauses the time left and the release resumes it (not a fresh 4 s)', async () => {
+	await render(<App />);
+	await act(async () => {
+		toast('Held');
+	});
+	const on = () => slotOf('Held').props as Record<string, (event?: unknown) => unknown>;
+	const touch = (t: number) => ({ nativeEvent: { pageX: 0, pageY: 0, timestamp: t } });
+	await act(async () => jest.advanceTimersByTime(3000)); // 1 s left
+	await act(async () => {
+		on().onStartShouldSetResponder?.(touch(0));
+	});
+	await act(async () => jest.advanceTimersByTime(10_000));
+	expect(screen.getByText('Held')).toBeTruthy();
+	await act(async () => on().onResponderRelease?.(touch(10_000)));
+	await act(async () => jest.advanceTimersByTime(900));
+	expect(screen.getByText('Held')).toBeTruthy();
+	await act(async () => jest.advanceTimersByTime(400)); // past the 1 s left, and its exit
+	expect(screen.queryByText('Held')).toBeNull();
+});
+
+test('onAutoClose when the time runs out, onDismiss on a swipe or toast.dismiss, neither on its action (as sonner)', async () => {
+	await render(<App />);
+	const timed = { onAutoClose: jest.fn(), onDismiss: jest.fn() };
+	const swiped = { onAutoClose: jest.fn(), onDismiss: jest.fn() };
+	const dismissed = { onAutoClose: jest.fn(), onDismiss: jest.fn() };
+	const acted = { onAutoClose: jest.fn(), onDismiss: jest.fn() };
+	let id: string | number = 0;
+	await act(async () => {
+		toast('Timed', timed);
+	});
+	await act(async () => jest.advanceTimersByTime(4500));
+	expect(timed.onAutoClose).toHaveBeenCalledWith(expect.objectContaining({ id: expect.anything() }));
+	expect(timed.onDismiss).not.toHaveBeenCalled();
+	await act(async () => {
+		toast('Swiped', swiped);
+	});
+	const on = slotOf('Swiped').props as Record<string, (event?: unknown) => unknown>;
+	const touch = (x: number, t: number) => ({ nativeEvent: { pageX: x, pageY: 0, timestamp: t } });
+	on.onStartShouldSetResponder?.(touch(0, 0));
+	await act(async () => on.onResponderMove?.(touch(40, 10)));
+	await act(async () => on.onResponderRelease?.(touch(80, 20)));
+	expect(swiped.onDismiss).toHaveBeenCalledTimes(1);
+	expect(swiped.onAutoClose).not.toHaveBeenCalled();
+	await act(async () => {
+		id = toast('Dismissed', dismissed);
+	});
+	await act(async () => {
+		toast.dismiss(id);
+	});
+	expect(dismissed.onDismiss).toHaveBeenCalledWith({ id });
+	await act(async () => jest.advanceTimersByTime(500));
+	await act(async () => {
+		toast('Acted', { ...acted, action: { label: 'Undo', onClick: () => undefined } });
+	});
+	await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+	await act(async () => jest.advanceTimersByTime(5000));
+	expect(acted.onDismiss).not.toHaveBeenCalled();
+	expect(acted.onAutoClose).not.toHaveBeenCalled();
+});
+
+test('fired again with the same id during its exit: it drops back in and stays its whole time', async () => {
+	const timing = jest.spyOn(Animated, 'timing');
+	try {
+		await render(<App />);
+		await act(async () => {
+			toast('Again', { id: 'again' });
+		});
+		await act(async () => {
+			toast.dismiss('again');
+		});
+		timing.mockClear();
+		await act(async () => {
+			toast('Again', { id: 'again' });
+		});
+		expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: 400 }));
+		await act(async () => jest.advanceTimersByTime(3500));
+		expect(screen.getByText('Again')).toBeTruthy();
+	} finally {
+		timing.mockRestore();
+	}
+});
+
+test('a toast fired while a Sheet is open shows over the sheet (in its window), once; back in the root view when it closes', async () => {
+	const SheetHost = ({ open }: { open: boolean }) => (
+		<>
+			<App />
+			<Sheet open={open} onOpenChange={() => undefined}>
+				<Sheet.Content title="Estimation">
+					<Text>Sheet body</Text>
+				</Sheet.Content>
+			</Sheet>
+		</>
+	);
+	const inModal = (title: string) => {
+		let node: Host | null = screen.getByText(title, { includeHiddenElements: true }) as unknown as Host;
+		while (node && node.type !== 'Modal') {
+			node = node.parent;
+		}
+		return node !== null;
+	};
+	const view = await render(<SheetHost open />);
+	await act(async () => {
+		toast.success('Saved from the sheet');
+	});
+	// Beside the sheet's surface, which is modal for VoiceOver: the card is announced, not reachable by swipe-to-read.
+	expect(screen.getAllByText('Saved from the sheet', { includeHiddenElements: true })).toHaveLength(1);
+	expect(inModal('Saved from the sheet')).toBe(true);
+	expect(announce).toHaveBeenCalledTimes(1);
+	await view.rerender(<SheetHost open={false} />);
+	await act(async () => jest.advanceTimersByTime(300)); // the sheet's exit
+	expect(screen.getAllByText('Saved from the sheet', { includeHiddenElements: true })).toHaveLength(1);
+	expect(inModal('Saved from the sheet')).toBe(false);
+	expect(announce).toHaveBeenCalledTimes(1); // moving windows does not announce it again
+});
+
+test('the loading spinner takes its colour as a prop: the muted foreground', async () => {
+	const muted = (await resolved('text-muted-foreground')).color;
+	await render(
+		<Toast type="loading">
+			<Toast.Icon />
+			<Toast.Content>
+				<Toast.Title>Wait</Toast.Title>
+			</Toast.Content>
+		</Toast>,
+	);
+	const spinner = kids(kids(card('Wait'))[0])[0];
+	expect(spinner?.props.color).toBe(muted);
 });
 
 test('only the front card takes a drag', async () => {

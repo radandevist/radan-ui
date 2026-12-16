@@ -160,5 +160,10 @@ declare module 'react-native' {
 	export const ActivityIndicator: ComponentType<Base & { size?: 'small' | 'large'; color?: string }>;
 }
 
+// The one react-native-css hook a native file reads: a theme variable's value at this point of the tree.
+declare module 'react-native-css/native' {
+	export const useNativeVariable: (name: string) => string | number | undefined;
+}
+
 // ponytail: every rn-primitives package is `any` at the root (it needs React Native's types); the fixture checks them for real.
 declare module '@rn-primitives/*';
