@@ -1,0 +1,195 @@
+import { useRender } from '@base-ui/react/use-render';
+import { Children, createContext, isValidElement, useContext, useId, useState } from 'react';
+
+import { cn } from '../../lib/cn';
+import { Collapse } from '../collapse/collapse.web';
+import type {
+	DisclosureMetaIconProps,
+	DisclosureMetaProps,
+	DisclosurePartProps,
+	DisclosureProps,
+} from './disclosure.contract';
+import {
+	DisclosureGroupSkeleton,
+	DisclosureIconSkeleton,
+	DisclosureLabelSkeleton,
+	DisclosureMetaSkeleton,
+	DisclosureSkeleton,
+} from './disclosure.skeleton.web';
+import {
+	disclosureChevron,
+	disclosureContent,
+	disclosureGroup,
+	disclosureIcon,
+	disclosureLabel,
+	disclosureMeta,
+	disclosureMetaIcon,
+	disclosureMetaText,
+	disclosureMetaTone,
+	disclosureRow,
+} from './disclosure.variants';
+
+type DisclosureState = { open: boolean; toggle: () => void; labelId: string; contentId: string };
+const DisclosureContext = createContext<DisclosureState | null>(null);
+const useDisclosure = () => {
+	const state = useContext(DisclosureContext);
+	if (!state) {
+		throw new Error('Disclosure parts must be inside a <Disclosure>');
+	}
+	return state;
+};
+
+/** Rows stacked with a hairline between them; the bordered block around them is the caller's. */
+const DisclosureGroup = ({ className, children }: DisclosurePartProps) => (
+	<div className={cn(disclosureGroup, className)}>{children}</div>
+);
+
+const DisclosureRoot = ({ open, defaultOpen = false, onOpenChange, className, children }: DisclosureProps) => {
+	const [inner, setInner] = useState(defaultOpen);
+	const isOpen = open ?? inner;
+	const labelId = useId();
+	const contentId = useId();
+	const toggle = () => {
+		if (open === undefined) {
+			setInner(!isOpen);
+		}
+		onOpenChange?.(!isOpen);
+	};
+	return (
+		<DisclosureContext value={{ open: isOpen, toggle, labelId, contentId }}>
+			<div data-open={isOpen || undefined} className={className}>
+				{children}
+			</div>
+		</DisclosureContext>
+	);
+};
+
+// Tabler's chevron-right (MIT), inline: no icon package. A quarter turn down when open; still under reduced motion.
+const Chevron = ({ open }: { open: boolean }) => (
+	<svg
+		aria-hidden
+		data-chevron
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		strokeWidth={2}
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		className={cn(
+			disclosureChevron,
+			'transition-[rotate] duration-[240ms] ease-[var(--ease-enter,cubic-bezier(0.22,1,0.36,1))] motion-reduce:transition-none',
+			open && 'rotate-90',
+		)}
+	>
+		<path d="M9 6l6 6l-6 6" />
+	</svg>
+);
+
+/** The row that folds the content: a button (Enter / Space), `aria-expanded`, `aria-controls`; the chevron comes with it. */
+const DisclosureTrigger = ({ className, children }: DisclosurePartProps) => {
+	const { open, toggle, contentId } = useDisclosure();
+	return (
+		<button
+			type="button"
+			aria-expanded={open}
+			aria-controls={contentId}
+			onClick={toggle}
+			className={cn(
+				disclosureRow,
+				'cursor-pointer outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+				className,
+			)}
+		>
+			{children}
+			<Chevron open={open} />
+		</button>
+	);
+};
+
+export type DisclosureHeadingProps = DisclosurePartProps & { render?: useRender.ComponentProps<'h3'>['render'] };
+
+/** A section that does not fold: the row's look as a heading (`h3`, or `render`), no chevron. */
+const DisclosureHeading = ({ className, children, render }: DisclosureHeadingProps) =>
+	useRender({
+		defaultTagName: 'h3',
+		render,
+		props: { className: cn(disclosureRow, className), children },
+	});
+
+// The svg inside fills the 20 px slot.
+const DisclosureIcon = ({ className, children }: DisclosurePartProps) => (
+	<span aria-hidden className={cn(disclosureIcon, '[&_svg]:size-full', className)}>
+		{children}
+	</span>
+);
+
+/** The row's name; it also names the content region (`aria-labelledby`). */
+const DisclosureLabel = ({ className, children }: DisclosurePartProps) => {
+	const { labelId } = useDisclosure();
+	return (
+		<span id={labelId} className={cn(disclosureLabel, className)}>
+			{children}
+		</span>
+	);
+};
+
+// The glyph is hidden; its meaning is the visually hidden label (absolute: no gap of its own).
+const DisclosureMetaIcon = ({ label, className, children }: DisclosureMetaIconProps) => (
+	<>
+		<span aria-hidden className={cn(disclosureMetaIcon, '[&_svg]:size-full', className)}>
+			{children}
+		</span>
+		<span className="sr-only">{label}</span>
+	</>
+);
+
+const DisclosureMeta = ({ tone = 'muted', className, children }: DisclosureMetaProps) => {
+	const parts = Children.toArray(children);
+	const isIcon = (part: (typeof parts)[number]) => isValidElement(part) && part.type === DisclosureMetaIcon;
+	const text = parts.filter((part) => !isIcon(part));
+	return (
+		<span data-tone={tone} className={cn(disclosureMeta, disclosureMetaTone[tone], className)}>
+			{parts.filter(isIcon)}
+			{text.length > 0 && <span className={disclosureMetaText}>{text}</span>}
+		</span>
+	);
+};
+
+/** The folded content, a region named by `Disclosure.Label`, in the library's `Collapse` (mounted but inert while closed). */
+const DisclosureContent = ({ className, children }: DisclosurePartProps) => {
+	const { open, labelId, contentId } = useDisclosure();
+	return (
+		<Collapse axis="y" open={open} className="[--collapse-gap:0px]">
+			<div id={contentId} role="region" aria-labelledby={labelId} className={cn(disclosureContent, className)}>
+				{children}
+			</div>
+		</Collapse>
+	);
+};
+
+/**
+ * A fold row: `Disclosure.Group` stacks `Disclosure`s; each composes `Disclosure.Trigger` (or `Disclosure.Heading`)
+ * holding `Disclosure.Icon`, `Disclosure.Label` and an optional `Disclosure.Meta` (with `Disclosure.Meta.Icon`), then
+ * `Disclosure.Content`. Every row part carries its skeleton.
+ */
+export const Disclosure = Object.assign(DisclosureRoot, {
+	Group: Object.assign(DisclosureGroup, { Skeleton: DisclosureGroupSkeleton }),
+	Trigger: DisclosureTrigger,
+	Heading: DisclosureHeading,
+	Icon: Object.assign(DisclosureIcon, { Skeleton: DisclosureIconSkeleton }),
+	Label: Object.assign(DisclosureLabel, { Skeleton: DisclosureLabelSkeleton }),
+	Meta: Object.assign(DisclosureMeta, { Icon: DisclosureMetaIcon, Skeleton: DisclosureMetaSkeleton }),
+	Content: DisclosureContent,
+	Skeleton: DisclosureSkeleton,
+});
+
+export type {
+	DisclosureGroupSkeletonProps,
+	DisclosureIconSkeletonProps,
+	DisclosureLineSkeletonProps,
+	DisclosureMetaIconProps,
+	DisclosureMetaProps,
+	DisclosureMetaTone,
+	DisclosurePartProps,
+	DisclosureProps,
+} from './disclosure.contract';

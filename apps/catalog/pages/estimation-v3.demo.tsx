@@ -5,7 +5,7 @@ import { SplitBar } from '@radandevist/radan-ui/split-bar';
 
 // Shared by the split-bar, data-row and callout pages (not a page itself: no `.page.tsx`): the ShopKartOS estimation
 // sheet v3 blocks, with the mockup's French sample texts. Icons: Tabler outline paths (MIT), as the app passes them.
-const Glyph = ({ d }: { d: string[] }) => (
+export const Glyph = ({ d }: { d: string[] }) => (
 	<svg
 		viewBox="0 0 24 24"
 		fill="none"
