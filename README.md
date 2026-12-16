@@ -224,11 +224,13 @@ installPageTransitions(); // once, at client boot
   button for it. `goBack` goes back in history when the app has an earlier entry, else replaces with the parent; it is
   synchronous (the parent navigation's promise is handed back, not awaited).
   `PageBack.Skeleton` is its silhouette.
-- Native: `PageBack` (the Android back button calls the newest mounted arrow's `onBack`), the direction helpers, the
-  style names and `STORAGE_KEY` (the app stores the setting), `resolveTransitionStyle` (`auto` by `Platform.OS`) and
-  `<PageStack screen={key} direction={dir} transitionStyle={style}>`: the same iPhone / Material motion with Animated
-  for an app that keeps its own navigation (no navigation dependency). On back the screen it reveals must render from
-  the app's cache; reduced motion swaps at once.
+- Native: `PageBack` (the Android back button calls the current screen's arrow's `onBack`), the direction helpers, the
+  style names and `STORAGE_KEY` (the app stores the setting), `resolveTransitionStyle` (`auto` by `Platform.OS`),
+  `useIsCurrentScreen` and `<PageStack screen={key} direction={dir} transitionStyle={style}>`: the same iPhone /
+  Material motion with Animated for an app that keeps its own navigation (no navigation dependency). The stack keeps
+  the last 5 screens mounted (hidden, inert), so a back reveals the earlier screen with its real content, its scroll
+  and its state; the screen gone back from is dropped after its exit. A back during a push plays the push back from
+  where it is. Reduced motion swaps at once.
 
 TanStack Router adapter, `@radandevist/radan-ui/page-transition-tanstack-router` (web only; `@tanstack/react-router` is an
 optional peer, `>=1.170.45 <1.171.0`, tested on the exact 1.170.45):

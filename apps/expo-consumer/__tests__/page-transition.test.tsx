@@ -7,12 +7,23 @@ import {
 	TRANSITION_STYLES,
 	directionOf,
 	resolveTransitionStyle,
+	useIsCurrentScreen,
 	type Direction,
 	type TransitionStyle,
 } from '@radandevist/radan-ui/page-transition';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, BackHandler, Dimensions, Platform, Text, View } from 'react-native';
+import {
+	AccessibilityInfo,
+	Animated,
+	BackHandler,
+	DeviceEventEmitter,
+	Dimensions,
+	Platform,
+	Pressable,
+	Text,
+	View,
+} from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -33,14 +44,21 @@ beforeAll(() => {
 	});
 });
 
-let backListeners: (() => boolean | null | undefined)[] = [];
+// React Native's own Android BackHandler (the test platform is iOS, whose BackHandler does nothing): its real
+// subscription list (called newest first) and the device event the system sends; `exitApp` is what happens when no
+// listener handled the press.
+const AndroidBackHandler = jest.requireActual('react-native/Libraries/Utilities/BackHandler.android').default;
+let exitApp: jest.SpyInstance;
 beforeEach(() => {
-	backListeners = [];
-	jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
-		backListeners.push(handler);
-		return { remove: () => void (backListeners = backListeners.filter((h) => h !== handler)) };
-	});
+	jest.spyOn(BackHandler, 'addEventListener').mockImplementation(AndroidBackHandler.addEventListener);
+	exitApp = jest.spyOn(AndroidBackHandler, 'exitApp').mockImplementation(() => undefined);
 });
+/** The Android back button; true when a listener handled it (the app was not left). */
+const hardwareBack = () => {
+	exitApp.mockClear();
+	DeviceEventEmitter.emit('hardwareBackPress');
+	return exitApp.mock.calls.length === 0;
+};
 
 describe('PageBack', () => {
 	test('a 44 px button announced with its label, the control radius; the default arrow is drawn and hidden', async () => {
@@ -61,15 +79,30 @@ describe('PageBack', () => {
 			await fireEvent.press(screen.getByRole('button'));
 			expect(onBack).toHaveBeenCalledTimes(1);
 			jest.advanceTimersByTime(900);
-			expect(backListeners).toHaveLength(1);
-			expect(backListeners[0]!()).toBe(true);
+			expect(hardwareBack()).toBe(true); // handled: the app is not left
 			expect(onBack).toHaveBeenCalledTimes(2);
 		} finally {
 			jest.useRealTimers();
 		}
 	});
 
-	test('the newest arrow answers the Android back button; an unmounted one lets go', async () => {
+	test('an onBack that throws does not escape the press, and the arrow still works after the guard window', async () => {
+		jest.useFakeTimers({ now: 0, doNotFake: ['nextTick', 'setImmediate'] });
+		try {
+			const onBack = jest.fn(() => {
+				throw new Error('boom');
+			});
+			await render(<PageBack label="Back" onBack={onBack} />);
+			await fireEvent.press(screen.getByRole('button'));
+			jest.advanceTimersByTime(900);
+			await fireEvent.press(screen.getByRole('button'));
+			expect(onBack).toHaveBeenCalledTimes(2);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test('React Native calls the newest arrow first: it answers alone; unmounted, the back goes to the system', async () => {
 		const first = jest.fn();
 		const second = jest.fn();
 		await render(
@@ -78,11 +111,11 @@ describe('PageBack', () => {
 				<PageBack label="B" onBack={second} />
 			</>,
 		);
-		[...backListeners].reverse().some((handler) => handler());
+		expect(hardwareBack()).toBe(true);
 		expect(second).toHaveBeenCalledTimes(1);
 		expect(first).not.toHaveBeenCalled();
 		await screen.unmount();
-		expect(backListeners).toHaveLength(0);
+		expect(hardwareBack()).toBe(false); // no arrow: React Native's default (leave the app)
 	});
 
 	test('the skeleton: one hidden 44 px bone with the control radius', async () => {
@@ -125,31 +158,49 @@ describe('style', () => {
 describe('PageStack', () => {
 	// Counts mounts per screen: a screen that keeps its instance keeps its state (and its scroll).
 	const mounts: Record<string, number> = {};
-	const Screen = ({ name }: { name: string }) => {
+	// A screen with its own state (a counter) and its own back arrow.
+	const Screen = ({ name, onBack }: { name: string; onBack?: () => void }) => {
+		const [taps, setTaps] = useState(0);
 		useEffect(() => {
 			mounts[name] = (mounts[name] ?? 0) + 1;
 		}, [name]);
-		return <Text>{name}</Text>;
+		return (
+			<>
+				<Text>{name}</Text>
+				<Pressable accessibilityRole="button" accessibilityLabel={`tap ${name}`} onPress={() => setTaps(taps + 1)}>
+					<Text>{`${name} taps ${taps}`}</Text>
+				</Pressable>
+				{onBack && <PageBack label={`back ${name}`} onBack={onBack} />}
+			</>
+		);
 	};
 	const Stack = ({
 		screen: name,
 		direction,
 		style,
+		onBack,
 	}: {
 		screen: string;
 		direction?: Direction;
 		style?: TransitionStyle;
+		onBack?: () => void;
 	}) => (
 		<View testID="w">
 			<PageStack screen={name} direction={direction} transitionStyle={style}>
-				<Screen name={name} />
+				<Screen name={name} onBack={onBack} />
 			</PageStack>
 		</View>
 	);
 	const layers = () => ((screen.getByTestId('w') as unknown as Host).children[0] as Host).children as Host[];
-	// A layer: the Animated.View placed by style, the View that fills it, the screen's Text.
+	// A layer: the Animated.View placed by style, the View that fills it, the screen's first Text.
 	const text = (layer: Host) => ((layer.children[0] as Host).children[0] as Host).children.join('');
+	const layer = (name: string) => layers().find((candidate) => text(candidate) === name)!;
+	const drawn = () =>
+		layers()
+			.filter((candidate) => styleOf(candidate).opacity !== 0)
+			.map(text);
 	const width = Dimensions.get('window').width;
+	const finish = () => act(async () => jest.advanceTimersByTime(1000));
 
 	beforeEach(() => {
 		jest.useFakeTimers();
@@ -159,7 +210,7 @@ describe('PageStack', () => {
 	});
 	afterEach(() => jest.useRealTimers());
 
-	test('the first screen and a change with no direction: no animation, one layer filling the stack', async () => {
+	test('the first screen and a change with no direction: no animation, the new screen drawn, the old one kept hidden', async () => {
 		const timing = jest.spyOn(Animated, 'timing');
 		await render(<Stack screen="a" style="ios" />);
 		expect(layers()).toHaveLength(1);
@@ -167,15 +218,21 @@ describe('PageStack', () => {
 			flexGrow: 1,
 			overflow: 'hidden',
 		});
-		expect(styleOf(layers()[0])).toMatchObject({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 });
+		expect(styleOf(layers()[0])).toMatchObject({
+			position: 'absolute',
+			top: 0,
+			left: 0,
+			right: 0,
+			bottom: 0,
+			opacity: 1,
+		});
 		await screen.rerender(<Stack screen="b" style="ios" />);
-		expect(layers()).toHaveLength(1);
-		expect(screen.getByText('b')).toBeTruthy();
+		expect(drawn()).toEqual(['b']);
 		expect(timing).not.toHaveBeenCalled();
 		timing.mockRestore();
 	});
 
-	test('ios push: the new screen covers from the right over 350 ms; the old one stays mounted under it, hidden and untouchable, then goes', async () => {
+	test('ios push: the new screen covers from the right over 350 ms; the old one stays mounted under it, inert, then hidden', async () => {
 		const timing = jest.spyOn(Animated, 'timing');
 		await render(<Stack screen="a" style="ios" />);
 		await screen.rerender(<Stack screen="b" direction="push" style="ios" />);
@@ -188,37 +245,64 @@ describe('PageStack', () => {
 		expect(styleOf(under).transform).toEqual([{ translateX: 0 }]);
 		expect(timing).toHaveBeenCalledWith(
 			expect.anything(),
-			expect.objectContaining({ duration: 350, useNativeDriver: true }),
+			expect.objectContaining({ toValue: 1, duration: 350, useNativeDriver: true }),
 		);
-		expect(mounts).toEqual({ a: 1, b: 1 }); // the leaving screen was not remounted
-		await act(async () => jest.advanceTimersByTime(400));
-		expect(layers()).toHaveLength(1);
-		expect(text(layers()[0]!)).toBe('b');
-		expect(mounts).toEqual({ a: 1, b: 1 }); // nor the new one when the run ends
+		expect(mounts).toEqual({ a: 1, b: 1 });
+		await finish();
+		expect(drawn()).toEqual(['b']);
+		// a is kept: mounted, transparent, out of the screen reader, untouchable.
+		expect(styleOf(layer('a')).opacity).toBe(0);
+		expect(layer('a').props.accessibilityElementsHidden).toBe(true);
+		expect(layer('a').props.pointerEvents).toBe('none');
+		expect(screen.queryByText('a')).toBeNull();
+		expect(mounts).toEqual({ a: 1, b: 1 });
 		timing.mockRestore();
 	});
 
-	test('ios back: the leaving screen is drawn over the one it reveals, which starts 30 % to the left under a 0.1 veil', async () => {
-		await render(<Stack screen="b" style="ios" />);
+	test('back reveals the earlier screen as it was left (same instance, its state), then drops the screen gone back from', async () => {
+		await render(<Stack screen="a" style="ios" />);
+		await fireEvent.press(screen.getByRole('button', { name: 'tap a' }));
+		await fireEvent.press(screen.getByRole('button', { name: 'tap a' }));
+		await screen.rerender(<Stack screen="b" direction="push" style="ios" />);
+		await finish();
 		await screen.rerender(<Stack screen="a" direction="back" style="ios" />);
+		expect(screen.getByText('a taps 2')).toBeTruthy(); // its real content at once, no remount
 		const [under, over] = layers();
 		expect(text(under!)).toBe('a');
-		expect(text(over!)).toBe('b');
+		expect(text(over!)).toBe('b'); // the leaving screen is drawn over the one it reveals
 		expect(over!.props.accessibilityElementsHidden).toBe(true);
 		expect(styleOf(under).transform).toEqual([{ translateX: -0.3 * width }]);
-		const veil = under!.children.at(-1) as Host;
-		expect(styleOf(veil)).toMatchObject({ opacity: 0.1, position: 'absolute' });
-		await act(async () => jest.advanceTimersByTime(400));
-		expect(layers()).toHaveLength(1);
+		expect(styleOf(under!.children.at(-1))).toMatchObject({ opacity: 0.1, position: 'absolute' });
+		await finish();
+		expect(layers().map(text)).toEqual(['a']); // b is gone: opening it again starts it fresh
+		expect(mounts).toEqual({ a: 1, b: 1 });
+		await screen.rerender(<Stack screen="b" direction="push" style="ios" />);
+		expect(mounts).toEqual({ a: 1, b: 2 });
+	});
+
+	test('a back with no animation (style none) drops the screen gone back from at once', async () => {
+		await render(<Stack screen="a" style="none" />);
+		await screen.rerender(<Stack screen="b" direction="push" style="none" />);
+		expect(layers().map(text)).toEqual(['a', 'b']);
+		await screen.rerender(<Stack screen="a" direction="back" style="none" />);
+		expect(layers().map(text)).toEqual(['a']);
+		expect(mounts).toEqual({ a: 1, b: 1 });
+	});
+
+	test('at most 5 screens are kept: the oldest is let go past that', async () => {
+		await render(<Stack screen="s0" style="none" />);
+		for (const name of ['s1', 's2', 's3', 's4', 's5']) {
+			await screen.rerender(<Stack screen={name} direction="push" style="none" />);
+		}
+		expect(layers().map(text)).toEqual(['s1', 's2', 's3', 's4', 's5']);
 	});
 
 	test('material push: 30 px shared axis over 300 ms, the old fades out in 90 ms, the new fades in 210 ms after it', async () => {
 		const timing = jest.spyOn(Animated, 'timing');
 		await render(<Stack screen="a" style="material" />);
 		await screen.rerender(<Stack screen="b" direction="push" style="material" />);
-		const [under, over] = layers();
-		expect(styleOf(over)).toMatchObject({ opacity: 0, transform: [{ translateX: 30 }] });
-		expect(styleOf(under)).toMatchObject({ opacity: 1, transform: [{ translateX: 0 }] });
+		expect(styleOf(layer('b'))).toMatchObject({ opacity: 0, transform: [{ translateX: 30 }] });
+		expect(styleOf(layer('a'))).toMatchObject({ opacity: 1, transform: [{ translateX: 0 }] });
 		const configs = timing.mock.calls.map(([, config]) => config);
 		expect(configs).toEqual(
 			expect.arrayContaining([
@@ -227,59 +311,72 @@ describe('PageStack', () => {
 				expect.objectContaining({ duration: 210, delay: 90 }),
 			]),
 		);
-		await act(async () => jest.advanceTimersByTime(400));
-		expect(layers()).toHaveLength(1);
+		await finish();
+		expect(drawn()).toEqual(['b']);
 		timing.mockRestore();
 	});
 
 	test('material back: mirrored, the revealed screen comes from 30 px to the left', async () => {
 		await render(<Stack screen="b" style="material" />);
 		await screen.rerender(<Stack screen="a" direction="back" style="material" />);
-		const incoming = layers().find((layer) => text(layer) === 'a')!;
-		expect(styleOf(incoming)).toMatchObject({ opacity: 0, transform: [{ translateX: -30 }] });
+		expect(styleOf(layer('a'))).toMatchObject({ opacity: 0, transform: [{ translateX: -30 }] });
 	});
 
 	test('fade: Material fades through (0.92 scale); iPhone switches at once', async () => {
 		await render(<Stack screen="a" style="material" />);
 		await screen.rerender(<Stack screen="b" direction="fade" style="material" />);
-		const incoming = layers().find((layer) => text(layer) === 'b')!;
-		expect(styleOf(incoming)).toMatchObject({ opacity: 0, transform: [{ scale: 0.92 }] });
+		expect(styleOf(layer('b'))).toMatchObject({ opacity: 0, transform: [{ scale: 0.92 }] });
 		await render(<Stack screen="a" style="ios" />);
 		await screen.rerender(<Stack screen="b" direction="fade" style="ios" />);
-		expect(layers()).toHaveLength(1);
+		expect(drawn()).toEqual(['b']);
 	});
 
 	test('style none and reduced motion: no slide, the screen swaps at once', async () => {
 		await render(<Stack screen="a" style="none" />);
 		await screen.rerender(<Stack screen="b" direction="push" style="none" />);
-		expect(layers()).toHaveLength(1);
+		expect(drawn()).toEqual(['b']);
 		await act(async () => setReduced(true));
 		await render(<Stack screen="a" style="ios" />);
 		await screen.rerender(<Stack screen="b" direction="push" style="ios" />);
-		expect(layers()).toHaveLength(1);
+		expect(drawn()).toEqual(['b']);
 		await act(async () => setReduced(false));
 	});
 
-	test('a change during a run: the new run starts from the screen on screen, nothing remounts', async () => {
-		const Live = () => {
-			const [name, setName] = useState('a');
-			return (
-				<View testID="w">
-					<Text onPress={() => setName(name === 'a' ? 'b' : 'a')}>go</Text>
-					<PageStack screen={name} direction="push" transitionStyle="ios">
-						<Screen name={name} />
-					</PageStack>
-				</View>
-			);
-		};
-		await render(<Live />);
-		await fireEvent.press(screen.getByText('go'));
-		// Still running: the second change lands mid-run (Jest's Animated does not keep real durations, so no clock here).
-		await fireEvent.press(screen.getByText('go'));
-		const stack = (screen.getByTestId('w') as unknown as Host).children[1] as Host;
-		expect((stack.children as Host[]).map(text)).toEqual(['b', 'a']);
-		await act(async () => jest.advanceTimersByTime(400));
-		expect((stack.children as Host[]).map(text)).toEqual(['a']);
-		expect(mounts).toEqual({ a: 1, b: 1 }); // the leaving a came back as the current screen, same instance
+	test('a push interrupted by a back plays the same run back from where it is: no jump, then the push is undone', async () => {
+		const timing = jest.spyOn(Animated, 'timing');
+		await render(<Stack screen="a" style="ios" />);
+		await screen.rerender(<Stack screen="b" direction="push" style="ios" />);
+		const before = { a: styleOf(layer('a')).transform, b: styleOf(layer('b')).transform };
+		timing.mockClear();
+		await screen.rerender(<Stack screen="a" direction="back" style="ios" />);
+		// The same geometry and values: each screen is where it was, now heading back to 0.
+		expect(styleOf(layer('a')).transform).toEqual(before.a);
+		expect(styleOf(layer('b')).transform).toEqual(before.b);
+		expect(timing.mock.calls.map(([, config]) => config.toValue)).toEqual([0, 0]);
+		expect(layers().map(text)).toEqual(['a', 'b']); // b still over a, sliding back out
+		expect(layer('a').props.accessibilityElementsHidden).toBe(false); // a is the current screen again
+		expect(layer('b').props.pointerEvents).toBe('none');
+		await finish();
+		expect(layers().map(text)).toEqual(['a']);
+		expect(mounts).toEqual({ a: 1, b: 1 });
+		timing.mockRestore();
+	});
+
+	test('the Android back button: only the current screen’s arrow answers, never a kept or leaving screen’s', async () => {
+		const backA = jest.fn();
+		const backB = jest.fn();
+		await render(<Stack screen="a" style="ios" onBack={backA} />);
+		await screen.rerender(<Stack screen="b" direction="push" style="ios" onBack={backB} />);
+		expect(hardwareBack()).toBe(true); // mid-run: b is current
+		await finish();
+		expect(hardwareBack()).toBe(true);
+		expect(backB).toHaveBeenCalledTimes(2); // the guard window passed between the two presses
+		expect(backA).not.toHaveBeenCalled();
+	});
+
+	test('useIsCurrentScreen: true outside a stack', async () => {
+		const Probe = () => <Text>{String(useIsCurrentScreen())}</Text>;
+		await render(<Probe />);
+		expect(screen.getByText('true')).toBeTruthy();
 	});
 });

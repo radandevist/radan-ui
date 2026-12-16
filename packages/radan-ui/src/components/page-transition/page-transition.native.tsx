@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, BackHandler, Dimensions, Easing, Platform, Pressable, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -31,22 +31,34 @@ export const resolveTransitionStyle = (style: TransitionStyle): AppliedStyle => 
 	return Platform.OS === 'android' ? 'material' : 'ios';
 };
 
+// Whether the screen around a component is the one on screen: `PageStack` keeps earlier screens mounted (hidden) and
+// draws the leaving one during a change; outside a `PageStack` everything is current.
+const CurrentScreen = createContext(true);
+
+/** True while the component's screen is the current one of its `PageStack` (always true outside one). */
+export const useIsCurrentScreen = () => useContext(CurrentScreen);
+
 /**
- * The Android back button does what the arrow does, through the same guard: the newest mounted arrow answers it (React
- * Native calls the latest listener first) and the system never pops the app behind our navigation. iOS has no button.
+ * The Android back button does what the arrow does, through the same guard. Only the arrow of the current screen
+ * listens (a hidden earlier screen or the leaving one does not); React Native calls the newest listener first
+ * (`BackHandler.android.js`: « called in reverse order »), and ours returns true, so the system never pops the app
+ * behind our navigation. iOS has no button.
  */
-const useHardwareBack = (press: () => void) => {
+const useHardwareBack = (press: () => void, current: boolean) => {
 	const latest = useRef(press);
 	useEffect(() => {
 		latest.current = press;
 	});
 	useEffect(() => {
+		if (!current) {
+			return;
+		}
 		const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
 			latest.current();
 			return true;
 		});
 		return () => subscription.remove();
-	}, []);
+	}, [current]);
 };
 
 /** Tabler's arrow-left, drawn (no svg on native): a 14 px shaft and a chevron of two borders, in the arrow's colour. */
@@ -59,17 +71,20 @@ const Arrow = () => (
 
 /**
  * A screen's back arrow, in its top bar: a 44 px button announced with its label. Guarded: a second tap inside the
- * window is ignored. It only calls `onBack` (the app's navigation); the Android back button calls it too.
+ * window is ignored. It only calls `onBack` (the app's navigation); the Android back button calls it too, but only for
+ * the arrow of the current screen: inside a `PageStack` the earlier screens stay mounted (hidden) with their arrows,
+ * and those never answer.
  */
 const PageBackRoot = ({ label, onBack, className, children }: PageBackProps) => {
 	// Lazy init: one guard per mounted arrow, never re-created on render.
 	const [guard] = useState(() => createTapGuard());
+	const current = useIsCurrentScreen();
 	const press = () =>
 		guard(() => {
-			// A rejected navigation is the app's to report; the guard frees itself.
-			Promise.resolve(onBack()).catch(() => undefined);
+			// A throw or a rejection is the app's to report: neither escapes the press, the guard frees itself.
+			new Promise<void>((resolve) => resolve(onBack())).catch(() => undefined);
 		});
-	useHardwareBack(press);
+	useHardwareBack(press, current);
 	return (
 		<Pressable
 			accessibilityRole="button"
@@ -107,14 +122,20 @@ export type PageStackProps = {
 	/** The device's setting (the app stores it under `STORAGE_KEY`); `auto` by default. */
 	transitionStyle?: TransitionStyle;
 	className?: string;
-	/** The current screen. On `back` it must render at once from the app's cache (its real content, not a skeleton). */
+	/** The current screen. A back to a kept screen shows it as it was left; past the 5 kept, it must render at once from the app's cache (its real content, not a skeleton). */
 	children: ReactNode;
 };
 
+type Entry = { key: string; node: ReactNode };
+
 type Run = {
-	leaving: { key: string; node: ReactNode };
+	/** The screen on screen when the run started, and the one it went to: the run's geometry (`leaving`, `incoming`). */
+	from: string;
+	to: string;
 	direction: Direction;
 	style: Exclude<AppliedStyle, 'none'>;
+	/** Played back to 0: the change was undone mid-run (a push interrupted by a back), `from` is on screen again. */
+	reversed: boolean;
 	// Outgoing and incoming motion, outgoing and incoming opacity: each 0 -> 1 over its own curve.
 	out: Animated.Value;
 	in: Animated.Value;
@@ -128,26 +149,33 @@ const fill = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as c
 const range = (value: Animated.Value, from: number, to: number) =>
 	value.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
 
-/** The animations of a run, the web's keyframes one for one (`page-transition.css`). */
+/**
+ * The animations of a run, the web's keyframes one for one (`page-transition.css`). Reversed, the same values go back
+ * to 0 from wherever they are: the screens retrace their path, no jump; the fades swap order (the incoming screen
+ * fades out first, the outgoing one comes back after it), as a back does.
+ */
 const animate = (run: Run) => {
+	const toValue = run.reversed ? 0 : 1;
 	const timing = (value: Animated.Value, duration: number, easing: (t: number) => number, delay = 0) =>
-		Animated.timing(value, { toValue: 1, duration, easing, delay, useNativeDriver: true });
+		Animated.timing(value, { toValue, duration, easing, delay, useNativeDriver: true });
 	if (run.style === 'ios') {
 		return Animated.parallel([timing(run.out, IOS.duration, IOS.easing), timing(run.in, IOS.duration, IOS.easing)]);
 	}
+	// The fade that plays first (90 ms) and the one after it (210 ms, delayed by the first).
+	const [first, second] = run.reversed ? [run.inFade, run.outFade] : [run.outFade, run.inFade];
 	if (run.direction === 'fade') {
 		// Fade through: out in 90 ms, then in (and scale up) in 210 ms on the emphasized curve.
 		return Animated.parallel([
-			timing(run.outFade, MATERIAL.fadeOut, linear),
-			timing(run.inFade, MATERIAL.fadeIn, MATERIAL.easeIn, MATERIAL.fadeOut),
+			timing(first, MATERIAL.fadeOut, linear),
+			timing(second, MATERIAL.fadeIn, MATERIAL.easeIn, MATERIAL.fadeOut),
 		]);
 	}
 	// Shared axis X: both slide 30 px over 300 ms, the outgoing fades out first (90 ms), the incoming in after it (210 ms).
 	return Animated.parallel([
 		timing(run.out, MATERIAL.duration, MATERIAL.easeOut),
 		timing(run.in, MATERIAL.duration, MATERIAL.easeIn),
-		timing(run.outFade, MATERIAL.fadeOut, linear),
-		timing(run.inFade, MATERIAL.fadeIn, linear, MATERIAL.fadeOut),
+		timing(first, MATERIAL.fadeOut, linear),
+		timing(second, MATERIAL.fadeIn, linear, MATERIAL.fadeOut),
 	]);
 };
 
@@ -185,12 +213,30 @@ const frames = (run: Run, width: number) => {
 	};
 };
 
-/** The layers bottom to top: the current screen alone, or both, the leaving one over it on an iPhone back. */
-const layerOrder = (incoming: ReactNode, leaving: ReactNode, leavingOnTop: boolean | undefined) => {
-	if (!leaving) {
-		return [incoming];
+/** A screen's part in the run: the one it leaves, the one it goes to, or none (kept, not drawn). */
+const roleIn = (run: Run | null, key: string) => {
+	if (run?.from === key) {
+		return 'leaving' as const;
 	}
-	return leavingOnTop ? [incoming, leaving] : [leaving, incoming];
+	return run?.to === key ? ('incoming' as const) : undefined;
+};
+
+/** How many screens the stack keeps mounted, the current one included. */
+const KEPT = 5;
+
+/** The kept screens with the current one last (most recent last), at most `KEPT`. */
+const keep = (entries: Entry[], current: Entry) =>
+	[...entries.filter((entry) => entry.key !== current.key), current].slice(-KEPT);
+
+/**
+ * The screen a finished run leaves behind for good: the one gone back from. A run that ended where it started (reversed)
+ * drops its `to` when it was a push (the push was undone), nothing otherwise.
+ */
+const poppedBy = (run: Run) => {
+	if (run.reversed) {
+		return run.direction === 'back' ? undefined : run.to;
+	}
+	return run.direction === 'back' ? run.from : undefined;
 };
 
 /**
@@ -198,52 +244,94 @@ const layerOrder = (incoming: ReactNode, leaving: ReactNode, leavingOnTop: boole
  * screen shifts 30 % and dims; back the reverse, the leaving screen drawn over the one it reveals), `material` (shared
  * axis X, fade through between sections), `none`. Reduced motion forces `none`; iOS has no fade (an instant switch).
  * The app keeps its own navigation and gives the screen's key and how it was reached; the stack only draws the change.
- * ponytail: two layers (the leaving screen and the current one), not a retained stack: a screen gone from the stack
- * remounts when the app comes back to it, so it renders from the app's cache (its real content, the web's rule) and the
- * app restores its scroll; move to a real stack navigator (react-native-screens) if screens must keep their own state.
+ *
+ * Earlier screens stay mounted, hidden (transparent, untouchable, out of the screen reader), so a back reveals the
+ * screen as it was left: its real content, its scroll and its state. A screen gone back from is dropped once its exit
+ * has played (opening it again starts it fresh). A change during a run that undoes it (a back during a push) plays the
+ * same run back from where it is. ponytail: at most `KEPT` (5) screens kept, all rendered; past that the oldest
+ * remounts on its way back (from the app's cache, its scroll lost). A deeper stack or frozen hidden screens is
+ * react-native-screens' job (a native stack navigator).
  */
 export const PageStack = ({ screen, direction, transitionStyle = 'auto', className, children }: PageStackProps) => {
 	const reduced = useReducedMotion();
 	const [width, setWidth] = useState(() => Dimensions.get('window').width);
+	// The kept screens and what each last drew; the current one is drawn from `children`, never from here.
+	const [entries, setEntries] = useState<Entry[]>([]);
 	const [run, setRun] = useState<Run | null>(null);
-	// The screen on screen and what it last drew: on a change of key it becomes the leaving layer. Kept in state, updated
-	// during render (React re-renders at once with the same props, so it settles in one extra pass of this component).
-	const [last, setLast] = useState({ key: screen, node: children });
-	// A change of key is handled during render too: the leaving screen never unmounts, so it keeps its scroll and state
-	// while it moves, and the new one never flashes in place.
-	if (last.key === screen && last.node !== children) {
-		setLast({ key: screen, node: children });
-	}
-	if (last.key !== screen) {
-		setLast({ key: screen, node: children });
-		const style = reduced ? 'none' : resolveTransitionStyle(transitionStyle);
-		const plays = direction !== undefined && style !== 'none' && !(direction === 'fade' && style === 'ios');
-		setRun(
-			plays
-				? {
-						leaving: last,
-						direction,
-						style,
-						out: new Animated.Value(0),
-						in: new Animated.Value(0),
-						outFade: new Animated.Value(0),
-						inFade: new Animated.Value(0),
-					}
-				: null,
-		);
-	}
-	useEffect(() => {
-		if (!run) {
+	// What the last commit showed, and the run in flight: read and written by the effects only.
+	const shown = useRef(screen);
+	const playing = useRef<{ run: Run; animation: Animated.CompositeAnimation } | null>(null);
+
+	// After each commit: the current screen's last drawing is what it shows once it is no longer current.
+	// It is a memory of past renders (what a screen drew when it was current), so it is written after the commit, never
+	// read from a ref or set during render; an unchanged drawing bails out (same array), so it settles in one pass.
+	useLayoutEffect(() => {
+		// oxlint-disable-next-line react/set-state-in-effect -- the history of past renders cannot be derived during render
+		setEntries((previous) => {
+			const last = previous.at(-1);
+			if (last?.key === screen && last.node === children) {
+				return previous;
+			}
+			return keep(previous, { key: screen, node: children });
+		});
+	}, [screen, children]);
+
+	// Before paint, on a change of screen: start the run, undo the one in flight, or swap at once.
+	useLayoutEffect(() => {
+		const from = shown.current;
+		if (from === screen) {
 			return;
 		}
-		const animation = animate(run);
-		animation.start(({ finished }) => {
-			if (finished) {
-				setRun((current) => (current === run ? null : current));
+		shown.current = screen;
+		const drop = (key: string | undefined) =>
+			key !== undefined && key !== screen && setEntries((previous) => previous.filter((entry) => entry.key !== key));
+		const start = (next: Run) => {
+			const animation = animate(next);
+			playing.current = { run: next, animation };
+			setRun(next);
+			animation.start(({ finished }) => {
+				if (finished && playing.current?.run === next) {
+					playing.current = null;
+					setRun(null);
+					drop(poppedBy(next));
+				}
+			});
+		};
+		const previous = playing.current;
+		if (previous) {
+			previous.animation.stop();
+			playing.current = null;
+			const back = previous.run.reversed ? previous.run.to : previous.run.from;
+			// Undone mid-run (a back during a push, or the push again): the same screens retrace their path from here.
+			if (screen === back) {
+				start({ ...previous.run, reversed: !previous.run.reversed });
+				return;
 			}
+			drop(poppedBy(previous.run));
+		}
+		const style = reduced ? 'none' : resolveTransitionStyle(transitionStyle);
+		if (direction === undefined || style === 'none' || (direction === 'fade' && style === 'ios')) {
+			// oxlint-disable-next-line react/set-state-in-effect -- the run in flight (stopped above) is cleared before paint
+			setRun(null);
+			if (direction === 'back') {
+				drop(from);
+			}
+			return;
+		}
+		start({
+			from,
+			to: screen,
+			direction,
+			style,
+			reversed: false,
+			out: new Animated.Value(0),
+			in: new Animated.Value(0),
+			outFade: new Animated.Value(0),
+			inFade: new Animated.Value(0),
 		});
-		return () => animation.stop();
-	}, [run]);
+	}, [screen, direction, transitionStyle, reduced]);
+
+	useEffect(() => () => playing.current?.animation.stop(), []);
 
 	const frame = run && frames(run, width);
 	// Animated.View takes no className: each layer is placed by style, its fill is on the View inside.
@@ -252,28 +340,34 @@ export const PageStack = ({ screen, direction, transitionStyle = 'auto', classNa
 			<View className={pageStackNativeVeil} />
 		</Animated.View>
 	);
-	// Always a keyed list: the current screen keeps its instance when a run starts or ends.
-	const incoming = (
-		<Animated.View key={screen} style={{ ...fill, ...frame?.incoming }}>
-			<View className={pageStackNativeLayer}>{children}</View>
-			{frame?.veil?.on === 'incoming' && veil}
-		</Animated.View>
-	);
-	const leaving = run && frame && (
-		<Animated.View
-			key={run.leaving.key}
-			accessibilityElementsHidden
-			importantForAccessibility="no-hide-descendants"
-			pointerEvents="none"
-			style={{ ...fill, ...frame.leaving }}
-		>
-			<View className={pageStackNativeLayer}>{run.leaving.node}</View>
-			{frame.veil?.on === 'leaving' && veil}
-		</Animated.View>
-	);
+	const layer = (key: string, node: ReactNode) => {
+		const current = key === screen;
+		const role = roleIn(run, key);
+		// Not drawn: kept, transparent and inert (its native views and scroll stay).
+		const style = role && frame ? frame[role] : { opacity: current ? 1 : 0 };
+		return (
+			<Animated.View
+				key={key}
+				accessibilityElementsHidden={!current}
+				importantForAccessibility={current ? 'auto' : 'no-hide-descendants'}
+				pointerEvents={current ? 'auto' : 'none'}
+				style={{ ...fill, ...style }}
+			>
+				<CurrentScreen value={current}>
+					<View className={pageStackNativeLayer}>{node}</View>
+				</CurrentScreen>
+				{role && frame?.veil?.on === role && veil}
+			</Animated.View>
+		);
+	};
+	// Bottom to top: the hidden screens, then the run's two (the leaving one over on an iPhone back), else the current.
+	const moving = run ? [run.from, run.to] : [screen];
+	const top = run && frame?.leavingOnTop ? [run.to, run.from] : moving;
+	const nodes = new Map([...entries.map((entry) => [entry.key, entry.node] as const), [screen, children]]);
+	const order = [...[...nodes.keys()].filter((key) => !moving.includes(key)), ...top.filter((key) => nodes.has(key))];
 	return (
 		<View className={cn(pageStackNative, className)} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-			{layerOrder(incoming, leaving, frame?.leavingOnTop)}
+			{order.map((key) => layer(key, nodes.get(key)))}
 		</View>
 	);
 };
