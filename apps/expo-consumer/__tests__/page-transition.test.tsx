@@ -11,6 +11,7 @@ import {
 	type Direction,
 	type TransitionStyle,
 } from '@radandevist/radan-ui/page-transition';
+import { Sheet } from '@radandevist/radan-ui/sheet';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useEffect, useState } from 'react';
 import {
@@ -19,6 +20,7 @@ import {
 	BackHandler,
 	DeviceEventEmitter,
 	Dimensions,
+	Keyboard,
 	Platform,
 	Pressable,
 	Text,
@@ -372,6 +374,53 @@ describe('PageStack', () => {
 		expect(hardwareBack()).toBe(true);
 		expect(backB).toHaveBeenCalledTimes(2); // the guard window passed between the two presses
 		expect(backA).not.toHaveBeenCalled();
+	});
+
+	test('every screen change dismisses the keyboard (a field of the screen left never keeps it over the new one)', async () => {
+		const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+		await render(<Stack screen="a" style="ios" />);
+		expect(dismiss).not.toHaveBeenCalled(); // not on the first screen
+		await screen.rerender(<Stack screen="b" direction="push" style="ios" />);
+		expect(dismiss).toHaveBeenCalledTimes(1);
+		await screen.rerender(<Stack screen="c" style="none" />);
+		expect(dismiss).toHaveBeenCalledTimes(2); // a swap with no animation too
+		await screen.rerender(<Stack screen="c" style="none" />);
+		expect(dismiss).toHaveBeenCalledTimes(2); // a re-render is no change
+		dismiss.mockRestore();
+	});
+
+	test('an open Sheet hides while its screen is not current (a push), and shows again, still open, on the back', async () => {
+		// The Modal host: a hidden Modal renders nothing (React Native's Modal returns null while not visible).
+		const modalUp = () => {
+			const walk = (node: Host | string): boolean =>
+				typeof node !== 'string' && ((node as Host & { type: unknown }).type === 'Modal' || node.children.some(walk));
+			return walk(screen.container as unknown as Host);
+		};
+		const WithSheet = ({ name }: { name: string }) =>
+			name === 'a' ? (
+				<Sheet open onOpenChange={() => undefined}>
+					<Sheet.Content title="Filters">
+						<Text>Sheet body</Text>
+					</Sheet.Content>
+				</Sheet>
+			) : (
+				<Text>{name}</Text>
+			);
+		const Shell = ({ name, direction }: { name: string; direction?: Direction }) => (
+			<PageStack screen={name} direction={direction} transitionStyle="ios">
+				<WithSheet name={name} />
+			</PageStack>
+		);
+		await render(<Shell name="a" />);
+		expect(modalUp()).toBe(true);
+		expect(screen.getByText('Sheet body')).toBeTruthy();
+		await screen.rerender(<Shell name="b" direction="push" />);
+		expect(modalUp()).toBe(false); // at once, from the first frame of the push
+		await finish();
+		expect(modalUp()).toBe(false); // a is kept behind: its sheet stays hidden
+		await screen.rerender(<Shell name="a" direction="back" />);
+		expect(modalUp()).toBe(true); // back on a: the sheet is there again, still open
+		expect(screen.getByText('Sheet body')).toBeTruthy();
 	});
 
 	test('useIsCurrentScreen: true outside a stack', async () => {

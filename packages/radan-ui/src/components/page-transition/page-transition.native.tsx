@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, BackHandler, Dimensions, Easing, Platform, Pressable, View } from 'react-native';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, BackHandler, Dimensions, Easing, Keyboard, Platform, Pressable, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { CurrentScreen, useIsCurrentScreen } from '../../lib/current-screen.native';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
 import { createTapGuard } from './page-transition.back';
 import type { AppliedStyle, Direction, PageBackProps, TransitionStyle } from './page-transition.contract';
@@ -31,12 +32,7 @@ export const resolveTransitionStyle = (style: TransitionStyle): AppliedStyle => 
 	return Platform.OS === 'android' ? 'material' : 'ios';
 };
 
-// Whether the screen around a component is the one on screen: `PageStack` keeps earlier screens mounted (hidden) and
-// draws the leaving one during a change; outside a `PageStack` everything is current.
-const CurrentScreen = createContext(true);
-
-/** True while the component's screen is the current one of its `PageStack` (always true outside one). */
-export const useIsCurrentScreen = () => useContext(CurrentScreen);
+export { useIsCurrentScreen } from '../../lib/current-screen.native';
 
 /**
  * The Android back button does what the arrow does, through the same guard. Only the arrow of the current screen
@@ -245,7 +241,8 @@ const poppedBy = (run: Run) => {
  * axis X, fade through between sections), `none`. Reduced motion forces `none`; iOS has no fade (an instant switch).
  * The app keeps its own navigation and gives the screen's key and how it was reached; the stack only draws the change.
  *
- * Earlier screens stay mounted, hidden (transparent, untouchable, out of the screen reader), so a back reveals the
+ * The keyboard is dismissed on every screen change, and a `Sheet` of a screen that is not current hides (its Modal is a
+ * window over every screen). Earlier screens stay mounted, hidden (transparent, untouchable, out of the screen reader), so a back reveals the
  * screen as it was left: its real content, its scroll and its state. A screen gone back from is dropped once its exit
  * has played (opening it again starts it fresh). A change during a run that undoes it (a back during a push) plays the
  * same run back from where it is. ponytail: at most `KEPT` (5) screens kept, all rendered; past that the oldest
@@ -283,6 +280,8 @@ export const PageStack = ({ screen, direction, transitionStyle = 'auto', classNa
 			return;
 		}
 		shown.current = screen;
+		// The keyboard is the system's, over every screen: a field of the screen left must not keep it over the new one.
+		Keyboard.dismiss();
 		const drop = (key: string | undefined) =>
 			key !== undefined && key !== screen && setEntries((previous) => previous.filter((entry) => entry.key !== key));
 		const start = (next: Run) => {

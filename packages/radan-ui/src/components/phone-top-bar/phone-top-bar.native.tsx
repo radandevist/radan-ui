@@ -13,7 +13,8 @@ import {
 import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
-import { PageBack, useIsCurrentScreen } from '../page-transition/page-transition.native';
+import { useIsCurrentScreen } from '../../lib/current-screen.native';
+import { PageBack } from '../page-transition/page-transition.native';
 import type {
 	PageTitle,
 	PhoneTopBarActionProps,

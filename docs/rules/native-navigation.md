@@ -10,7 +10,8 @@ Native (Expo): the same styles, played by the library's `PageStack` (`@radandevi
 no navigation dependency) for an app that keeps its own navigation and passes the screen's key and its direction.
 It keeps the last 5 screens mounted, hidden and inert, so a back reveals the previous screen with its real content and
 its scroll position (a sixth screen back remounts from the app's cache); the screen gone back from is dropped after its
-exit. `PageBack` / `PhoneTopBar.Back` is the arrow; the Android back button calls the current screen's arrow (handled:
+exit. Every screen change dismisses the keyboard, and a `Sheet` (a Modal, a window over every screen) of a screen that
+is not current hides, open again on the way back. `PageBack` / `PhoneTopBar.Back` is the arrow; the Android back button calls the current screen's arrow (handled:
 the system never leaves the app behind our navigation). Reduced motion swaps screens at once.
 
 ## Screens

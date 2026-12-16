@@ -12,6 +12,7 @@ import {
 import { Animated, Easing, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { useIsCurrentScreen } from '../../lib/current-screen.native';
 import { useDrag } from '../../lib/drag.native';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
 import { TopLayer } from '../../lib/top-layer.native';
@@ -140,7 +141,7 @@ export type SheetContentNativeProps = SheetContentProps & { testID?: string };
  * The surface: backdrop, handle, then `children` scrolling inside `maxHeight`. Closing plays the exit to its end before
  * the Modal goes, so the page behind is uncovered only once the sheet is down. The surface and the toast stack over it
  * are modal for VoiceOver (its escape gesture closes); TalkBack reaches the backdrop as a button named `closeLabel`,
- * and Back closes.
+ * and Back closes. Inside a `PageStack`, hidden while its screen is not the current one; open again on the way back.
  */
 const SheetContent = ({
 	title,
@@ -152,6 +153,9 @@ const SheetContent = ({
 }: SheetContentNativeProps) => {
 	const { open, setOpen } = use(SheetContext);
 	const still = useReducedMotion();
+	// A Modal is a window of its own, over every screen: inside a PageStack it hides while its screen is not the current
+	// one (a push covered it, or it is kept behind), and shows again as it was, still open, once a back returns to it.
+	const current = useIsCurrentScreen();
 	const close = () => setOpen(false);
 	// Mounted from the open until the exit has played out.
 	const [shown, setShown] = useState(open);
@@ -226,7 +230,7 @@ const SheetContent = ({
 
 	return (
 		<Modal
-			visible={shown}
+			visible={shown && current}
 			transparent
 			animationType="none"
 			statusBarTranslucent

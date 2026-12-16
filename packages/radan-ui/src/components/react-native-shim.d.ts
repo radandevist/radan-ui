@@ -166,6 +166,7 @@ declare module 'react-native' {
 	export const BackHandler: {
 		addEventListener: (event: 'hardwareBackPress', handler: () => boolean | null | undefined) => { remove: () => void };
 	};
+	export const Keyboard: { dismiss: () => void };
 	export const Dimensions: { get: (dim: 'window' | 'screen') => { width: number; height: number } };
 	export const ActivityIndicator: ComponentType<Base & { size?: 'small' | 'large'; color?: string }>;
 }
