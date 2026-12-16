@@ -10,6 +10,7 @@ import { collapseNativeRoom } from './collapse.variants';
 const durations = { x: 340, y: 420 } as const;
 // One frame after the animation: the close has landed.
 const frame = 17;
+const measureUnwrapped = { overflow: 'scroll' } as const;
 
 /**
  * THE appear / disappear animation, native: the room's height (`y`) or width (`x`) animates with LayoutAnimation, so
@@ -23,8 +24,16 @@ export const Collapse = ({ open, axis = 'x', from = 'left', className, onClosed,
 	// The room on screen lags `open` by one commit: the animation is configured in an effect, then the room moves, so a
 	// render React throws away (StrictMode, a concurrent render) never configures one.
 	const [shown, setShown] = useState(open);
+	// `x` only: the close has landed, the room has dropped its height too (see `collapseNativeRoom`).
+	const [landed, setLanded] = useState(!open);
 	useEffect(() => {
 		if (shown === open) {
+			return;
+		}
+		if (axis === 'x' && open && landed) {
+			// The height comes back at once (the room is still 0 wide: nothing shows), the width animates next commit.
+			// oxlint-disable-next-line react/set-state-in-effect -- two commits: the height, then the animated width
+			setLanded(false);
 			return;
 		}
 		if (!still) {
@@ -32,7 +41,7 @@ export const Collapse = ({ open, axis = 'x', from = 'left', className, onClosed,
 		}
 		// oxlint-disable-next-line react/set-state-in-effect -- the room moves one commit after LayoutAnimation is configured
 		setShown(open);
-	}, [open, shown, still, duration]);
+	}, [open, shown, still, duration, axis, landed]);
 	// `onClosed` runs on our own clock (LayoutAnimation's end callback is not called on every platform): once per close
 	// that ends closed; a reopen or an unmount before the end cancels it.
 	const latest = useRef({ onClosed, still, duration });
@@ -46,11 +55,15 @@ export const Collapse = ({ open, axis = 'x', from = 'left', className, onClosed,
 		if (!closing) {
 			return;
 		}
-		if (latest.current.still) {
+		const land = () => {
+			setLanded(true);
 			latest.current.onClosed?.();
+		};
+		if (latest.current.still) {
+			land();
 			return;
 		}
-		const timer = setTimeout(() => latest.current.onClosed?.(), latest.current.duration + frame);
+		const timer = setTimeout(land, latest.current.duration + frame);
 		return () => clearTimeout(timer);
 	}, [open]);
 	return (
@@ -58,7 +71,9 @@ export const Collapse = ({ open, axis = 'x', from = 'left', className, onClosed,
 			accessibilityElementsHidden={!open}
 			importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
 			pointerEvents={open ? 'auto' : 'none'}
-			className={cn(collapseNativeRoom(axis, from, shown), className)}
+			// Yoga measures a row's children at their own width under `overflow: scroll`, at the room's (0) under `hidden`.
+			style={axis === 'x' && !shown ? measureUnwrapped : undefined}
+			className={cn(collapseNativeRoom(axis, from, shown, landed), className)}
 		>
 			{children}
 		</View>

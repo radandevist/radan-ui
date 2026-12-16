@@ -54,9 +54,10 @@ test('closed (y): mounted but clipped to no height, the 16 px gap given back, hi
 	expect(screen.queryByText('Body')).toBeNull();
 });
 
-// No height either: Yoga measures the content at the 0 px width, its text wraps a word per line and a free height grew
-// the hidden room hundreds of dp tall, pushing everything after it off the screen (device report D1).
-test('closed (x): no width and no height, 8 px given back on the side it comes from', async () => {
+// Device report D1: with `overflow: hidden` Yoga measured the content at the 0 px width, its text wrapped a word per
+// line and the free height grew the hidden room hundreds of dp tall. `overflow: scroll` (clipped too) measures the
+// content at its own width; a landed close has no height either.
+test('closed (x): no width and no height, clipped (overflow scroll), 8 px given back on the side it comes from', async () => {
 	await render(
 		<View testID="w">
 			<Collapse open={false}>
@@ -64,7 +65,13 @@ test('closed (x): no width and no height, 8 px given back on the side it comes f
 			</Collapse>
 		</View>,
 	);
-	expect(flat(room().props.style)).toMatchObject({ width: 0, height: 0, flexDirection: 'row', marginLeft: -8 });
+	expect(flat(room().props.style)).toMatchObject({
+		width: 0,
+		height: 0,
+		overflow: 'scroll',
+		flexDirection: 'row',
+		marginLeft: -8,
+	});
 	await render(
 		<View testID="w">
 			<Collapse open={false} from="right">
@@ -182,4 +189,33 @@ test('reduced motion: no animation, the close ends at once (onClosed), nothing o
 	await screen.rerender(<Y open onClosed={onClosed} />);
 	expect(next).toHaveBeenCalledTimes(1); // follows the OS live
 	next.mockRestore();
+});
+
+// Review: the x room animates its width only (a 0 × 0 target animated both ways: a diagonal). Closing, it keeps its height
+// (the content keeps its own width, unwrapped) until the close has landed, then drops it at once; opening, the height
+// comes back at once (one commit, no animation), then the width animates.
+const X = ({ open }: { open: boolean }) => (
+	<View testID="w">
+		<Collapse open={open}>
+			<Text>Toolbar button</Text>
+		</Collapse>
+	</View>
+);
+test('x: only the width animates; the height drops once the close has landed and comes back before the open animates', async () => {
+	jest.useFakeTimers();
+	const next = jest.spyOn(LayoutAnimation, 'configureNext');
+	await render(<X open />);
+	await screen.rerender(<X open={false} />);
+	expect(next).toHaveBeenCalledTimes(1);
+	expect(flat(room().props.style)).toMatchObject({ width: 0, overflow: 'scroll' });
+	expect(flat(room().props.style)).not.toHaveProperty('height');
+	await settle(340 + 17);
+	expect(flat(room().props.style)).toMatchObject({ width: 0, height: 0 });
+	expect(next).toHaveBeenCalledTimes(1); // the height drop is not animated
+	await screen.rerender(<X open />);
+	expect(next).toHaveBeenCalledTimes(2); // the height came back first (no animation), then the width animates
+	expect(flat(room().props.style)).not.toHaveProperty('height');
+	expect(flat(room().props.style)).not.toHaveProperty('width');
+	next.mockRestore();
+	jest.useRealTimers();
 });

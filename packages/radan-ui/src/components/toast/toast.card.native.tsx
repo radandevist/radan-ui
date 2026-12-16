@@ -87,7 +87,8 @@ const Glyph = ({ type }: { type: Exclude<ToastType, 'default'> }) => {
 				</View>
 			);
 		case 'warning':
-			// Centred in the box: the apex at 3.25 px, the base at 16.75 px; the « ! » sits low, inside the wide part.
+			// Centred in the 20 px box: the apex at 3.25 px, the base at 16.75 px, the centroid at 12.25 px. The « ! » (a
+			// 14 px line) is centred too, then `mt-[4px]` moves it 2 px down: its middle at 12 px, on the centroid.
 			return (
 				<View className="size-5 items-center justify-center">
 					<Outline sides={3} radius={9} cy={12.25} ink={ink} />
