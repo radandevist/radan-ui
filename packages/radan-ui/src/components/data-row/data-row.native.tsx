@@ -70,7 +70,10 @@ const DataRowLabel = ({ className, children }: DataRowLabelProps) => {
 			{slots.icon}
 			<View className={dataRowBody}>
 				<View className={cn(dataRowLine, 'flex-row')}>
-					<Text numberOfLines={1} className={cn(dataRowText, dataRowNativeTextShrink, dataRowType, dataRowNativeLeading, dataRowLabelColor)}>
+					<Text
+						numberOfLines={1}
+						className={cn(dataRowText, dataRowNativeTextShrink, dataRowType, dataRowNativeLeading, dataRowLabelColor)}
+					>
 						{slots.text}
 					</Text>
 					{slots.mark}

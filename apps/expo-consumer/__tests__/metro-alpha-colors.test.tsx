@@ -56,7 +56,10 @@ test('text and border alpha colours resolve too; opaque colours and font sizes a
 			<View testID="opaque" className="bg-foreground" />
 		</>,
 	);
-	expect(flat(screen.getByTestId('text').props.style)).toMatchObject({ fontSize: 14, color: expect.stringMatching(rgba) });
+	expect(flat(screen.getByTestId('text').props.style)).toMatchObject({
+		fontSize: 14,
+		color: expect.stringMatching(rgba),
+	});
 	expect(flat(screen.getByTestId('border').props.style).borderColor).toMatch(rgba);
 	expect(flat(screen.getByTestId('opaque').props.style).backgroundColor).toMatch(/^#/);
 });
