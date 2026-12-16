@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import { Collapse } from '@radandevist/radan-ui/collapse';
 import { act, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, LayoutAnimation, Text, View } from 'react-native';
+import { StrictMode } from 'react';
+import { AccessibilityInfo, LayoutAnimation, Platform, Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -103,25 +104,66 @@ test('the height animates: LayoutAnimation 420 ms (y) / 340 ms (x) on a change, 
 	next.mockRestore();
 });
 
-test('onClosed: once a close ends closed; not for an open, not for a close cancelled by a reopen', async () => {
-	const ends: (() => void)[] = [];
-	const next = jest.spyOn(LayoutAnimation, 'configureNext').mockImplementation((_config, end) => {
-		ends.push(end ?? (() => undefined));
-	});
+// `onClosed` runs on the component's own clock: the room's duration plus one frame (420 + 17 ms on `y`).
+const settle = async (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+
+test('onClosed: once when a close has ended (duration + one frame); not for an open, not when a reopen or an unmount cuts the close', async () => {
+	jest.useFakeTimers();
 	const onClosed = jest.fn();
 	await render(<Y open onClosed={onClosed} />);
 	await screen.rerender(<Y open={false} onClosed={onClosed} />);
-	await act(async () => ends.at(-1)?.());
+	await settle(436);
+	expect(onClosed).not.toHaveBeenCalled();
+	await settle(1);
 	expect(onClosed).toHaveBeenCalledTimes(1);
 	await screen.rerender(<Y open onClosed={onClosed} />);
-	await act(async () => ends.at(-1)?.());
+	await settle(1000);
 	expect(onClosed).toHaveBeenCalledTimes(1); // an open is not a close
 	await screen.rerender(<Y open={false} onClosed={onClosed} />);
-	const cancelled = ends.at(-1);
+	await settle(200);
 	await screen.rerender(<Y open onClosed={onClosed} />);
-	await act(async () => cancelled?.());
+	await settle(1000);
 	expect(onClosed).toHaveBeenCalledTimes(1); // reopened before the end
+	await screen.rerender(<Y open={false} onClosed={onClosed} />);
+	await screen.unmount();
+	await settle(1000);
+	expect(onClosed).toHaveBeenCalledTimes(1); // unmounted before the end
+	jest.useRealTimers();
+});
+
+test('StrictMode: one animation and one onClosed per close (no configureNext while rendering)', async () => {
+	jest.useFakeTimers();
+	const next = jest.spyOn(LayoutAnimation, 'configureNext');
+	const onClosed = jest.fn();
+	const strict = (open: boolean) => (
+		<StrictMode>
+			<Y open={open} onClosed={onClosed} />
+		</StrictMode>
+	);
+	await render(strict(true));
+	expect(next).not.toHaveBeenCalled();
+	await screen.rerender(strict(false));
+	expect(next).toHaveBeenCalledTimes(1);
+	await settle(1000);
+	expect(onClosed).toHaveBeenCalledTimes(1);
 	next.mockRestore();
+	jest.useRealTimers();
+});
+
+test('a test run without animations (Platform.isDisableAnimations): no LayoutAnimation, onClosed once, at once', async () => {
+	const next = jest.spyOn(LayoutAnimation, 'configureNext');
+	const onClosed = jest.fn();
+	const disabled = jest.spyOn(Platform, 'isDisableAnimations', 'get').mockReturnValue(true);
+	try {
+		await render(<Y open onClosed={onClosed} />);
+		await screen.rerender(<Y open={false} onClosed={onClosed} />);
+		expect(next).not.toHaveBeenCalled();
+		expect(onClosed).toHaveBeenCalledTimes(1);
+		expect(flat(room().props.style)).toMatchObject({ height: 0 });
+	} finally {
+		disabled.mockRestore();
+		next.mockRestore();
+	}
 });
 
 test('reduced motion: no animation, the close ends at once (onClosed), nothing on mount', async () => {

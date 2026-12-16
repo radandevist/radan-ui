@@ -2,7 +2,7 @@
 // files use; add a name here when a component needs one (shared file: keep edits to one line per prop). The real
 // check of the native files runs against React Native's own types in apps/expo-consumer (`tsc -p tsconfig.src.json`).
 declare module 'react-native' {
-	import type { ComponentType, ReactNode } from 'react';
+	import type { Component, ComponentType, ReactNode } from 'react';
 
 	type Base = { children?: ReactNode; className?: string; testID?: string };
 	type A11y = {
@@ -37,12 +37,39 @@ declare module 'react-native' {
 				disabled?: boolean;
 				onPress?: () => void;
 				hitSlop?: { top?: number; bottom?: number; left?: number; right?: number };
+				onLayout?: (event: LayoutEvent) => void;
 			}
 	>;
+	type LayoutEvent = { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } };
 	export const Modal: ComponentType<Base & { visible?: boolean; transparent?: boolean; onRequestClose?: () => void }>;
-	export const ScrollView: ComponentType<
-		Base & A11y & { horizontal?: boolean; contentContainerClassName?: string; showsHorizontalScrollIndicator?: boolean }
-	>;
+	export class ScrollView extends Component<
+		Base &
+			A11y & {
+				horizontal?: boolean;
+				contentContainerClassName?: string;
+				showsHorizontalScrollIndicator?: boolean;
+				scrollEventThrottle?: number;
+				onScroll?: (event: { nativeEvent: { contentOffset: { x: number; y: number } } }) => void;
+				onLayout?: (event: LayoutEvent) => void;
+				ref?: unknown;
+			}
+	> {
+		scrollTo(options: { x?: number; y?: number; animated?: boolean }): void;
+	}
+	type AnimatedNode = { readonly animated: true };
+	export namespace Animated {
+		class Value {
+			constructor(value: number);
+			setValue(value: number): void;
+			interpolate(config: { inputRange: number[]; outputRange: string[] }): AnimatedNode;
+		}
+		const View: ComponentType<Base & A11y & { style?: { transform?: { rotate: AnimatedNode }[] } }>;
+		function timing(
+			value: Value,
+			config: { toValue: number; duration: number; easing?: (t: number) => number; useNativeDriver: boolean },
+		): { start: (callback?: () => void) => void; stop: () => void };
+	}
+	export const Easing: { bezier: (x1: number, y1: number, x2: number, y2: number) => (t: number) => number };
 	export const TextInput: ComponentType<
 		Base &
 			A11y & {
@@ -59,7 +86,7 @@ declare module 'react-native' {
 				ref?: unknown;
 			}
 	>;
-	export const Platform: { OS: 'ios' | 'android' | 'web' };
+	export const Platform: { OS: 'ios' | 'android' | 'web'; isDisableAnimations?: boolean };
 	export const AccessibilityInfo: {
 		announceForAccessibility: (announcement: string) => void;
 		isReduceMotionEnabled: () => Promise<boolean>;
