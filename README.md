@@ -230,8 +230,9 @@ installPageTransitions(); // once, at client boot
   Material motion with Animated for an app that keeps its own navigation (no navigation dependency). The stack keeps
   the last 5 screens mounted (hidden, inert), so a back reveals the earlier screen with its real content, its scroll
   and its state; the screen gone back from is dropped after its exit. A back during a push plays the push back from
-  where it is. Every change dismisses the keyboard; a `Sheet` of a screen that is not current hides (open again on
-  the back). Reduced motion swaps at once.
+  where it is. Every change dismisses the keyboard; a `Sheet` of a screen that is not current hides at once, on the
+  push's first frame, with no exit animation, and comes back still open on the back; its contents remount there
+  (uncontrolled field text and its inner scroll start fresh). Reduced motion swaps at once.
 
 TanStack Router adapter, `@radandevist/radan-ui/page-transition-tanstack-router` (web only; `@tanstack/react-router` is an
 optional peer, `>=1.170.45 <1.171.0`, tested on the exact 1.170.45):
