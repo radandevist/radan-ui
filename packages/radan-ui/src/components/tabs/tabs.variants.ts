@@ -30,3 +30,25 @@ export const segmentedCount = 'text-xs tabular-nums text-muted-foreground';
 
 export const tabsRoot = 'flex flex-col gap-2';
 export const tabsPanel = 'flex-1 outline-none';
+
+// Native (react-native-css): no `data-active:` / `aria-disabled:` states, no `[&_svg]`, no `overflow-x-auto` or
+// scrollbar utilities, no text inheritance from a View. So `tabs.native.tsx` lays the bar in a horizontal ScrollView (the
+// list classes on its content, plus `flex-row`), chooses the active classes below itself, and puts the type and colour on
+// each Text and the size and colour on each glyph.
+
+/** Native: the active underline tab's line (the web's `data-active:border-foreground`). */
+export const underlineNativeActive = 'border-foreground';
+/** Native: the underline tab's label Text, idle and active (14 px on its 20 px line, `text-sm`). */
+export const underlineNativeLabel = 'text-sm text-muted-foreground';
+export const underlineNativeLabelActive = 'font-medium text-foreground';
+/** Native: the underline tab's glyph (the web's `[&_svg]:size-4`). */
+export const underlineNativeIcon = 'size-4 shrink-0';
+/** Native: the active segmented tab, raised on the track (the web's `data-active:bg-background data-active:shadow-…`). */
+export const segmentedNativeActive = 'bg-background shadow-raised-control';
+/** Native: the segmented tab's label Text: 13 px medium on a 20 px line (in px: no `leading-5` on native). */
+export const segmentedNativeLabel = 'text-[13px] leading-[20px] font-medium text-muted-foreground';
+export const segmentedNativeLabelActive = 'text-foreground';
+/** Native: the segmented tab's glyph (the web's `[&_svg]:size-[15px]`). */
+export const segmentedNativeIcon = 'size-[15px] shrink-0';
+/** Native: the underline count's figure on the pill (the pill keeps `underlineCount`). */
+export const underlineNativeCountText = 'text-[11.5px] leading-[16px] font-medium text-muted-foreground';
