@@ -9,6 +9,11 @@ export const disclosureGroup = 'flex flex-col divide-y divide-border';
 /** The row (Trigger, Heading, and the skeleton's frame): icon, label, meta, chevron. */
 export const disclosureRow =
 	'flex w-full min-w-0 items-center gap-3.5 rounded-card px-3.5 py-3 text-left text-[15px] leading-5 font-semibold text-foreground';
+/**
+ * Native: the row's box without the type. On native a View's `leading-5` reaches every Text below as `--tw-leading`
+ * (multiplied by the font size): a container carries no type, each library Text states its own size and line.
+ */
+export const disclosureNativeRow = 'flex w-full min-w-0 items-center gap-3.5 rounded-card px-3.5 py-3';
 /** The leading icon: 20 px, muted. */
 export const disclosureIcon = 'flex size-5 shrink-0 text-muted-foreground';
 /** The label: one line, cut with an ellipsis when the row is short. */

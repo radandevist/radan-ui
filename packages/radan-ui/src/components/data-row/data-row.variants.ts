@@ -31,6 +31,11 @@ export const dataRowList = cva(`flex flex-col ${dataRowType}`, {
 /** Native: each row's own padding (the web list's `*:py-*`), and the hairline drawn between divided rows (`divide-y divide-border`). */
 export const dataRowNativeItem = { divided: 'py-3', plain: 'py-2' } satisfies Record<DataRowListVariant, string>;
 export const dataRowNativeDivider = 'h-px bg-border';
+/**
+ * Native: the list's box without the type (`dataRowList` carries `text-[15px] leading-5` for the web's inheritance). On
+ * native that `leading-5` reached every Text below as `--tw-leading`, multiplied by the font size: each Text states its own.
+ */
+export const dataRowNativeList = 'flex flex-col';
 
 /** The row: label on the left taking the room, then the secondary value and the value, 8 px apart. */
 export const dataRow = 'flex min-w-0 items-center gap-2';

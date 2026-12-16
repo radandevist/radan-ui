@@ -45,7 +45,7 @@ import {
 	disclosureNativeLabelType,
 	disclosureNativeMetaBeforeChevron,
 	disclosureNativeMetaType,
-	disclosureRow,
+	disclosureNativeRow,
 } from './disclosure.variants';
 
 type DisclosureState = { open: boolean; toggle: () => void; labelId: string };
@@ -77,7 +77,7 @@ const DisclosureGroup = ({ className, children }: DisclosurePartProps) => (
 
 /** A section that does not fold: the row's look, announced as a heading, no chevron. Keeps the content open. */
 const DisclosureHeading = ({ className, children }: DisclosurePartProps) => (
-	<View accessible accessibilityRole="header" className={cn(disclosureRow, 'flex-row', className)}>
+	<View accessible accessibilityRole="header" className={cn(disclosureNativeRow, 'flex-row', className)}>
 		{children}
 	</View>
 );
@@ -155,7 +155,7 @@ const DisclosureTrigger = ({ className, children }: DisclosurePartProps) => {
 			accessibilityState={{ expanded: open }}
 			onPress={toggle}
 			// `active:` is the press feedback (the web's `hover:bg-secondary`).
-			className={cn(disclosureRow, 'flex-row active:bg-secondary', className)}
+			className={cn(disclosureNativeRow, 'flex-row active:bg-secondary', className)}
 		>
 			<TriggerContext value>{children}</TriggerContext>
 			<Chevron open={open} />

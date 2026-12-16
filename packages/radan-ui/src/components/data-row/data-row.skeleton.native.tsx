@@ -19,7 +19,7 @@ import {
 	dataRowIcon,
 	dataRowLabel,
 	dataRowLine,
-	dataRowList,
+	dataRowNativeList,
 	dataRowMark,
 	dataRowNativeDivider,
 	dataRowNativeItem,
@@ -63,7 +63,7 @@ export const useDataRowClass = (className?: string) => {
 
 /** The list's skeleton: a loading region with the real list's classes (`gap-0` cancels the region's own gap). */
 export const DataRowListSkeleton = ({ label, variant, className, children }: DataRowListSkeletonProps) => (
-	<BoneRegion label={label} className={cn(dataRowList({ variant }), 'gap-0', className)}>
+	<BoneRegion label={label} className={cn(dataRowNativeList, 'gap-0', className)}>
 		<DataRowRows variant={variant}>{children}</DataRowRows>
 	</BoneRegion>
 );

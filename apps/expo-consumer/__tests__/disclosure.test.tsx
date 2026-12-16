@@ -271,3 +271,21 @@ test('the skeleton row has the real row frame, one bone per part at the real siz
 	expect(styleOf(chevron)).toMatchObject({ width: 16, height: 16 });
 	expect(kids(chevron)[0]?.props.accessibilityElementsHidden).toBe(true);
 });
+
+// The row View carried the web's `text-[15px] leading-5`; on native `leading-5` reaches every Text below as
+// `--tw-leading` (× the font size). An app's own `text-xs` Text in a row keeps its normal 16 px line.
+test("an app's text-xs Text inside a row gets its normal 16 px line (no type leaks from the row)", async () => {
+	await render(
+		<>
+			<Disclosure>
+				<Disclosure.Heading>
+					<Disclosure.Label>Heading</Disclosure.Label>
+					<Text className="text-xs">in heading</Text>
+				</Disclosure.Heading>
+			</Disclosure>
+			<Row />
+		</>,
+	);
+	expect(styleOf(screen.getByText('in heading'))).toMatchObject({ fontSize: 12, lineHeight: 16 });
+	expect(styleOf(trigger())).not.toHaveProperty('lineHeight');
+});

@@ -23,7 +23,7 @@ import {
 	dataRowLabel,
 	dataRowLabelColor,
 	dataRowLine,
-	dataRowList,
+	dataRowNativeList,
 	dataRowNativeHintLeading,
 	dataRowNativeLeading,
 	dataRowNativeTextShrink,
@@ -35,7 +35,7 @@ import {
 
 // Native has no `dl`: the list and rows are Views, the parts Texts; a screen reader reads each Text in order.
 const DataRowList = ({ variant, className, children }: DataRowListProps) => (
-	<View className={cn(dataRowList({ variant }), className)}>
+	<View className={cn(dataRowNativeList, className)}>
 		<DataRowRows variant={variant}>{children}</DataRowRows>
 	</View>
 );

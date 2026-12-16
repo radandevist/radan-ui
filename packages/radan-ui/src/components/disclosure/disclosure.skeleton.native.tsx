@@ -19,7 +19,7 @@ import {
 	disclosureMetaFit,
 	disclosureNativeDivider,
 	disclosureNativeMetaBeforeChevron,
-	disclosureRow,
+	disclosureNativeRow,
 } from './disclosure.variants';
 
 // The rows of a group, fragments opened (a `.map()` in a fragment is still rows).
@@ -49,7 +49,7 @@ export const DisclosureGroupSkeleton = ({ label, className, children }: Disclosu
  * `Disclosure.Meta.Skeleton` inside; the chevron's bone comes with it, as the chevron comes with the Trigger.
  */
 export const DisclosureSkeleton = ({ className, children }: DisclosurePartProps) => (
-	<View className={cn(disclosureRow, 'flex-row', className)}>
+	<View className={cn(disclosureNativeRow, 'flex-row', className)}>
 		{children}
 		<View className={disclosureChevron}>
 			<Bone className="size-full rounded" />

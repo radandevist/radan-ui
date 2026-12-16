@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { DataRow } from '@radandevist/radan-ui/data-row';
 import { SplitBar } from '@radandevist/radan-ui/split-bar';
 import { render, screen } from '@testing-library/react-native';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -59,6 +59,24 @@ test('inside a list: the hint keeps its 16 px line; the label text shrinks (cut)
 	await render(<DataRow.List>{row}</DataRow.List>);
 	expect(style(screen.getByText('paid on 12/03'))).toMatchObject({ fontSize: 12, lineHeight: 16 });
 	expect(style(screen.getByText('Purchase'))).toMatchObject({ lineHeight: 20, flexShrink: 1, minWidth: 0 });
+});
+
+test("an app's text-xs Text inside DataRow.Mark in a list gets its normal 16 px line; the list carries no type", async () => {
+	await render(
+		<DataRow.List>
+			<DataRow>
+				<DataRow.Label>
+					Purchase
+					<DataRow.Mark>
+						<Text className="text-xs">app</Text>
+					</DataRow.Mark>
+				</DataRow.Label>
+				<DataRow.Value>1</DataRow.Value>
+			</DataRow>
+		</DataRow.List>,
+	);
+	expect(style(screen.getByText('app'))).toMatchObject({ fontSize: 12, lineHeight: 16 });
+	expect(JSON.stringify(screen.toJSON())).not.toContain('"lineHeight":300');
 });
 
 test('the icon: a 20 px muted slot hidden from the screen reader; the glyph fills it', async () => {
