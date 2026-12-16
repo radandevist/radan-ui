@@ -13,11 +13,13 @@ export const sheetPopup =
 /** The grab zone: spans the sheet's width, a 4 px bar alone is too thin to catch. */
 export const sheetGrab = '-mx-2 -mt-1.5 shrink-0 touch-none pt-2.5 pb-1.5 select-none';
 export const sheetHandle = 'mx-auto h-1 w-9 rounded-full bg-border';
-export const sheetScroll = 'flex min-h-0 flex-col overflow-y-auto';
+/** The scrolling area; `bg-inherit` passes the sheet's surface down to the sticky header. */
+export const sheetScroll = 'flex min-h-0 flex-col overflow-y-auto bg-inherit';
 
-/** The header (`Sheet.Header`): the title row and the description, held at the top of the scrolling area (sticky, the
- * sheet's surface behind it) and one swipe zone. Native draws it above the scroll view (`sheetNativeHeader`). */
-export const sheetHeader = 'sticky top-0 z-10 shrink-0 touch-none bg-background select-none';
+/** The header (`Sheet.Header`): the title row and the description, held at the top of the scrolling area (sticky) and
+ * one swipe zone. Its fill is the sheet's own (`bg-inherit` through the scroll area): a `Content` className that
+ * changes the surface changes it too. Native draws it above the scroll view. */
+export const sheetHeader = 'sticky top-0 z-10 shrink-0 touch-none bg-inherit select-none';
 
 export const sheetTitle = 'shrink-0 touch-none px-4 pt-1 text-lg font-semibold select-none';
 export const sheetSubtitle = 'shrink-0 touch-none px-4 pt-0.5 pb-2 text-sm text-muted-foreground select-none';

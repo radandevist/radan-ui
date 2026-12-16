@@ -1,10 +1,10 @@
 import {
+	Children,
 	cloneElement,
 	createContext,
 	isValidElement,
 	use,
 	useEffect,
-	useLayoutEffect,
 	useRef,
 	useState,
 	type ReactElement,
@@ -71,10 +71,17 @@ const snapBack = (y: Animated.Value, fade: Animated.Value, still: boolean) => {
 	]).start();
 };
 
-// `Content`'s slot for `Sheet.Header` (drawn out of the scroll view), and whether a part sits inside the header (its drag
+// Whether `Content` placed this `Sheet.Header` in its fixed top, and whether a part sits inside a placed header (its drag
 // zone is the header's, taken at the down: the part adds none of its own).
-const HeaderSlot = createContext<(header: ReactNode) => void>(() => {});
+const PlacedHeader = createContext(false);
 const InHeader = createContext(false);
+// Shared with the native build, whose React Native types have no Node `process`; Metro and Vite both inline NODE_ENV.
+declare const process: { env: { NODE_ENV?: string } };
+const warn = (message: string) => {
+	if (process.env.NODE_ENV !== 'production') {
+		console.warn(`radan-ui Sheet: ${message}`);
+	}
+};
 
 type SheetState = { open: boolean; setOpen: (open: boolean) => void };
 const SheetContext = createContext<SheetState>({ open: false, setOpen: () => {} });
@@ -177,8 +184,6 @@ const SheetContent = ({
 	const size = useRef(0);
 	// The scroll view's offset: the title and the description (inside it) drag the sheet only while the list is at its top.
 	const top = useRef(true);
-	// What `Sheet.Header` publishes: drawn in the fixed top with the handle, out of the scroll view.
-	const [header, setHeader] = useState<ReactNode>(null);
 	// The enter waits for the first layout (it slides the surface's own height).
 	const entering = useRef(false);
 
@@ -259,6 +264,15 @@ const SheetContent = ({
 		claim: ({ dx, dy }) => top.current && dy > TAP_SLOP && dy > Math.abs(dx),
 	});
 
+	// A direct `Sheet.Header` child is drawn in the fixed top, in this same render and in the app's tree (its contexts
+	// reach it); the rest scrolls. Only a direct child: a deeper one stays where it is (see `SheetHeader`).
+	const items = Children.toArray(children);
+	const headers = items.filter((item) => isValidElement(item) && item.type === SheetHeader);
+	if (headers.length > 1) {
+		warn('more than one Sheet.Header in Content: the first one is drawn on top, the others are left out.');
+	}
+	const body = items.filter((item) => !headers.includes(item));
+
 	return (
 		<Modal
 			visible={shown && current}
@@ -311,7 +325,7 @@ const SheetContent = ({
 											className={sheetHandle}
 										/>
 									</View>
-									{header}
+									<PlacedHeader value>{headers[0]}</PlacedHeader>
 								</View>
 								<ScrollView
 									scrollEventThrottle={16}
@@ -320,7 +334,7 @@ const SheetContent = ({
 									}}
 									className={sheetNativeScroll}
 								>
-									<HeaderSlot value={setHeader}>{children}</HeaderSlot>
+									{body}
 								</ScrollView>
 							</PartsContext>
 						</View>
@@ -391,21 +405,25 @@ const SheetClose = ({ label, className, children }: SheetCloseProps) => (
 );
 
 /**
- * The sheet's header: the title row (`Title`, a `Close` beside it) and the `Description`. Drawn above the scrolling body,
- * with the handle, and one drag zone with it (a pull down anywhere in it closes the sheet; its ✕ keeps its tap).
- * `Title` / `Description` outside a `Header` still work: they scroll with the body, each its own swipe zone.
+ * The sheet's header: the title row (`Title`, a `Close` beside it) and the `Description`. Put it as a DIRECT child of
+ * `Sheet.Content`: it is drawn above the scrolling body, with the handle, and one drag zone with it (a pull down
+ * anywhere in it closes the sheet; its ✕ keeps its tap). A provider the header's content needs (a form context) wraps
+ * the whole `Sheet`. Nested deeper, it stays where it is and scrolls (a dev warning says so). `Title` / `Description`
+ * outside a `Header` still work: they scroll with the body, each its own swipe zone.
  */
 const SheetHeader = ({ className, children }: SheetPartProps) => {
-	const publish = use(HeaderSlot);
-	useLayoutEffect(() => {
-		publish(
+	const placed = use(PlacedHeader);
+	if (!placed) {
+		warn('Sheet.Header is drawn on top only as a direct child of Sheet.Content; this one scrolls with the body.');
+		return <View className={className}>{children}</View>;
+	}
+	return (
+		<PlacedHeader value={false}>
 			<InHeader value>
 				<View className={className}>{children}</View>
-			</InHeader>,
-		);
-		return () => publish(null);
-	}, [publish, className, children]);
-	return null;
+			</InHeader>
+		</PlacedHeader>
+	);
 };
 
 /** `Sheet` holds the open state; `.Trigger` opens it; `.Content` is the surface holding `.Title`, `.Description` and your content. */

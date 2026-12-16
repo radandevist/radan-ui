@@ -4,7 +4,7 @@ import { Button } from '@radandevist/radan-ui/button';
 import { Sheet } from '@radandevist/radan-ui/sheet';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { vars } from 'nativewind';
-import { useState } from 'react';
+import { createContext, use, useState } from 'react';
 import { AccessibilityInfo, Animated, Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
@@ -425,6 +425,72 @@ test("a 30 px pull down that starts on the ✕ is the sheet's: the zone claims i
 	await act(async () => zone.onResponderRelease?.(touch(220, 400)));
 	expect(onOpenChange).toHaveBeenCalledTimes(1);
 	expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+// Review round 6: the header is drawn by Content in the same render, inside the app's tree: a context the app provides
+// around the Sheet reaches a consumer inside the Header (a form context; native used to hand the header up through state
+// and lose it). A Header nested deeper stays in place (it scrolls), with a dev warning; a second direct one is left out.
+const Form = createContext('none');
+const FieldName = () => <Text>{use(Form)}</Text>;
+test('a context around the Sheet reaches a consumer inside the Header, drawn on top in the first render', async () => {
+	await render(
+		<Form value="form ok">
+			<Sheet open onOpenChange={() => undefined}>
+				<Sheet.Content title="Filters" testID="surface">
+					<Sheet.Header>
+						<Sheet.Title />
+						<FieldName />
+					</Sheet.Header>
+					<Text>Body</Text>
+				</Sheet.Content>
+			</Sheet>
+		</Form>,
+	);
+	expect(screen.getByText('form ok')).toBeTruthy();
+	let node = screen.getByText('form ok') as unknown as Host | null | undefined;
+	while (node && !node.props.onScroll) {
+		node = node.parent;
+	}
+	expect(node).toBeFalsy(); // out of the scroll view
+});
+
+test('a Header nested deeper stays in place (scrolls, its context reaches it) with a dev warning; two direct Headers: the first wins', async () => {
+	const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+	await render(
+		<Sheet open onOpenChange={() => undefined}>
+			<Sheet.Content title="Filters" testID="surface">
+				<Form value="nested ok">
+					<Sheet.Header>
+						<FieldName />
+					</Sheet.Header>
+				</Form>
+				<Text>Body</Text>
+			</Sheet.Content>
+		</Sheet>,
+	);
+	let node = screen.getByText('nested ok') as unknown as Host | null | undefined;
+	while (node && !node.props.onScroll) {
+		node = node.parent;
+	}
+	expect(node).toBeTruthy(); // in the scroll view
+	expect(warn.mock.calls.some(([message]) => String(message).includes('direct child'))).toBe(true);
+	warn.mockClear();
+	await render(
+		<Sheet open onOpenChange={() => undefined}>
+			<Sheet.Content title="Filters" testID="surface">
+				<Sheet.Header>
+					<Text>first</Text>
+				</Sheet.Header>
+				<Sheet.Header>
+					<Text>second</Text>
+				</Sheet.Header>
+			</Sheet.Content>
+		</Sheet>,
+	);
+	expect(screen.getByText('first')).toBeTruthy();
+	expect(screen.queryByText('second')).toBeNull();
+	expect(warn.mock.calls.some(([message]) => String(message).includes('more than one'))).toBe(true);
+	warn.mockRestore();
 });
 
 // Device report D7: the web puts the ✕ on the title line, at the right; the same composition does it here, the title's

@@ -166,6 +166,9 @@ test('Sheet.Header: sticky at the top of the scrolling area, holding the title r
 	const header = dialog.querySelector('[data-slot="sheet-header"]')!;
 	expect(header.className).toContain('sticky');
 	expect(header.className).toContain('top-0');
+	// The sheet's own fill, not a fixed token: a Content className that changes the surface changes the header too.
+	expect(header.className).toContain('bg-inherit');
+	expect(header.parentElement!.className).toContain('bg-inherit');
 	expect(header.contains(screen.getByText('Narrow the list.'))).toBe(true);
 	expect(header.contains(screen.getByRole('button', { name: 'Close it' }))).toBe(true);
 	expect(header.contains(screen.getByRole('button', { name: 'Apply' }))).toBe(false);

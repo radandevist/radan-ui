@@ -308,6 +308,10 @@ rest of `Content` scrolls (web: sticky; native: drawn above the scroll view, nex
 in it closes the sheet, and a `Sheet.Close` inside keeps its tap. `ResponsiveMenu` puts its `Title` / `Subtitle`
 there itself.
 
+Make the header a **direct child** of `Sheet.Content`. On native, a header nested deeper stays where it is and scrolls,
+with a dev warning; only the first direct header is drawn. A provider the header's content needs (a form context)
+wraps the whole `Sheet`.
+
 ```tsx
 <Sheet open={open} onOpenChange={setOpen}>
 	<Sheet.Trigger render={<Button />}>Filters</Sheet.Trigger>
