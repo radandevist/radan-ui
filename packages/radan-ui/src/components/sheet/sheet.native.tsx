@@ -79,7 +79,8 @@ const InHeader = createContext(false);
 declare const process: { env: { NODE_ENV?: string } };
 const warn = (message: string) => {
 	if (process.env.NODE_ENV !== 'production') {
-		console.warn(`radan-ui Sheet: ${message}`);
+		// oxlint-disable-next-line house/no-console-in-source -- a dev-only diagnostic: the library has no logger
+		console.warn(`[radan-ui] Sheet: ${message}`);
 	}
 };
 
