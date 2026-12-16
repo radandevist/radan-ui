@@ -13,9 +13,15 @@ declare module 'react-native' {
 		accessibilityState?: { disabled?: boolean; busy?: boolean; selected?: boolean; checked?: boolean };
 		accessibilityElementsHidden?: boolean;
 		importantForAccessibility?: 'auto' | 'yes' | 'no' | 'no-hide-descendants';
+		accessibilityValue?: { text?: string; min?: number; max?: number; now?: number };
+		accessibilityLabelledBy?: string;
+		nativeID?: string;
+		role?: 'note' | 'list' | 'listitem' | 'none';
 	};
-	export const View: ComponentType<Base & A11y>;
-	export const Text: ComponentType<Base & A11y & { numberOfLines?: number }>;
+	export const View: ComponentType<Base & A11y & { style?: { flexGrow?: number } }>;
+	export const Text: ComponentType<
+		Base & A11y & { numberOfLines?: number; style?: { fontVariant?: 'tabular-nums'[] } }
+	>;
 	export const Pressable: ComponentType<Base & A11y & { disabled?: boolean; onPress?: () => void }>;
 	export const Modal: ComponentType<Base & { visible?: boolean; transparent?: boolean; onRequestClose?: () => void }>;
 	export const ScrollView: ComponentType<Base & { horizontal?: boolean; contentContainerClassName?: string }>;
@@ -28,6 +34,14 @@ declare module 'react-native' {
 				secureTextEntry?: boolean;
 				multiline?: boolean;
 				onChangeText?: (text: string) => void;
+				defaultValue?: string;
+				inputMode?: 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search';
+				autoComplete?: string;
+				autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+				autoCorrect?: boolean;
+				enterKeyHint?: 'enter' | 'done' | 'next' | 'previous' | 'search' | 'send';
+				onFocus?: () => void;
+				onBlur?: () => void;
 			}
 	>;
 	export const Platform: { OS: 'ios' | 'android' | 'web' };
