@@ -45,7 +45,7 @@ declare module 'react-native' {
 		Base & A11y & { pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only'; onLayout?: (event: LayoutEvent) => void }
 	>;
 	export const Text: ComponentType<
-		Base & A11y & { numberOfLines?: number; style?: { fontVariant?: 'tabular-nums'[] } }
+		Base & A11y & { numberOfLines?: number; selectable?: boolean; style?: { fontVariant?: 'tabular-nums'[] } }
 	>;
 	export const Pressable: ComponentType<
 		Base &
@@ -124,7 +124,13 @@ declare module 'react-native' {
 		};
 		function timing(
 			value: Value,
-			config: { toValue: number; duration: number; easing?: (t: number) => number; useNativeDriver: boolean },
+			config: {
+				toValue: number;
+				duration: number;
+				easing?: (t: number) => number;
+				delay?: number;
+				useNativeDriver: boolean;
+			},
 		): CompositeAnimation;
 		function parallel(animations: CompositeAnimation[]): CompositeAnimation;
 		function add(a: Animatable, b: Animatable): AnimatedNode;
@@ -157,6 +163,10 @@ declare module 'react-native' {
 		configureNext: (config: LayoutAnimationConfig, onAnimationDidEnd?: () => void) => void;
 		create: (duration: number, type?: 'easeInEaseOut', property?: 'opacity') => LayoutAnimationConfig;
 	};
+	export const BackHandler: {
+		addEventListener: (event: 'hardwareBackPress', handler: () => boolean | null | undefined) => { remove: () => void };
+	};
+	export const Dimensions: { get: (dim: 'window' | 'screen') => { width: number; height: number } };
 	export const ActivityIndicator: ComponentType<Base & { size?: 'small' | 'large'; color?: string }>;
 }
 

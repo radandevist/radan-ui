@@ -6,7 +6,10 @@ phone must not be able to tell it is a website. A page change that only swaps th
 
 Web scope: this rule describes the web implementation below `md`, in a client-side (single-page) router. From `md`
 up, pages change without a transition.
-Native (Expo) uses the platform's own stack navigator and its defaults; nothing is imitated there.
+Native (Expo): the same styles, played by the library's `PageStack` (`@radandevist/radan-ui/page-transition`, Animated,
+no navigation dependency) for an app that keeps its own navigation and passes the screen's key and its direction;
+`PageBack` / `PhoneTopBar.Back` is the arrow, and the Android back button calls the newest mounted arrow's `onBack`
+(handled: the system never leaves the app behind our navigation). Reduced motion swaps screens at once.
 
 ## Screens
 
