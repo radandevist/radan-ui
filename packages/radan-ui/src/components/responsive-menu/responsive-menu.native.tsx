@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useState, type ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -67,15 +67,6 @@ const ResponsiveMenuRoot = ({
 /** Opens the menu. `render={<Button … />}` is the button (the web's `render`); without it a plain Pressable. */
 const ResponsiveMenuTrigger = (props: SheetTriggerNativeProps) => <Sheet.Trigger {...props} />;
 
-/** The sheet, its options announced as a menu named `title`. */
-const ResponsiveMenuContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => (
-	<Sheet.Content title={title} className={className} maxHeight={maxHeight} closeLabel={closeLabel}>
-		<View accessibilityRole="menu" accessibilityLabel={title}>
-			{children}
-		</View>
-	</Sheet.Content>
-);
-
 /** The sheet's title (a heading and a swipe zone): it draws `Content`'s `title` unless given children. */
 const ResponsiveMenuTitle = ({ className, children }: ResponsiveMenuPartProps) => (
 	<Sheet.Title className={className}>{children}</Sheet.Title>
@@ -85,6 +76,24 @@ const ResponsiveMenuTitle = ({ className, children }: ResponsiveMenuPartProps) =
 const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuPartProps) => (
 	<Sheet.Description className={className}>{children}</Sheet.Description>
 );
+
+/**
+ * The sheet: the title and the subtitle on top, then the options announced as a menu named `title` (the header lines
+ * are not menu items, so they stay out of the menu's container).
+ */
+const ResponsiveMenuContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => {
+	const parts = Children.toArray(children);
+	const isHead = (part: (typeof parts)[number]) =>
+		isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
+	return (
+		<Sheet.Content title={title} className={className} maxHeight={maxHeight} closeLabel={closeLabel}>
+			{parts.filter(isHead)}
+			<View accessibilityRole="menu" accessibilityLabel={title}>
+				{parts.filter((part) => !isHead(part))}
+			</View>
+		</Sheet.Content>
+	);
+};
 
 /** The dropdown's head line: the sheet has its `Title` instead, so nothing is drawn on native (as in the web's sheet). */
 const ResponsiveMenuHeading = (_props: ResponsiveMenuPartProps) => null;

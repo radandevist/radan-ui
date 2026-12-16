@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { BoneRegion } from '@radandevist/radan-ui/bone-region';
+import { Button } from '@radandevist/radan-ui/button';
 import { ResponsiveMenu } from '@radandevist/radan-ui/responsive-menu';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
@@ -13,7 +14,7 @@ beforeEach(() => {
 	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
 });
 
-type Host = { type: unknown; props: Record<string, unknown>; children: (Host | string)[] };
+type Host = { type: unknown; props: Record<string, unknown>; children: (Host | string)[]; parent: Host | null };
 const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 const styleOf = (node: unknown) => flat((node as Host).props.style);
 const kids = (node: unknown) => (node as Host).children.filter((child): child is Host => typeof child !== 'string');
@@ -188,4 +189,36 @@ test('the check is drawn in the foreground colour, the primary in dark (the web:
 	} finally {
 		colorScheme.set('light');
 	}
+});
+
+test('the title and the subtitle sit above the menu container, not inside it (they are not menu items)', async () => {
+	await render(<Menu />);
+	await open();
+	const menu = option('Today').parent;
+	const inMenu = (node: Host | null): boolean => (node ? node === (menu as unknown) || inMenu(node.parent) : false);
+	const titleNode = screen.getByRole('header', { name: 'Period' }) as unknown as Host;
+	expect(inMenu(titleNode)).toBe(false);
+	expect(inMenu(screen.getByText('What the totals cover') as unknown as Host)).toBe(false);
+	expect(inMenu(option('Today') as unknown as Host)).toBe(true);
+});
+
+test('Trigger `render={<Button />}` with children: the Button shows "Trier", keeps its own press and opens the menu', async () => {
+	const own = jest.fn();
+	const Sorted = () => {
+		const [value, setValue] = useState('a');
+		return (
+			<ResponsiveMenu value={value} onChange={setValue}>
+				<ResponsiveMenu.Trigger render={<Button onPress={own} />}>Trier</ResponsiveMenu.Trigger>
+				<ResponsiveMenu.Content title="Tri">
+					<ResponsiveMenu.Option value="a">
+						<ResponsiveMenu.Option.Label>A</ResponsiveMenu.Option.Label>
+					</ResponsiveMenu.Option>
+				</ResponsiveMenu.Content>
+			</ResponsiveMenu>
+		);
+	};
+	await render(<Sorted />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Trier' }));
+	expect(own).toHaveBeenCalledTimes(1);
+	expect(option('A')).toBeTruthy();
 });
