@@ -50,9 +50,5 @@
 	"callout": {
 		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet; the native line follows once an app needs it",
 		"issue": "https://github.com/radandevist/radan-ui/issues/125"
-	},
-	"disclosure": {
-		"reason": "Built on the web Collapse (a CSS grid track); native has its own layout animation. Web first: the one consumer is ShopKartOS's web estimation sheet; the native row follows once an app needs it",
-		"issue": "https://github.com/radandevist/radan-ui/issues/134"
 	}
 }
