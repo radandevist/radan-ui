@@ -1,0 +1,320 @@
+import {
+	cloneElement,
+	createContext,
+	isValidElement,
+	use,
+	useEffect,
+	useRef,
+	useState,
+	type ReactElement,
+	type ReactNode,
+} from 'react';
+import { Animated, Easing, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+
+import { cn } from '../../lib/cn';
+import { useDrag } from '../../lib/drag.native';
+import { useReducedMotion } from '../../lib/reduced-motion.native';
+import type { SheetContentProps, SheetPartProps, SheetProps } from './sheet.contract';
+import { shouldDismiss } from './sheet.drag';
+import {
+	sheetHandle,
+	sheetNativeBackdrop,
+	sheetNativeClose,
+	sheetNativeCrossStroke,
+	sheetNativeGrab,
+	sheetNativeScroll,
+	sheetNativeSubtitle,
+	sheetNativeSurface,
+	sheetNativeTitle,
+} from './sheet.variants';
+
+// The web's durations and curves (sheet.variants / sheet.drag): enter 320 ms, exit 200 ms, snap back 250 ms; under
+// reduced motion a plain fade, 120 ms in and 100 ms out (the web's `motion-reduce:` classes).
+const ENTER_MS = 320;
+const EXIT_MS = 200;
+const SNAP_MS = 250;
+const FADE_IN_MS = 120;
+const FADE_OUT_MS = 100;
+const enter = Easing.bezier(0.22, 1, 0.36, 1);
+const exit = Easing.bezier(0.4, 0, 1, 1);
+// A drag is claimed once it leaves the tap slop mostly vertically, so a tap keeps its press (the web's TAP_SLOP).
+const TAP_SLOP = 4;
+const OFFSCREEN = 10_000;
+
+/** The surface up and the backdrop in: 320 ms on the enter curve from where it is, a 120 ms fade under reduced motion. */
+const rise = (y: Animated.Value, fade: Animated.Value, still: boolean) => {
+	if (still) {
+		y.setValue(0);
+		Animated.timing(fade, { toValue: 1, duration: FADE_IN_MS, useNativeDriver: true }).start();
+		return;
+	}
+	Animated.parallel([
+		Animated.timing(y, { toValue: 0, duration: ENTER_MS, easing: enter, useNativeDriver: true }),
+		Animated.timing(fade, { toValue: 1, duration: ENTER_MS, easing: enter, useNativeDriver: true }),
+	]).start();
+};
+
+/** A drag released short of the threshold: back up in 250 ms, at once under reduced motion. */
+const snapBack = (y: Animated.Value, fade: Animated.Value, still: boolean) => {
+	if (still) {
+		y.setValue(0);
+		fade.setValue(1);
+		return;
+	}
+	Animated.parallel([
+		Animated.timing(y, { toValue: 0, duration: SNAP_MS, easing: enter, useNativeDriver: true }),
+		Animated.timing(fade, { toValue: 1, duration: SNAP_MS, easing: enter, useNativeDriver: true }),
+	]).start();
+};
+
+type SheetState = { open: boolean; setOpen: (open: boolean) => void };
+const SheetContext = createContext<SheetState>({ open: false, setOpen: () => {} });
+// The drag zones' handlers and the `title` a bare `Title` draws (the web's SheetPartsContext).
+const PartsContext = createContext<{ handlers: object; title: string; close: () => void }>({
+	handlers: {},
+	title: '',
+	close: () => {},
+});
+
+/**
+ * The web's `maxHeight` is a CSS length: `vh` and `%` are shares of the window (the Modal fills it), `px` or a bare
+ * number are points. ponytail: these three units only; anything else falls back to the default 80 %.
+ */
+const toMaxHeight = (value: string): number | `${number}%` => {
+	const match = /^(\d+(?:\.\d+)?)(vh|%|px)?$/.exec(value.trim());
+	if (!match) {
+		return '80%';
+	}
+	const amount = Number(match[1]);
+	return match[2] === 'vh' || match[2] === '%' ? `${amount}%` : amount;
+};
+
+/**
+ * A bottom sheet, native: a transparent Modal over the screen, the surface rising from the bottom. Controlled:
+ * `open` / `onOpenChange`. Compose `Sheet.Trigger` (optional) and `Sheet.Content` (`Title`, `Description`, then
+ * anything). Swiping the handle, the title or the description down, the backdrop and the Android back button close it.
+ * Inside a sheet, a block of content is the simple bordered block, never the double-wall card.
+ */
+const SheetRoot = ({ open, onOpenChange, children }: SheetProps) => (
+	<SheetContext value={{ open, setOpen: onOpenChange }}>{children}</SheetContext>
+);
+
+export type SheetTriggerNativeProps = {
+	/** The element that opens the sheet (`<Button …>`): it gets the press. Without it, `children` in a Pressable. */
+	render?: ReactElement<{ onPress?: () => void }>;
+	/** The accessible name when `children` is not text. */
+	accessibilityLabel?: string;
+	className?: string;
+	children?: ReactNode;
+};
+
+/** Opens the sheet. `render={<Button … />}` is the button (the web's `render`); without it a plain Pressable. */
+const SheetTrigger = ({ render, accessibilityLabel, className, children }: SheetTriggerNativeProps) => {
+	const { setOpen } = use(SheetContext);
+	if (isValidElement(render)) {
+		return cloneElement(render, { onPress: () => setOpen(true) });
+	}
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel={accessibilityLabel}
+			onPress={() => setOpen(true)}
+			className={className}
+		>
+			{isValidElement(children) ? children : <Text className="text-foreground">{children}</Text>}
+		</Pressable>
+	);
+};
+
+export type SheetContentNativeProps = SheetContentProps & { testID?: string };
+
+/**
+ * The surface: backdrop, handle, then `children` scrolling inside `maxHeight`. Closing plays the exit to its end before
+ * the Modal goes, so the page behind is uncovered only once the sheet is down. The surface is modal for VoiceOver
+ * (its escape gesture closes it); TalkBack reaches the backdrop as a button named `closeLabel`, and Back closes.
+ */
+const SheetContent = ({
+	title,
+	className,
+	maxHeight = '80vh',
+	closeLabel = 'Close',
+	testID,
+	children,
+}: SheetContentNativeProps) => {
+	const { open, setOpen } = use(SheetContext);
+	const still = useReducedMotion();
+	const close = () => setOpen(false);
+	// Mounted from the open until the exit has played out.
+	const [shown, setShown] = useState(open);
+	// `y`: the surface's drop in points (0 = up); `fade`: the backdrop's opacity, the surface's too under reduced motion.
+	// Below the screen until the first layout gives the surface's height (no flash of the surface before the enter).
+	const [y] = useState(() => new Animated.Value(OFFSCREEN));
+	const [fade] = useState(() => new Animated.Value(0));
+	const size = useRef(0);
+	// The enter waits for the first layout (it slides the surface's own height).
+	const entering = useRef(false);
+
+	useEffect(() => {
+		if (!open) {
+			return;
+		}
+		// oxlint-disable-next-line react/set-state-in-effect -- the Modal mounts, then the enter plays on its layout
+		setShown(true);
+		// The Modal is up and was laid out before (a reopen, even during the exit): the surface goes up from where it is.
+		// Else the enter waits for the Modal's first layout.
+		if (shown && size.current > 0) {
+			entering.current = false;
+			rise(y, fade, still);
+		} else {
+			entering.current = true;
+		}
+	}, [open, shown, still, y, fade]);
+	// The exit plays from where the surface is (a released drag goes on from its point), then the Modal goes. A mount
+	// closed plays nothing; a re-run (StrictMode) starts it again from where it stopped.
+	useEffect(() => {
+		if (open || !shown) {
+			return;
+		}
+		entering.current = false;
+		const animation = still
+			? Animated.timing(fade, { toValue: 0, duration: FADE_OUT_MS, useNativeDriver: true })
+			: Animated.parallel([
+					Animated.timing(y, { toValue: size.current, duration: EXIT_MS, easing: exit, useNativeDriver: true }),
+					Animated.timing(fade, { toValue: 0, duration: EXIT_MS, easing: exit, useNativeDriver: true }),
+				]);
+		animation.start(({ finished }) => {
+			if (finished) {
+				// Parked below for the next open (a reduced-motion exit only faded it).
+				y.setValue(size.current);
+				setShown(false);
+			}
+		});
+		return () => animation.stop();
+	}, [open, shown, still, fade, y]);
+
+	const drag = useDrag({
+		claim: ({ dx, dy }) => Math.abs(dy) > TAP_SLOP && Math.abs(dy) > Math.abs(dx),
+		move: ({ dy }) => {
+			const distance = Math.max(0, dy);
+			y.setValue(distance);
+			fade.setValue(size.current > 0 ? Math.max(0, 1 - distance / size.current) : 1);
+		},
+		release: ({ dy, vy }) => {
+			if (shouldDismiss(Math.max(0, dy), size.current, vy)) {
+				setOpen(false);
+				return;
+			}
+			snapBack(y, fade, still);
+		},
+		cancel: () => snapBack(y, fade, still),
+	});
+
+	return (
+		<Modal
+			visible={shown}
+			transparent
+			animationType="none"
+			statusBarTranslucent
+			navigationBarTranslucent
+			onRequestClose={close}
+		>
+			<View className="flex-1 justify-end">
+				{/* Animated.View takes no className: the fill and the tint are on the Pressable inside. */}
+				<Animated.View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: fade }}>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel={closeLabel}
+						onPress={close}
+						className={sheetNativeBackdrop}
+					/>
+				</Animated.View>
+				<Animated.View
+					testID={testID}
+					accessibilityViewIsModal
+					onAccessibilityEscape={close}
+					onLayout={(event) => {
+						size.current = event.nativeEvent.layout.height;
+						if (entering.current) {
+							entering.current = false;
+							y.setValue(size.current);
+							rise(y, fade, still);
+						}
+					}}
+					style={{ maxHeight: toMaxHeight(maxHeight), opacity: still ? fade : 1, transform: [{ translateY: y }] }}
+				>
+					<View className={cn(sheetNativeSurface, className)}>
+						<PartsContext value={{ handlers: drag, title, close }}>
+							<View {...drag} className={sheetNativeGrab}>
+								<View
+									accessibilityElementsHidden
+									importantForAccessibility="no-hide-descendants"
+									className={sheetHandle}
+								/>
+							</View>
+							<ScrollView className={sheetNativeScroll}>{children}</ScrollView>
+						</PartsContext>
+					</View>
+				</Animated.View>
+			</View>
+		</Modal>
+	);
+};
+
+/** The title, announced as a heading: draws `Content`'s `title` unless given children; a swipe zone. */
+const SheetTitle = ({ className, children }: SheetPartProps) => {
+	const { handlers, title } = use(PartsContext);
+	return (
+		<View {...handlers}>
+			<Text accessibilityRole="header" className={cn(sheetNativeTitle, className)}>
+				{children ?? title}
+			</Text>
+		</View>
+	);
+};
+
+/** A muted line under the title; a swipe zone. */
+const SheetDescription = ({ className, children }: SheetPartProps) => (
+	<View {...use(PartsContext).handlers}>
+		<Text className={cn(sheetNativeSubtitle, className)}>{children}</Text>
+	</View>
+);
+
+export type SheetCloseProps = {
+	/** The accessible name (required: the button shows only an icon). Translate it in the app. */
+	label: string;
+	className?: string;
+	/** The icon; a cross by default (an svg icon takes `className`: see docs/rules/mobile-native.md « Icons on native »). */
+	children?: ReactNode;
+};
+
+/** A visible close button for a header: compose it in `Content`. 44 px, the icon 20 px in the foreground colour. */
+const SheetClose = ({ label, className, children }: SheetCloseProps) => (
+	<Pressable
+		accessibilityRole="button"
+		accessibilityLabel={label}
+		onPress={use(PartsContext).close}
+		className={cn(sheetNativeClose, className)}
+	>
+		{isValidElement<{ className?: string }>(children) ? (
+			cloneElement(children, { className: cn('size-5 text-foreground', children.props.className) })
+		) : (
+			<View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="size-5">
+				<View className="flex-1 items-center justify-center">
+					<View className={cn(sheetNativeCrossStroke, 'rotate-45')} />
+					<View className={cn(sheetNativeCrossStroke, '-rotate-45')} />
+				</View>
+			</View>
+		)}
+	</Pressable>
+);
+
+/** `Sheet` holds the open state; `.Trigger` opens it; `.Content` is the surface holding `.Title`, `.Description` and your content. */
+export const Sheet = Object.assign(SheetRoot, {
+	Trigger: SheetTrigger,
+	Content: SheetContent,
+	Title: SheetTitle,
+	Description: SheetDescription,
+	Close: SheetClose,
+});
+
+export type { SheetContentProps, SheetPartProps, SheetProps } from './sheet.contract';

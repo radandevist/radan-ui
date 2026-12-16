@@ -9,7 +9,19 @@ declare module 'react-native' {
 		accessible?: boolean;
 		accessibilityLiveRegion?: 'none' | 'polite' | 'assertive';
 		accessibilityLabel?: string;
-		accessibilityRole?: 'button' | 'text' | 'header' | 'link' | 'image' | 'none' | 'adjustable' | 'tab' | 'tablist';
+		accessibilityRole?:
+			| 'button'
+			| 'text'
+			| 'header'
+			| 'link'
+			| 'image'
+			| 'none'
+			| 'adjustable'
+			| 'tab'
+			| 'tablist'
+			| 'menu'
+			| 'menuitem'
+			| 'alert';
 		accessibilityState?: {
 			disabled?: boolean;
 			busy?: boolean;
@@ -26,8 +38,12 @@ declare module 'react-native' {
 		onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
 		nativeID?: string;
 		role?: 'group';
+		accessibilityViewIsModal?: boolean;
+		onAccessibilityEscape?: () => void;
 	};
-	export const View: ComponentType<Base & A11y & { pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only' }>;
+	export const View: ComponentType<
+		Base & A11y & { pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only'; onLayout?: (event: LayoutEvent) => void }
+	>;
 	export const Text: ComponentType<
 		Base & A11y & { numberOfLines?: number; style?: { fontVariant?: 'tabular-nums'[] } }
 	>;
@@ -41,7 +57,16 @@ declare module 'react-native' {
 			}
 	>;
 	type LayoutEvent = { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } };
-	export const Modal: ComponentType<Base & { visible?: boolean; transparent?: boolean; onRequestClose?: () => void }>;
+	export const Modal: ComponentType<
+		Base & {
+			visible?: boolean;
+			transparent?: boolean;
+			onRequestClose?: () => void;
+			animationType?: 'none' | 'slide' | 'fade';
+			statusBarTranslucent?: boolean;
+			navigationBarTranslucent?: boolean;
+		}
+	>;
 	export class ScrollView extends Component<
 		Base &
 			A11y & {
@@ -61,13 +86,48 @@ declare module 'react-native' {
 		class Value {
 			constructor(value: number);
 			setValue(value: number): void;
-			interpolate(config: { inputRange: number[]; outputRange: string[] }): AnimatedNode;
+			interpolate(config: {
+				inputRange: number[];
+				outputRange: string[] | number[];
+				extrapolate?: 'extend' | 'clamp' | 'identity';
+			}): AnimatedNode;
 		}
-		const View: ComponentType<Base & A11y & { style?: { transform?: { rotate: AnimatedNode }[] } }>;
+		type Animatable = Value | AnimatedNode | number;
+		const View: ComponentType<
+			Base &
+				A11y & {
+					pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only';
+					onLayout?: (event: LayoutEvent) => void;
+					style?: {
+						transform?: (
+							| { rotate: AnimatedNode }
+							| { translateY: Animatable }
+							| { translateX: Animatable }
+							| { scale: Animatable }
+						)[];
+						transformOrigin?: string;
+						opacity?: Animatable;
+						maxHeight?: number | `${number}%`;
+						height?: number;
+						position?: 'relative' | 'absolute';
+						left?: number;
+						right?: number;
+						top?: number;
+						bottom?: number;
+						zIndex?: number;
+					};
+				}
+		>;
+		type CompositeAnimation = {
+			start: (callback?: (result: { finished: boolean }) => void) => void;
+			stop: () => void;
+		};
 		function timing(
 			value: Value,
 			config: { toValue: number; duration: number; easing?: (t: number) => number; useNativeDriver: boolean },
-		): { start: (callback?: () => void) => void; stop: () => void };
+		): CompositeAnimation;
+		function parallel(animations: CompositeAnimation[]): CompositeAnimation;
+		function add(a: Animatable, b: Animatable): AnimatedNode;
 	}
 	export const Easing: { bezier: (x1: number, y1: number, x2: number, y2: number) => (t: number) => number };
 	export const TextInput: ComponentType<

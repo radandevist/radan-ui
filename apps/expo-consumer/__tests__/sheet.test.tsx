@@ -1,0 +1,270 @@
+import { readFileSync } from 'node:fs';
+
+import { Button } from '@radandevist/radan-ui/button';
+import { Sheet } from '@radandevist/radan-ui/sheet';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { vars } from 'nativewind';
+import { useState } from 'react';
+import { AccessibilityInfo, Animated, Text, View } from 'react-native';
+import { registerCSS } from 'react-native-css/jest';
+
+const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
+beforeEach(() => {
+	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
+});
+
+type Host = { type: unknown; props: Record<string, unknown>; children: (Host | string)[] };
+const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+const styleOf = (node: unknown) => flat((node as Host).props.style);
+const resolved = async (className: string) => {
+	await render(<View testID="ref" className={className} />);
+	return styleOf(screen.getByTestId('ref'));
+};
+
+// The OS "reduce motion" setting, spied before any Sheet mounts (one subscription per module registry).
+let setReduced: (enabled: boolean) => void = () => undefined;
+beforeAll(() => {
+	jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+	jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((_event, handler) => {
+		setReduced = handler as (enabled: boolean) => void;
+		return { remove: () => undefined };
+	});
+});
+
+const Host = ({
+	initial = false,
+	onOpenChange,
+	maxHeight,
+}: {
+	initial?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	maxHeight?: string;
+}) => {
+	const [open, setOpen] = useState(initial);
+	return (
+		<Sheet
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				onOpenChange?.(next);
+			}}
+		>
+			<Sheet.Trigger>Open</Sheet.Trigger>
+			<Sheet.Content title="Filters" testID="surface" maxHeight={maxHeight} closeLabel="Fermer">
+				<Sheet.Close label="Close it" />
+				<Sheet.Title />
+				<Sheet.Description>Narrow the list.</Sheet.Description>
+				<Text>Body</Text>
+			</Sheet.Content>
+		</Sheet>
+	);
+};
+
+// The Modal host (RNTL 14 has no UNSAFE_getByType).
+const modalUp = () => {
+	const walk = (node: Host | string): Host | undefined =>
+		typeof node === 'string' ? undefined : node.type === 'Modal' ? node : node.children.map(walk).find(Boolean);
+	return walk(screen.container as unknown as Host) !== undefined;
+};
+const modal = () => {
+	const walk = (node: Host | string): Host | undefined =>
+		typeof node === 'string' ? undefined : node.type === 'Modal' ? node : node.children.map(walk).find(Boolean);
+	const found = walk(screen.container as unknown as Host);
+	if (!found) {
+		throw new Error('no Modal');
+	}
+	return found;
+};
+const layout = async (height: number) =>
+	fireEvent(screen.getByTestId('surface'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } });
+
+test('closed: nothing on screen; the trigger opens it (a button, the open state goes to onOpenChange)', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host onOpenChange={onOpenChange} />);
+	expect(modalUp()).toBe(false);
+	expect(screen.queryByText('Body')).toBeNull();
+	await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+	expect(onOpenChange).toHaveBeenCalledWith(true);
+	expect(modal().props.visible).toBe(true);
+	expect(screen.getByText('Body')).toBeTruthy();
+});
+
+test('`render` makes another element the trigger (the web prop): a Button opens the sheet', async () => {
+	const Rendered = () => {
+		const [open, setOpen] = useState(false);
+		return (
+			<Sheet open={open} onOpenChange={setOpen}>
+				<Sheet.Trigger render={<Button>Filtrer</Button>} />
+				<Sheet.Content title="Filters">
+					<Text>Body</Text>
+				</Sheet.Content>
+			</Sheet>
+		);
+	};
+	await render(<Rendered />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Filtrer' }));
+	expect(screen.getByText('Body')).toBeTruthy();
+});
+
+test('the Modal: transparent, no platform animation (the library plays its own), edge to edge; Back (onRequestClose) closes', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	expect(modal().props).toMatchObject({
+		transparent: true,
+		animationType: 'none',
+		statusBarTranslucent: true,
+		navigationBarTranslucent: true,
+	});
+	await act(async () => (modal().props.onRequestClose as () => void)());
+	expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+test('a11y: the title is a heading drawn from `title`; the surface is modal and its escape gesture closes; the backdrop is a button named closeLabel', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	expect(screen.getByRole('header', { name: 'Filters' })).toBeTruthy();
+	const surface = screen.getByTestId('surface');
+	expect(surface.props.accessibilityViewIsModal).toBe(true);
+	await act(async () => (surface.props.onAccessibilityEscape as () => void)());
+	expect(onOpenChange).toHaveBeenLastCalledWith(false);
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	// Hidden from VoiceOver by the modal surface (its escape gesture closes instead); TalkBack reaches it.
+	const backdrop = screen.getByRole('button', { name: 'Fermer', includeHiddenElements: true });
+	expect(styleOf(backdrop)).toMatchObject({ flexGrow: 1 });
+	expect(String(styleOf(backdrop).backgroundColor)).toMatch(/0\.35|59/);
+	await fireEvent.press(backdrop);
+	expect(onOpenChange).toHaveBeenCalledTimes(2);
+});
+
+test('Sheet.Close: a 44 px button named by `label`, its drawn cross 20 px and hidden; a press closes', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	const close = screen.getByRole('button', { name: 'Close it' });
+	expect(styleOf(close)).toMatchObject({ width: 44, height: 44 });
+	const icon = (close as unknown as Host).children[0] as Host;
+	expect(styleOf(icon)).toMatchObject({ width: 20, height: 20 });
+	expect(icon.props.accessibilityElementsHidden).toBe(true);
+	await fireEvent.press(close);
+	expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+test('the surface: 22 px top corners, the page background, 6 / 8 px padding and 12 px at the bottom (no safe area here); the handle 36 × 4 px in the border colour', async () => {
+	const background = (await resolved('bg-background')).backgroundColor;
+	const border = (await resolved('bg-border')).backgroundColor;
+	await render(<Host initial />);
+	const surface = screen.getByTestId('surface').children[0] as unknown as Host;
+	expect(styleOf(surface)).toMatchObject({
+		borderTopLeftRadius: 22,
+		borderTopRightRadius: 22,
+		backgroundColor: background,
+		paddingTop: 6,
+		paddingInline: 8,
+		padding: 12, // the bottom's 12 px when the app gives no safe area
+	});
+	expect(styleOf(surface).paddingBottom).toBeUndefined();
+	const grab = surface.children[0] as Host;
+	expect(styleOf(grab)).toMatchObject({ paddingTop: 10, paddingBottom: 6 });
+	expect(styleOf(grab.children[0])).toMatchObject({ width: 36, height: 4, backgroundColor: border });
+	// Title and description: their type on the Text itself.
+	expect(styleOf(screen.getByText('Filters'))).toMatchObject({ fontSize: 18, paddingInline: 16 });
+	expect(String(styleOf(screen.getByText('Filters')).fontWeight)).toBe('600');
+	expect(styleOf(screen.getByText('Narrow the list.'))).toMatchObject({ fontSize: 14, paddingInline: 16 });
+});
+
+test("the safe area: under the app's SafeAreaProvider (react-native-css's variable) the bottom is 12 px plus the inset", async () => {
+	await render(
+		<View style={vars({ '--react-native-css-safe-area-inset-bottom': 34 })}>
+			<Host initial />
+		</View>,
+	);
+	expect(styleOf(screen.getByTestId('surface').children[0]).paddingBottom).toBe(46);
+});
+
+test('maxHeight: 80 % of the window by default; `vh` and `%` are shares of it, `px` points', async () => {
+	await render(<Host initial />);
+	expect(styleOf(screen.getByTestId('surface')).maxHeight).toBe('80%');
+	await render(<Host initial maxHeight="50vh" />);
+	expect(styleOf(screen.getByTestId('surface')).maxHeight).toBe('50%');
+	await render(<Host initial maxHeight="400px" />);
+	expect(styleOf(screen.getByTestId('surface')).maxHeight).toBe(400);
+});
+
+test('enter: once laid out, the surface rises its own height over 320 ms and the backdrop fades in, on the native driver', async () => {
+	const timing = jest.spyOn(Animated, 'timing');
+	try {
+		await render(<Host />);
+		await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+		expect(timing).not.toHaveBeenCalled(); // waits for the layout
+		await layout(300);
+		expect(timing).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ toValue: 0, duration: 320, useNativeDriver: true }),
+		);
+		expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: 320 }));
+	} finally {
+		timing.mockRestore();
+	}
+});
+
+test('exit before the page comes back: closing plays the 200 ms exit down its height, the Modal stays up until it ends', async () => {
+	jest.useFakeTimers();
+	const timing = jest.spyOn(Animated, 'timing');
+	try {
+		await render(<Host />);
+		await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+		await layout(300);
+		await act(async () => jest.advanceTimersByTime(1000));
+		await fireEvent.press(screen.getByRole('button', { name: 'Close it' }));
+		expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: 200 }));
+		expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 300, duration: 200 }));
+		expect(modal().props.visible).toBe(true); // still covering while it slides out
+		await act(async () => jest.advanceTimersByTime(1000));
+		expect(modalUp()).toBe(false);
+	} finally {
+		timing.mockRestore();
+		jest.useRealTimers();
+	}
+});
+
+test('reduced motion: a plain fade, 120 ms in and 100 ms out, nothing slides', async () => {
+	await act(async () => setReduced(true));
+	const timing = jest.spyOn(Animated, 'timing');
+	try {
+		await render(<Host />);
+		await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+		await layout(300);
+		expect(timing.mock.calls.map(([, config]) => config.duration)).toEqual([120]);
+		await fireEvent.press(screen.getByRole('button', { name: 'Close it' }));
+		expect(timing.mock.calls.map(([, config]) => config.duration)).toEqual([120, 100]);
+	} finally {
+		timing.mockRestore();
+		await act(async () => setReduced(false));
+	}
+});
+
+test('swipe down on the handle: claimed past the 4 px tap slop when mostly vertical (a tap keeps its press); released past 80 px, a quarter or a fling it closes, else it snaps back', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	await layout(400);
+	const grab = (screen.getByTestId('surface').children[0] as unknown as Host).children[0] as Host;
+	const on = grab.props as Record<string, (event?: unknown) => unknown>;
+	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
+	expect(on.onStartShouldSetResponder?.(touch(0, 0, 0))).toBe(false);
+	expect(on.onMoveShouldSetResponder?.(touch(0, 3, 10))).toBe(false);
+	expect(on.onMoveShouldSetResponder?.(touch(10, 6, 20))).toBe(false); // sideways: not ours
+	expect(on.onMoveShouldSetResponder?.(touch(2, 12, 30))).toBe(true);
+	expect(on.onResponderTerminationRequest?.()).toBe(false); // never given up to the scroll view
+	await act(async () => on.onResponderMove?.(touch(2, 40, 200)));
+	await act(async () => on.onResponderRelease?.(touch(2, 40, 400))); // 40 px, slow
+	expect(onOpenChange).not.toHaveBeenCalled();
+	on.onStartShouldSetResponder?.(touch(0, 0, 1000));
+	await act(async () => on.onResponderMove?.(touch(0, 30, 1020)));
+	await act(async () => on.onResponderRelease?.(touch(0, 50, 1040))); // a fling: ~1 px/ms
+	expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+test('the title and the description are swipe zones too', async () => {
+	await render(<Host initial />);
+	expect(screen.getByText('Filters').parent?.props.onMoveShouldSetResponder).toEqual(expect.any(Function));
+	expect(screen.getByText('Narrow the list.').parent?.props.onMoveShouldSetResponder).toEqual(expect.any(Function));
+});

@@ -17,3 +17,28 @@ export const sheetScroll = 'flex min-h-0 flex-col overflow-y-auto';
 
 export const sheetTitle = 'shrink-0 touch-none px-4 pt-1 text-lg font-semibold select-none';
 export const sheetSubtitle = 'shrink-0 touch-none px-4 pt-0.5 pb-2 text-sm text-muted-foreground select-none';
+
+// Native (react-native-css): no `fixed`, no CSS transition or `data-*-style`, no `touch-none` / `select-none`, no text
+// inheritance from a View. `sheet.native.tsx` lays the backdrop and the surface out in a Modal, moves them with Animated
+// (the same 320 ms enter / 200 ms exit and curves; a plain fade under reduced motion) and puts the type on each Text.
+
+/** Native: the backdrop, filling the Modal (a Pressable inside the fading Animated.View). */
+export const sheetNativeBackdrop = 'flex-1 bg-black/35';
+/**
+ * Native: the surface. The bottom inset comes from the app's `SafeAreaProvider` (react-native-css's); without one the
+ * `calc()` does not resolve and `p-3` leaves the 12 px.
+ */
+export const sheetNativeSurface =
+	'flex-col rounded-t-[22px] bg-background p-3 px-2 pt-1.5 pb-[calc(12px+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_40px_-12px_rgb(0_0_0/30%)]';
+/** Native: the grab zone (the web's `sheetGrab` without `touch-none` / `select-none`). */
+export const sheetNativeGrab = '-mx-2 -mt-1.5 shrink-0 pt-2.5 pb-1.5';
+/** Native: the scroll view gives way to `maxHeight` (the web's `min-h-0 overflow-y-auto`). */
+export const sheetNativeScroll = 'shrink grow-0';
+/** Native: the title's Text (the web's `sheetTitle` type on the Text itself). */
+export const sheetNativeTitle = 'px-4 pt-1 text-lg font-semibold text-foreground';
+/** Native: the description's Text. */
+export const sheetNativeSubtitle = 'px-4 pt-0.5 pb-2 text-sm text-muted-foreground';
+/** Native: the visible close button (`active:` is the press feedback, the web's `hover:bg-secondary`). */
+export const sheetNativeClose = 'size-11 shrink-0 items-center justify-center rounded-control active:bg-secondary';
+/** Native: one stroke of the drawn cross (no svg on native), turned ±45°. */
+export const sheetNativeCrossStroke = 'absolute h-[2px] w-[15px] rounded-full bg-foreground';
