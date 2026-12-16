@@ -55,6 +55,14 @@ test('the parts render: root, 44 px track around the bar, range, round thumb; th
 	expect(classes(container.querySelector('.size-6'))).toEqual(
 		expect.arrayContaining(['rounded-full', 'bg-foreground', 'ring-status-success/30']),
 	);
+	// Keyboard focus: the library's solid ring colour, as an outline 2 px off the halo (the halo stays).
+	expect(classes(container.querySelector('.size-6'))).toEqual(
+		expect.arrayContaining([
+			'has-[:focus-visible]:outline-2',
+			'has-[:focus-visible]:outline-offset-2',
+			'has-[:focus-visible]:outline-ring',
+		]),
+	);
 	expect(thumb()?.getAttribute('type')).toBe('range');
 	expect(thumb()?.getAttribute('aria-valuenow')).toBe('100');
 	expect(thumb()?.getAttribute('min')).toBe('0');
