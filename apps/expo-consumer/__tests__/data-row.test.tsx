@@ -191,3 +191,38 @@ test('the real row and its skeleton row resolve to the same row style (same heig
 	expect(style(screen.getByText('1')).lineHeight).toBe(20);
 	expect(style((skeleton as Node).children[0]).height).toBe(20);
 });
+
+test('rows inside fragments and arrays are rows of the list: hairlines between all of them, unique keys', async () => {
+	const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+	await render(
+		<View testID="wrap">
+			<DataRow.List>
+				<>
+					<DataRow>
+						<DataRow.Value>1</DataRow.Value>
+					</DataRow>
+					<DataRow>
+						<DataRow.Value>2</DataRow.Value>
+					</DataRow>
+				</>
+				<>
+					<DataRow>
+						<DataRow.Value>3</DataRow.Value>
+					</DataRow>
+				</>
+				{[4, 5].map((n) => (
+					<DataRow key={n}>
+						<DataRow.Value>{n}</DataRow.Value>
+					</DataRow>
+				))}
+			</DataRow.List>
+		</View>,
+	);
+	const children = ((screen.getByTestId('wrap') as unknown as Node).children[0] as Node).children as Node[];
+	expect(children).toHaveLength(9); // 5 rows, 4 hairlines
+	for (const i of [1, 3, 5, 7]) {
+		expect(style(children[i])).toMatchObject({ height: 1 });
+	}
+	expect(error.mock.calls.some(([m]) => String(m).includes('same key'))).toBe(false);
+	error.mockRestore();
+});

@@ -1,4 +1,4 @@
-import { Children, createContext, useContext, type ReactNode } from 'react';
+import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -28,6 +28,16 @@ import {
 /** The list's variant, read by each row for its padding; `undefined` outside a list (no padding, as on web). */
 const DataRowListContext = createContext<DataRowListVariant | undefined>(undefined);
 
+/** The rows, through fragments and arrays (a fragment is transparent in the web `dl` too); keys stay unique by path. */
+const rowsOf = (children: ReactNode, path = ''): ReactNode[] =>
+	Children.toArray(children).flatMap((child) => {
+		if (!isValidElement<{ children?: ReactNode }>(child)) {
+			return [child];
+		}
+		const key = `${path}${String(child.key)}`;
+		return child.type === Fragment ? rowsOf(child.props.children, `${key}/`) : [cloneElement(child, { key })];
+	});
+
 /** The list's rows, with the hairline between them when divided (the web's `divide-y`); every row reads the variant. */
 export const DataRowRows = ({
 	variant = 'divided',
@@ -37,7 +47,7 @@ export const DataRowRows = ({
 	children: ReactNode;
 }) => (
 	<DataRowListContext value={variant}>
-		{Children.toArray(children).flatMap((row, i) =>
+		{rowsOf(children).flatMap((row, i) =>
 			variant === 'divided' && i > 0
 				? [<View key={`divider-${i}`} importantForAccessibility="no" className={dataRowNativeDivider} />, row]
 				: [row],
