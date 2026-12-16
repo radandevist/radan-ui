@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 
 import { Disclosure } from '@radandevist/radan-ui/disclosure';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -37,8 +37,19 @@ const Row = (props: { open?: boolean; defaultOpen?: boolean; onOpenChange?: (ope
 );
 
 const trigger = () => screen.getByRole('button', { includeHiddenElements: true });
-// The trigger's host children: the parts in order, then the chevron slot.
-const chevronGlyph = () => kids(kids(trigger()).at(-1))[0];
+// The trigger's host children: the parts in order, then the chevron slot; in it, the turning (Animated) View.
+const chevronTurn = () => kids(kids(trigger()).at(-1))[0];
+const turn = () => (styleOf(chevronTurn()).transform as { rotate: string }[] | undefined)?.[0]?.rotate;
+
+// The OS "reduce motion" setting, spied before any Disclosure mounts (one subscription per module registry).
+let setReduced: (enabled: boolean) => void = () => undefined;
+beforeAll(() => {
+	jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+	jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((_event, handler) => {
+		setReduced = handler as (enabled: boolean) => void;
+		return { remove: () => undefined };
+	});
+});
 const contentRoom = () => screen.getByText('Body', { includeHiddenElements: true }).parent?.parent;
 
 test('uncontrolled: closed by default, a press opens then closes; expanded state, chevron and content follow; onOpenChange gets each state', async () => {
@@ -46,14 +57,41 @@ test('uncontrolled: closed by default, a press opens then closes; expanded state
 	await render(<Row onOpenChange={onOpenChange} />);
 	expect(trigger().props.accessibilityState).toMatchObject({ expanded: false });
 	expect(screen.queryByText('Body')).toBeNull(); // mounted, hidden from the screen reader
-	expect(styleOf(chevronGlyph()).transform).toEqual([{ rotateZ: '-45deg' }]);
+	expect(turn()).toBe('-45deg');
 	await fireEvent.press(trigger());
 	expect(trigger().props.accessibilityState).toMatchObject({ expanded: true });
 	expect(screen.getByText('Body')).toBeTruthy();
-	expect(styleOf(chevronGlyph()).transform).toEqual([{ rotateZ: '45deg' }]);
 	await fireEvent.press(trigger());
 	expect(trigger().props.accessibilityState).toMatchObject({ expanded: false });
 	expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+});
+
+test('the chevron turns a quarter down over 240 ms on the native driver, and back on close', async () => {
+	const timing = jest.spyOn(Animated, 'timing');
+	await render(<Row />);
+	expect(timing).not.toHaveBeenCalled(); // nothing moves on mount
+	await fireEvent.press(trigger());
+	expect(timing).toHaveBeenLastCalledWith(
+		expect.anything(),
+		expect.objectContaining({ toValue: 1, duration: 240, useNativeDriver: true }),
+	);
+	await fireEvent.press(trigger());
+	expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0 }));
+	timing.mockRestore();
+});
+
+test('reduced motion: the chevron turns at once, no animation', async () => {
+	await act(async () => setReduced(true));
+	const timing = jest.spyOn(Animated, 'timing');
+	try {
+		await render(<Row />);
+		await fireEvent.press(trigger());
+		expect(timing).not.toHaveBeenCalled();
+		expect(turn()).toBe('45deg');
+	} finally {
+		timing.mockRestore();
+		await act(async () => setReduced(false));
+	}
 });
 
 test('controlled: the row follows `open`, a press only asks', async () => {

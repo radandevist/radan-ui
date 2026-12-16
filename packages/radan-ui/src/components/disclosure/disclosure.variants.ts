@@ -53,5 +53,5 @@ export const disclosureNativeLabelType = 'text-[15px] leading-[20px] font-semibo
 export const disclosureNativeMetaType = 'text-[13px] leading-[20px] font-medium';
 /** Native: the meta 4 px from the chevron that follows it (the row's 14 px gap minus 10 px). */
 export const disclosureNativeMetaBeforeChevron = '-mr-2.5';
-/** Native: the chevron's glyph, drawn (no svg): two 1.5 px strokes of a 6 px square, a quarter turn down when open. */
+/** Native: the chevron's glyph, drawn (no svg): two 1.5 px strokes of a 6 px square, turned by the native file (−45° → 45°). */
 export const disclosureNativeChevronGlyph = 'size-[6px] border-r-[1.5px] border-b-[1.5px] border-muted-foreground';

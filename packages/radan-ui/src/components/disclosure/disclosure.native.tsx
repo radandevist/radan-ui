@@ -4,13 +4,16 @@ import {
 	createContext,
 	isValidElement,
 	useContext,
+	useEffect,
 	useId,
+	useRef,
 	useState,
 	type ReactNode,
 } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { useReducedMotion } from '../../lib/reduced-motion.native';
 import { Collapse } from '../collapse/collapse.native';
 import type {
 	DisclosureMetaIconProps,
@@ -98,17 +101,50 @@ const DisclosureRoot = ({ open, defaultOpen = false, onOpenChange, className, ch
 	);
 };
 
-// Tabler's chevron-right drawn as two borders of a square (no svg on native): a quarter turn down when open. It turns at
-// once (the web turns it in 240 ms).
-const Chevron = ({ open }: { open: boolean }) => (
-	<View
-		accessibilityElementsHidden
-		importantForAccessibility="no-hide-descendants"
-		className={cn(disclosureChevron, 'items-center justify-center')}
-	>
-		<View className={cn(disclosureNativeChevronGlyph, open ? 'rotate-45' : '-rotate-45')} />
-	</View>
-);
+// The web's turn: 240 ms on the enter curve.
+const turnEasing = Easing.bezier(0.22, 1, 0.36, 1);
+
+// Tabler's chevron-right drawn as two borders of a square (no svg on native): a quarter turn down when open, over
+// 240 ms (on the native driver), at once under reduced motion (the web's `motion-reduce:transition-none`).
+const Chevron = ({ open }: { open: boolean }) => {
+	const still = useReducedMotion();
+	const [turn] = useState(() => new Animated.Value(open ? 1 : 0));
+	// The state it last turned to. A mount moves nothing; a re-run for the same state (reduced motion switched, StrictMode)
+	// lands on it, so a stopped turn never stays half-way.
+	const turned = useRef(open);
+	useEffect(() => {
+		if (turned.current === open) {
+			turn.setValue(open ? 1 : 0);
+			return;
+		}
+		turned.current = open;
+		if (still) {
+			turn.setValue(open ? 1 : 0);
+			return;
+		}
+		const animation = Animated.timing(turn, {
+			toValue: open ? 1 : 0,
+			duration: 240,
+			easing: turnEasing,
+			useNativeDriver: true,
+		});
+		animation.start();
+		return () => animation.stop();
+	}, [open, still, turn]);
+	return (
+		<View
+			accessibilityElementsHidden
+			importantForAccessibility="no-hide-descendants"
+			className={cn(disclosureChevron, 'items-center justify-center')}
+		>
+			<Animated.View
+				style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['-45deg', '45deg'] }) }] }}
+			>
+				<View className={disclosureNativeChevronGlyph} />
+			</Animated.View>
+		</View>
+	);
+};
 
 /** The row that folds the content: a button announced with its expanded state; the chevron comes with it. */
 const DisclosureTrigger = ({ className, children }: DisclosurePartProps) => {
