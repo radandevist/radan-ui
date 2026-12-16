@@ -371,9 +371,10 @@ test('a finger on the thumb grabs it at the down: a still press changes nothing,
 	expect(onValueCommitted).toHaveBeenCalledWith(65);
 });
 
-// Review round 2: a vertical swipe that starts on the thumb is a scroll. The grab is dropped on a mostly vertical first move
-// past the slop, the touch is yielded, and a thumb grab never blocks the native scroll view in the first place.
-test('a vertical swipe starting on the thumb is left to the scroll view: no change, no commit, the touch yielded', async () => {
+// Review rounds 2-3: a thumb grab always blocks the native scroll view (Fabric applies the block only at the grant), so a
+// thumb drag drifting vertically keeps following. A first move that is mostly vertical changes and commits nothing (the
+// cost, documented: a vertical swipe that starts on the thumb does not scroll).
+test('a thumb grab blocks the scroll view: a sideways drag drifting vertically keeps following to the release', async () => {
 	const onValueChange = jest.fn();
 	const onValueCommitted = jest.fn();
 	await render(<Margin value={50} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
@@ -381,17 +382,30 @@ test('a vertical swipe starting on the thumb is left to the scroll view: no chan
 	const on = handlers();
 	on.onTouchStart?.(at(100, 0));
 	expect(on.onStartShouldSetResponder?.(at(100, 0))).toBe(true);
-	expect(on.onResponderGrant?.()).toBe(false); // the native scroll view is not blocked
-	expect(on.onResponderTerminationRequest?.()).toBe(false); // not yet decided
-	await act(async () => on.onResponderMove?.(at(103, 10, 20))); // mostly vertical, past the slop
-	expect(on.onResponderTerminationRequest?.()).toBe(true);
-	await act(async () => on.onResponderMove?.(at(140, 20, 60))); // dropped: nothing follows
-	await act(async () => on.onResponderTerminate?.());
-	await act(async () => on.onTouchCancel?.());
+	expect(on.onResponderGrant?.()).toBe(true);
+	await act(async () => on.onResponderMove?.(at(110, 10))); // sideways: 55
+	await act(async () => on.onResponderMove?.(at(120, 20, 8))); // drifting 8 pt down: still ours, 60
+	await act(async () => on.onResponderMove?.(at(130, 30, 30))); // now mostly vertical: still follows, 65
+	expect(on.onResponderTerminationRequest?.()).toBe(false);
+	await act(async () => on.onResponderRelease?.(at(130, 40, 30)));
+	await act(async () => on.onTouchEnd?.(at(130, 40, 30)));
+	expect(onValueChange).toHaveBeenLastCalledWith(65);
+	expect(onValueCommitted.mock.calls).toEqual([[65]]);
+});
+
+test('a first move mostly vertical from the thumb changes and commits nothing', async () => {
+	const onValueChange = jest.fn();
+	const onValueCommitted = jest.fn();
+	await render(<Margin value={50} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
+	await measure();
+	const on = handlers();
+	on.onTouchStart?.(at(100, 0));
+	expect(on.onStartShouldSetResponder?.(at(100, 0))).toBe(true);
+	expect(on.onResponderGrant?.()).toBe(true);
+	await act(async () => on.onResponderMove?.(at(103, 10, 20))); // mostly vertical, past the slop: dropped
+	await act(async () => on.onResponderMove?.(at(140, 20, 60))); // nothing follows
+	await act(async () => on.onResponderRelease?.(at(140, 30, 60)));
+	await act(async () => on.onTouchEnd?.(at(140, 30, 60)));
 	expect(onValueChange).not.toHaveBeenCalled();
 	expect(onValueCommitted).not.toHaveBeenCalled();
-	// A track drag (move-claimed) still blocks the scroll view once granted.
-	on.onTouchStart?.(at(200, 100));
-	expect(on.onStartShouldSetResponder?.(at(200, 100))).toBe(false);
-	expect(on.onResponderGrant?.()).toBe(true);
 });

@@ -103,7 +103,9 @@ const THUMB_REACH = 22;
 /**
  * `Slider.Track`: the 44 px touch area and the bar. A tap jumps to that value; a sideways drag moves it by step under
  * the finger and, once claimed, is never given up to a scroll view; a vertical swipe is left to the scroll view and
- * changes nothing. It is the screen reader's `adjustable`: swipe up / down steps it.
+ * changes nothing. A finger landing on the thumb (within 22 pt of its centre) grabs it at once, so its drag keeps
+ * following even when it drifts vertically. The cost: a vertical swipe that starts that close to the thumb does not
+ * scroll the page (it changes and commits nothing). It is the screen reader's `adjustable`: swipe up / down steps it.
  */
 const SliderTrack = ({ className, children }: SliderTrackProps) => {
 	const { min, max, format, accessibilityLabel } = useSlider();
@@ -123,8 +125,9 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 	};
 	// A finger that goes down on the thumb (its 44 pt target) takes the touch at once: the thumb is grabbed, and a drag
 	// does not depend on a move claim being granted (the sheet's move-claimed drag did nothing on an Android phone,
-	// device report D6). Until it leaves the tap slop it changes nothing. Elsewhere on the track, a tap or a sideways
-	// drag (claimed on the move); a vertical swipe stays the scroll view's.
+	// device report D6). Until it leaves the tap slop it changes nothing; a first move that is mostly vertical drops the
+	// grab and changes and commits nothing. Elsewhere on the track, a tap or a sideways drag (claimed on the move); a
+	// vertical swipe stays the scroll view's.
 	const grabbed = useRef(false);
 	// A grab whose first move past the slop is mostly vertical: a scroll, handed back to the scroll view.
 	const dropped = useRef(false);
@@ -208,9 +211,9 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 				touch.current = { ...touch.current, x: t.locationX, pageX: t.pageX, pageY: t.pageY, claimed: grabbed.current };
 				last.current = value;
 			}}
-			// Android: `true` keeps a native scroll view from taking a claimed drag back. A thumb grabbed at the down leaves
-			// it free, so a vertical swipe that starts on the thumb still scrolls.
-			onResponderGrant={() => !grabbed.current}
+			// Android: `true` keeps a native scroll view from taking the drag back (Fabric applies the block only at the
+			// grant): a thumb drag that drifts vertically keeps following the finger.
+			onResponderGrant={() => true}
 			onTouchCancel={() => {
 				touch.current.asked = false;
 			}}
