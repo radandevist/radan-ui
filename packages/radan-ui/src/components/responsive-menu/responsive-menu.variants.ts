@@ -23,3 +23,22 @@ export const optionIconSheet = 'flex shrink-0 text-muted-foreground [&>svg]:size
 export const optionIconDropdown = 'flex shrink-0 text-muted-foreground [&>svg]:size-4';
 export const optionLabel = 'min-w-0 flex-1 truncate';
 export const optionMeta = 'shrink-0 pl-3 text-[13px] text-muted-foreground';
+
+// Native (react-native-css): there is no `md` breakpoint, the menu is always the sheet (docs/rules/mobile-native.md).
+// No `truncate`, no `[&>svg]`, no text inheritance from a View, `flex` is a column: `responsive-menu.native.tsx` adds
+// `flex-row` to the row, cuts the label with `numberOfLines={1}`, puts the type below on each Text and gives the glyph
+// its size and colour itself. `active:` is the press feedback (the web's `hover:bg-secondary`).
+
+/** Native: the option's label Text: 15 px on a 20 px line (in px: `leading-5` is multiplied by the font size). */
+export const optionNativeLabel = 'min-w-0 flex-1 text-[15px] leading-[20px] text-foreground';
+/** Native: the meta Text, 13 px muted, never shrinks. */
+export const optionNativeMeta = 'shrink-0 pl-3 text-[13px] leading-[20px] text-muted-foreground';
+/** Native: the 20 px icon slot (the glyph gets `size-full` and the muted colour). */
+export const optionNativeIcon = 'size-5 shrink-0';
+/**
+ * Native: the check's 18 px slot and its glyph, drawn (no svg): two 2.5 px strokes of a turned L. `dark:` follows the
+ * app's colour scheme (the system or NativeWind's `colorScheme.set`), not a `.dark` wrapper View.
+ */
+export const optionNativeCheck = 'size-[18px] shrink-0 items-center justify-center';
+export const optionNativeCheckStroke =
+	'mb-[3px] h-[11px] w-[6px] rotate-45 border-r-[2.5px] border-b-[2.5px] border-foreground dark:border-primary';

@@ -12,7 +12,7 @@ Theme, React components and lint rules shared by Radan's apps — one visual lan
 
 - **Theme** — the tokens, `generateThemeCss({ prefix })`, `theme.css` and `theme.native.css` (follows the system
   dark mode), and the `radan-ui theme [--prefix <p>] [--native]` CLI.
-- **Components** — `Button`, `Card` and the skeleton bones (`Bone`, `BoneLine`, `BonePill`, `BoneText`, `BoneRegion`; web and React Native, one `@radandevist/radan-ui/<name>` entry each) and `Toast`, `Input` and `PageBack` (web only for now); phase 2 adds the rest of the set.
+- **Components** — `Button`, `Card` and the skeleton bones (`Bone`, `BoneLine`, `BonePill`, `BoneText`, `BoneRegion`; web and React Native, one `@radandevist/radan-ui/<name>` entry each), `Toast` and `PageBack`, and `Input` (web only for now); phase 2 adds the rest of the set.
 - **React Native / Expo** — `withRadanUi` for `metro.config.js`.
 - **Lint** — the shared `oxlint.json` / `oxfmt.json` configs and the `house` and `anti-slop` OxLint plugins.
 - **Docs** — `docs/DESIGN.md` (the visual language) and `docs/rules/` (the binding front-end rules), shipped inside the
@@ -223,7 +223,16 @@ installPageTransitions(); // once, at client boot
   (`createTapGuard`) and swallows a rejected navigation; it carries `data-page-back` so your header can swap its menu
   button for it. `goBack` goes back in history when the app has an earlier entry, else replaces with the parent; it is
   synchronous (the parent navigation's promise is handed back, not awaited).
-  `PageBack.Skeleton` is its silhouette. Web only for now (native uses the platform's stack navigator).
+  `PageBack.Skeleton` is its silhouette.
+- Native: `PageBack` (the Android back button calls the current screen's arrow's `onBack`), the direction helpers, the
+  style names and `STORAGE_KEY` (the app stores the setting), `resolveTransitionStyle` (`auto` by `Platform.OS`),
+  `useIsCurrentScreen` and `<PageStack screen={key} direction={dir} transitionStyle={style}>`: the same iPhone /
+  Material motion with Animated for an app that keeps its own navigation (no navigation dependency). The stack keeps
+  the last 5 screens mounted (hidden, inert), so a back reveals the earlier screen with its real content, its scroll
+  and its state; the screen gone back from is dropped after its exit. A back during a push plays the push back from
+  where it is. Every change dismisses the keyboard; a `Sheet` of a screen that is not current hides at once, on the
+  push's first frame, with no exit animation, and comes back still open on the back; its contents remount there
+  (uncontrolled field text and its inner scroll start fresh). Reduced motion swaps at once.
 
 TanStack Router adapter, `@radandevist/radan-ui/page-transition-tanstack-router` (web only; `@tanstack/react-router` is an
 optional peer, `>=1.170.45 <1.171.0`, tested on the exact 1.170.45):
@@ -284,11 +293,41 @@ const path = useShownPath();
 
 `PhoneTopBar.Menu` and `.Back` take an icon as children (the defaults are Tabler's `align-left` and `arrow-left` as inline
 SVG). The title is the one the page published (`usePageTitle`, from the router adapter) for the path on screen, the
-`fallback` until then. One bar per document. Web only for now.
+`fallback` until then. One bar per document. Native: the same parts, the bar under the status bar (the safe area's
+inset), the back arrow in the menu button's place, `pageName` not drawn (no `md`), and `scrolled` (native only) for the
+hairline: pass `isScrolledPast(y, HEADER_BORDER_THRESHOLD)` from the screen's `onScroll`.
 
 #### QA tools (Node only)
 
 `@radandevist/radan-ui/qa` has `runNavStress` (fast taps under delayed loaders and a throttled CPU, then "no skeleton, no pending match, no marks left at rest") and `runTransitionWalk` (per navigation kind: `startViewTransition` count, direction, style, so a refactor that must not change behaviour can be proved by a byte-identical diff). The app keeps a ~25-line script; `playwright-core` (`>=1.60`) is an optional peer, types only. See `docs/guides/nav-stress.md`.
+
+#### Sheet
+
+A bottom sheet on both platforms. Put the title row and the description in `Sheet.Header`. It stays on top while the
+rest of `Content` scrolls (web: sticky; native: drawn above the scroll view, next to the handle). A pull down anywhere
+in it closes the sheet, and a `Sheet.Close` inside keeps its tap. `ResponsiveMenu` puts its `Title` / `Subtitle`
+there itself.
+
+Make the header a **direct child** of `Sheet.Content`. On native, a header nested deeper stays where it is and scrolls,
+with a dev warning; so does a second direct header. The fill is the `--sheet-surface` variable (web): set it on
+`Sheet.Content` to change the sheet's surface and its header's. A provider the header's content needs (a form context)
+wraps the whole `Sheet`.
+
+```tsx
+<Sheet open={open} onOpenChange={setOpen}>
+	<Sheet.Trigger render={<Button />}>Filters</Sheet.Trigger>
+	<Sheet.Content title="Filters">
+		<Sheet.Header>
+			<div className="flex items-center justify-between pr-2">
+				<Sheet.Title />
+				<Sheet.Close label="Close" />
+			</div>
+			<Sheet.Description>Narrow the list.</Sheet.Description>
+		</Sheet.Header>
+		{/* the body: scrolls */}
+	</Sheet.Content>
+</Sheet>
+```
 
 #### Toast
 

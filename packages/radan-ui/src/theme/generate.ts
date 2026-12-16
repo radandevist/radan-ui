@@ -51,6 +51,40 @@ export const generateThemeCss = ({
 		`\t--shadow-popover: var(--${p}-effect-popover);`,
 		'}',
 	].join('\n');
+	// Native: Tailwind writes `bg-x/10` as `color-mix(in oklab, X 10%, transparent)`. react-native-css keeps the missing
+	// second weight as `undefined`, which Metro's JSON hand-off turns into `null`, and its runtime colorMix then gives up
+	// (no colour at all: blank skeletons, no scrim). The alpha classes are re-emitted with both weights spelled out, for
+	// each modifier form: `/10` and `/12.5` (number), `/[0.35]` (arbitrary number), `/[35%]` (arbitrary percentage). Tailwind
+	// keeps the last declaration that resolves. Not covered (docs/rules/mobile-native.md): `/(--var)`, `bg-current/*`,
+	// `divide-*` (no child selectors on native), `border-s/e-*`.
+	const weights = [
+		['calc(--modifier(number) * 1%)', 'calc(100% - --modifier(number) * 1%)'],
+		['calc(--modifier([number]) * 100%)', 'calc(100% - --modifier([number]) * 100%)'],
+		['--modifier([percentage])', 'calc(100% - --modifier([percentage]))'],
+	];
+	const alphaRoots: [string, string[]][] = [
+		['bg', ['background-color']],
+		['text', ['color']],
+		['border', ['border-color']],
+		['border-x', ['border-left-color', 'border-right-color']],
+		['border-y', ['border-top-color', 'border-bottom-color']],
+		['border-t', ['border-top-color']],
+		['border-r', ['border-right-color']],
+		['border-b', ['border-bottom-color']],
+		['border-l', ['border-left-color']],
+		['outline', ['outline-color']],
+		['fill', ['fill']],
+		['stroke', ['stroke']],
+		['shadow', ['--tw-shadow-color']],
+	];
+	const alpha = alphaRoots.map(([root, properties]) => {
+		const lines = properties.flatMap((property) =>
+			weights.map(
+				([own, rest]) => `\t${property}: color-mix(in oklab, --value(--color-*, [color]) ${own}, transparent ${rest});`,
+			),
+		);
+		return [`@utility ${root}-* {`, ...lines, '}'].join('\n');
+	});
 	return [
 		`/* Generated theme — prefix "${p}". Override any variable after this import. */`,
 		block(':root', [...Object.entries(palette), ...Object.entries(semantic.light), ...Object.entries(component)], p, [
@@ -63,6 +97,7 @@ export const generateThemeCss = ({
 				]
 			: []),
 		theme,
+		...(native ? alpha : []),
 		'',
 	].join('\n\n');
 };

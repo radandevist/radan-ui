@@ -9,6 +9,11 @@ export const disclosureGroup = 'flex flex-col divide-y divide-border';
 /** The row (Trigger, Heading, and the skeleton's frame): icon, label, meta, chevron. */
 export const disclosureRow =
 	'flex w-full min-w-0 items-center gap-3.5 rounded-card px-3.5 py-3 text-left text-[15px] leading-5 font-semibold text-foreground';
+/**
+ * Native: the row's box without the type. On native a View's `leading-5` reaches every Text below as `--tw-leading`
+ * (multiplied by the font size): a container carries no type, each library Text states its own size and line.
+ */
+export const disclosureNativeRow = 'flex w-full min-w-0 items-center gap-3.5 rounded-card px-3.5 py-3';
 /** The leading icon: 20 px, muted. */
 export const disclosureIcon = 'flex size-5 shrink-0 text-muted-foreground';
 /** The label: one line, cut with an ellipsis when the row is short. */
@@ -39,3 +44,19 @@ export const disclosureMetaFit = {
 export const disclosureChevron = 'ml-auto size-4 shrink-0 text-muted-foreground';
 /** The content's padding: the row's 14 px sides, 14 px below. */
 export const disclosureContent = 'px-3.5 pb-3.5';
+
+// Native (react-native-css): no child selectors (`divide-y`, `:has()`, `[&_svg]`), no `truncate`, no text inheritance
+// from a View. So `disclosure.native.tsx` draws `disclosureNativeDivider` between the group's rows, puts the type classes
+// below on each Text, cuts with `numberOfLines={1}`, gives the glyphs their size and colour itself, and adds
+// `disclosureNativeMetaBeforeChevron` to a meta inside a Trigger (the web's `:has(+[data-chevron])`).
+
+/** Native: the hairline between two rows of a group (the web's `divide-y divide-border`). */
+export const disclosureNativeDivider = 'h-px bg-border';
+/** Native: the row's text on the label's Text: 15 px semibold on a 20 px line (in px: `leading-5` is multiplied by the font size). */
+export const disclosureNativeLabelType = 'text-[15px] leading-[20px] font-semibold text-foreground';
+/** Native: the meta's 13 px text on the row's 20 px line. */
+export const disclosureNativeMetaType = 'text-[13px] leading-[20px] font-medium';
+/** Native: the meta 4 px from the chevron that follows it (the row's 14 px gap minus 10 px). */
+export const disclosureNativeMetaBeforeChevron = '-mr-2.5';
+/** Native: the chevron's glyph, drawn (no svg): two 1.5 px strokes of a 6 px square, turned by the native file (−45° → 45°). */
+export const disclosureNativeChevronGlyph = 'size-[6px] border-r-[1.5px] border-b-[1.5px] border-muted-foreground';

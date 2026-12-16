@@ -23,6 +23,7 @@ import {
 	cardIcon,
 	cardLabel,
 	cardTitle,
+	cardTitleNativeLeading,
 } from './card.variants';
 
 const CardRoot = ({ className, children }: CardProps) => <View className={cn(card, className)}>{children}</View>;
@@ -49,7 +50,11 @@ const CardBody = ({ className, children }: CardPartProps) => (
 /** Announced as a heading (the native counterpart of the web `h3`). */
 export type CardTitleNativeProps = CardPartProps & { accessibilityRole?: 'header' };
 const CardTitle = ({ className, children, accessibilityRole = 'header' }: CardTitleNativeProps) => (
-	<Text accessibilityRole={accessibilityRole} numberOfLines={1} className={cn(cardTitle, className)}>
+	<Text
+		accessibilityRole={accessibilityRole}
+		numberOfLines={1}
+		className={cn(cardTitle, cardTitleNativeLeading, className)}
+	>
 		{children}
 	</Text>
 );

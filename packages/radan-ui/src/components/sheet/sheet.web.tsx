@@ -2,13 +2,21 @@ import { Dialog } from '@base-ui/react/dialog';
 import type { HTMLAttributes, ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
-import { SheetContext, SheetPartsContext, useSheet, useSheetParts } from './sheet.context';
+import {
+	SheetContext,
+	SheetInHeaderContext,
+	SheetPartsContext,
+	useInSheetHeader,
+	useSheet,
+	useSheetParts,
+} from './sheet.context';
 import type { SheetContentProps, SheetPartProps, SheetProps } from './sheet.contract';
 import { useSheetDrag } from './sheet.drag';
 import {
 	sheetBackdrop,
 	sheetGrab,
 	sheetHandle,
+	sheetHeader,
 	sheetPopup,
 	sheetScroll,
 	sheetSubtitle,
@@ -18,7 +26,8 @@ import {
 /**
  * A sheet that rises from the bottom: a real dialog (focus trapped, Escape and the backdrop close it, focus returns to
  * the trigger, the page's scroll locked). Controlled: `open` / `onOpenChange`. Compose `Sheet.Trigger` (optional) and
- * `Sheet.Content` (`Title`, `Description`, then anything). Swiping the handle, the title or the description down closes it.
+ * `Sheet.Content` (`Sheet.Header` holding `Title`, a `Close` and `Description`, then anything). Swiping the handle or the
+ * header down closes it.
  */
 const SheetRoot = ({ open, onOpenChange, children }: SheetProps) => (
 	<SheetContext value={{ close: () => onOpenChange(false) }}>
@@ -80,18 +89,34 @@ const SheetContent = ({
 /** The title: draws `Content`'s `title` unless given children; a swipe zone. */
 const SheetTitle = ({ className, children }: SheetPartProps) => {
 	const { handlers, title } = useSheetParts();
+	const inHeader = useInSheetHeader();
 	return (
-		<Dialog.Title {...handlers} className={cn(sheetTitle, className)}>
+		<Dialog.Title {...(inHeader ? {} : handlers)} className={cn(sheetTitle, className)}>
 			{children ?? title}
 		</Dialog.Title>
 	);
 };
 
 /** A muted line under the title; a swipe zone. */
-const SheetDescription = ({ className, children }: SheetPartProps) => (
-	<Dialog.Description {...useSheetParts().handlers} className={cn(sheetSubtitle, className)}>
-		{children}
-	</Dialog.Description>
+const SheetDescription = ({ className, children }: SheetPartProps) => {
+	const { handlers } = useSheetParts();
+	const inHeader = useInSheetHeader();
+	return (
+		<Dialog.Description {...(inHeader ? {} : handlers)} className={cn(sheetSubtitle, className)}>
+			{children}
+		</Dialog.Description>
+	);
+};
+
+/**
+ * The sheet's header: the title row (`Title`, a `Close` beside it) and the `Description`, held at the top while the rest
+ * scrolls (native draws it above its scroll view), and one swipe zone: a pull down anywhere in it closes the sheet, its
+ * ✕ keeps its click. `Title` / `Description` outside a `Header` still work, each its own swipe zone.
+ */
+const SheetHeader = ({ className, children }: SheetPartProps) => (
+	<div data-slot="sheet-header" {...useSheetParts().handlers} className={cn(sheetHeader, className)}>
+		<SheetInHeaderContext value>{children}</SheetInHeaderContext>
+	</div>
 );
 
 export type SheetCloseProps = {
@@ -102,7 +127,7 @@ export type SheetCloseProps = {
 	children?: ReactNode;
 };
 
-/** A visible close button for a header: compose it in `Content`, first for it to be first in the tab order. */
+/** A visible close button for the header: compose it in `Sheet.Header` beside the title, in a flex row (see the catalog). */
 const SheetClose = ({ label, className, children }: SheetCloseProps) => (
 	<Dialog.Close
 		aria-label={label}
@@ -126,6 +151,7 @@ export const Sheet = Object.assign(SheetRoot, {
 	Title: SheetTitle,
 	Description: SheetDescription,
 	Close: SheetClose,
+	Header: SheetHeader,
 });
 
 export type { SheetContentProps, SheetPartProps, SheetProps } from './sheet.contract';

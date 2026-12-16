@@ -5,3 +5,6 @@ export const inputField =
 
 /** The skeleton bone: the field's silhouette. */
 export const inputSkeletonBone = 'h-9 w-full rounded-input';
+
+/** Native: the text in its box, through `style` (react-native-css has no class for either): no font padding, centred. */
+export const inputNativeText = { includeFontPadding: false, textAlignVertical: 'center' } as const;

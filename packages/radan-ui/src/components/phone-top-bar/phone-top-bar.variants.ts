@@ -31,3 +31,30 @@ export const phoneTopBarTitleVariants = cva(
 export const phoneTopBarActionsVariants = cva('ml-auto flex items-center gap-2');
 
 export const phoneTopBarSkeletonVariants = cva('flex items-center gap-2 p-4 max-md:px-4 max-md:py-2.5');
+
+// Native (react-native-css): no `md` breakpoint (always the phone bar), no `sticky` (the app places the bar above its
+// screen's scroll view), no `:has()` (the bar hides its menu button through context while a back arrow is mounted),
+// no `hover:` (`active:` is the press feedback), no `truncate` (`numberOfLines={1}`), line heights in px. The two web
+// layers (backdrop + header) are one View: the background, the scrolled border and the status bar's inset on the bar.
+
+/** Native: the bar, 65 px under the status bar (10 + 44 + 10 + the 1 px border); without a SafeAreaProvider the calc() does not resolve and `py-2.5` keeps the 10 px. */
+export const phoneTopBarNative = cva(
+	'flex-row items-center gap-2 border-b bg-background px-4 py-2.5 pt-[calc(env(safe-area-inset-top,0px)+10px)]',
+	{
+		variants: { scrolled: { true: 'border-border', false: 'border-transparent' } },
+		defaultVariants: { scrolled: false },
+	},
+);
+
+/** Native: the menu toggle and the back arrow share the leading 44 px slot (the web's fixed arrow over the menu's place). */
+export const phoneTopBarNativeButton = '-ml-1 size-11 shrink-0 items-center justify-center rounded-lg active:bg-muted';
+
+/** Native: the title, 20 px semibold on a 30 px line (`leading-normal`), one line with an ellipsis. */
+export const phoneTopBarNativeTitle = 'flex-1 text-[20px] leading-[30px] font-semibold tracking-tight text-foreground';
+
+/** Native: the right-hand controls in a row. */
+export const phoneTopBarNativeActions = 'ml-auto flex-row items-center gap-2';
+
+/** Native: the skeleton keeps the bar's box (inset, padding, the transparent border) so nothing moves when it swaps. */
+export const phoneTopBarNativeSkeleton =
+	'flex-row items-center gap-2 border-b border-transparent px-4 py-2.5 pt-[calc(env(safe-area-inset-top,0px)+10px)]';

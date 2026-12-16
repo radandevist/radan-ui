@@ -1,0 +1,235 @@
+import { readFileSync } from 'node:fs';
+
+import { BoneRegion } from '@radandevist/radan-ui/bone-region';
+import { Button } from '@radandevist/radan-ui/button';
+import { ResponsiveMenu } from '@radandevist/radan-ui/responsive-menu';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+import { AccessibilityInfo, View } from 'react-native';
+import { registerCSS } from 'react-native-css/jest';
+import { colorScheme } from 'react-native-css/native';
+
+const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
+beforeEach(() => {
+	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
+});
+
+type Host = { type: unknown; props: Record<string, unknown>; children: (Host | string)[]; parent: Host | null };
+const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+const styleOf = (node: unknown) => flat((node as Host).props.style);
+const kids = (node: unknown) => (node as Host).children.filter((child): child is Host => typeof child !== 'string');
+const resolved = async (className: string) => {
+	await render(<View testID="ref" className={className} />);
+	return styleOf(screen.getByTestId('ref'));
+};
+
+beforeAll(() => {
+	jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+	jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(() => ({ remove: () => undefined }));
+});
+
+const Menu = ({ onChange, allowCurrent }: { onChange?: (value: string) => void; allowCurrent?: boolean }) => {
+	const [value, setValue] = useState('week');
+	return (
+		<ResponsiveMenu
+			value={value}
+			allowCurrent={allowCurrent}
+			onChange={(next) => {
+				setValue(next);
+				onChange?.(next);
+			}}
+		>
+			<ResponsiveMenu.Trigger>Period</ResponsiveMenu.Trigger>
+			<ResponsiveMenu.Content title="Period">
+				<ResponsiveMenu.Title />
+				<ResponsiveMenu.Subtitle>What the totals cover</ResponsiveMenu.Subtitle>
+				<ResponsiveMenu.Heading>Dropdown only</ResponsiveMenu.Heading>
+				<ResponsiveMenu.Option value="day">
+					<ResponsiveMenu.Option.Icon>
+						<View testID="glyph" />
+					</ResponsiveMenu.Option.Icon>
+					<ResponsiveMenu.Option.Label>Today</ResponsiveMenu.Option.Label>
+					<ResponsiveMenu.Option.Meta>12</ResponsiveMenu.Option.Meta>
+				</ResponsiveMenu.Option>
+				<ResponsiveMenu.Option value="week">
+					<ResponsiveMenu.Option.Label>This week</ResponsiveMenu.Option.Label>
+					<ResponsiveMenu.Option.Meta>84</ResponsiveMenu.Option.Meta>
+				</ResponsiveMenu.Option>
+				<ResponsiveMenu.Separator />
+				<ResponsiveMenu.Option value="year" disabled>
+					<ResponsiveMenu.Option.Label>This year</ResponsiveMenu.Option.Label>
+				</ResponsiveMenu.Option>
+			</ResponsiveMenu.Content>
+		</ResponsiveMenu>
+	);
+};
+
+const open = async () => fireEvent.press(screen.getByRole('button', { name: 'Period' }));
+const option = (name: string) => screen.getByRole('menuitem', { name: new RegExp(name) });
+
+test('native is always the sheet: the trigger opens it, the options in a menu named by `title`, the title a heading; Heading draws nothing', async () => {
+	await render(<Menu />);
+	expect(screen.queryByRole('menuitem')).toBeNull();
+	await open();
+	// The options' container carries the menu role and name (a container, not one accessible node: its items stay reachable).
+	expect(option('Today').parent?.props).toMatchObject({ accessibilityRole: 'menu', accessibilityLabel: 'Period' });
+	expect(screen.getByRole('header', { name: 'Period' })).toBeTruthy();
+	expect(screen.getByText('What the totals cover')).toBeTruthy();
+	expect(screen.queryByText('Dropdown only')).toBeNull();
+});
+
+test('options are menuitems with their selected and disabled state', async () => {
+	await render(<Menu />);
+	await open();
+	expect(option('Today').props.accessibilityState).toMatchObject({ selected: false, disabled: false });
+	expect(option('This week').props.accessibilityState).toMatchObject({ selected: true });
+	expect(option('This year').props.accessibilityState).toMatchObject({ disabled: true });
+});
+
+test('picking: onChange gets the value and the sheet closes; the chosen one only closes; a disabled one does nothing', async () => {
+	const onChange = jest.fn();
+	await render(<Menu onChange={onChange} />);
+	await open();
+	await fireEvent.press(option('This week'));
+	expect(onChange).not.toHaveBeenCalled();
+	await open();
+	await fireEvent.press(option('This year'));
+	expect(onChange).not.toHaveBeenCalled();
+	await fireEvent.press(option('Today'));
+	expect(onChange).toHaveBeenCalledWith('day');
+});
+
+test('allowCurrent: picking the chosen option still calls onChange', async () => {
+	const onChange = jest.fn();
+	await render(<Menu onChange={onChange} allowCurrent />);
+	await open();
+	await fireEvent.press(option('This week'));
+	expect(onChange).toHaveBeenCalledWith('week');
+});
+
+test('the row: 52 px, 16 px sides, 14 px gap, a row; the chosen one ringed 2 px in the primary colour and checked; disabled at 40 %', async () => {
+	const primary = (await resolved('bg-primary')).backgroundColor;
+	await render(<Menu />);
+	await open();
+	expect(styleOf(option('Today'))).toMatchObject({ height: 52, paddingInline: 16, gap: 14, flexDirection: 'row' });
+	expect(styleOf(option('Today')).boxShadow).toBeUndefined();
+	const ring = styleOf(option('This week')).boxShadow as { inset: boolean; spreadDistance: number; color: string }[];
+	expect(ring[0]).toMatchObject({ inset: true, spreadDistance: 2, color: primary });
+	// The check: the last part of the chosen row only, an 18 px slot hidden from the screen reader.
+	const check = kids(option('This week')).at(-1);
+	expect(styleOf(check)).toMatchObject({ width: 18, height: 18 });
+	expect(check?.props.accessibilityElementsHidden).toBe(true);
+	expect(kids(option('Today')).length).toBe(3);
+	expect(styleOf(option('This year')).opacity).toBe(0.4);
+});
+
+test('label 15 px on a 20 px line, one line (it truncates); meta 13 px muted and never shrinks; the icon 20 px, its glyph muted at full size', async () => {
+	const muted = (await resolved('text-muted-foreground')).color;
+	await render(<Menu />);
+	await open();
+	const label = screen.getByText('Today');
+	expect(label.props.numberOfLines).toBe(1);
+	expect(styleOf(label)).toMatchObject({ fontSize: 15, lineHeight: 20, flexGrow: 1, minWidth: 0 });
+	const meta = screen.getByText('12');
+	expect(styleOf(meta)).toMatchObject({ fontSize: 13, flexShrink: 0, paddingLeft: 12, color: muted });
+	const glyph = screen.getByTestId('glyph', { includeHiddenElements: true });
+	expect(styleOf(glyph.parent)).toMatchObject({ width: 20, height: 20 });
+	expect(styleOf(glyph)).toMatchObject({ width: '100%', height: '100%', color: muted });
+});
+
+test('the separator: a 1 px hairline 16 px in from the sides, hidden from the screen reader', async () => {
+	await render(<Menu />);
+	await open();
+	const sep = kids(option('This week').parent).find((node) => styleOf(node).height === 1);
+	expect(styleOf(sep)).toMatchObject({ height: 1, marginInline: 16 });
+	expect(sep?.props.accessibilityElementsHidden).toBe(true);
+});
+
+test('skeleton: the real row frame (52 px, sides, gap), the icon 20 px, the label bone in its 20 px line box, the meta 12 px from it', async () => {
+	await render(<Menu />);
+	await open();
+	const { backgroundColor: _pressed, ...frame } = styleOf(option('Today'));
+	const labelLine = styleOf(screen.getByText('Today')).lineHeight;
+	await render(
+		<BoneRegion label="Chargement…">
+			<ResponsiveMenu.Option.Skeleton>
+				<ResponsiveMenu.Option.Icon.Skeleton />
+				<ResponsiveMenu.Option.Label.Skeleton width="w-24" />
+				<ResponsiveMenu.Option.Meta.Skeleton width="w-8" />
+			</ResponsiveMenu.Option.Skeleton>
+		</BoneRegion>,
+	);
+	const region = screen.getByLabelText('Chargement…', { hidden: true });
+	expect(region.props.accessibilityState).toMatchObject({ busy: true });
+	const [row] = kids(region);
+	expect(styleOf(row)).toMatchObject(frame);
+	const [icon, label, meta] = kids(row);
+	expect(styleOf(icon)).toMatchObject({ width: 20, height: 20 });
+	expect(styleOf(label)).toMatchObject({ flexGrow: 1, minWidth: 0 });
+	expect(styleOf(kids(label)[0]).height).toBe(labelLine);
+	expect(styleOf(meta)).toMatchObject({ flexShrink: 0, paddingLeft: 12 });
+	expect(styleOf(kids(meta)[0]).height).toBe(20);
+	expect(styleOf(kids(kids(meta)[0])[0]).width).toBe(32);
+});
+
+test('the check is drawn in the foreground colour, the primary in dark (the web: text-foreground dark:text-primary)', async () => {
+	const foreground = (await resolved('border-foreground')).borderColor;
+	const stroke = () => kids(kids(option('This week')).at(-1))[0];
+	await render(<Menu />);
+	await open();
+	expect(styleOf(stroke())).toMatchObject({ borderColor: foreground, transform: [{ rotateZ: '45deg' }] });
+	// `dark:` follows the app's colour scheme (the system, or NativeWind's colorScheme.set), as every native `dark:`.
+	colorScheme.set('dark');
+	try {
+		const darkPrimary = (await resolved('border-primary')).borderColor;
+		await render(<Menu />);
+		await open();
+		expect(styleOf(stroke()).borderColor).toBe(darkPrimary);
+		expect(darkPrimary).not.toBe(foreground);
+	} finally {
+		colorScheme.set('light');
+	}
+});
+
+test('the title and the subtitle sit above the menu container, not inside it (they are not menu items)', async () => {
+	await render(<Menu />);
+	await open();
+	const menu = option('Today').parent;
+	const inMenu = (node: Host | null): boolean => (node ? node === (menu as unknown) || inMenu(node.parent) : false);
+	const titleNode = screen.getByRole('header', { name: 'Period' }) as unknown as Host;
+	expect(inMenu(titleNode)).toBe(false);
+	expect(inMenu(screen.getByText('What the totals cover') as unknown as Host)).toBe(false);
+	expect(inMenu(option('Today') as unknown as Host)).toBe(true);
+});
+
+// Review round 5: the menu's title and subtitle go in the sheet's `Header`, out of the scroll view (the fixed top drag zone).
+test('the title and the subtitle sit outside the scroll view (the sheet header); the options scroll', async () => {
+	await render(<Menu />);
+	await open();
+	const inScroll = (node: Host | null | undefined): boolean =>
+		node ? Boolean(node.props.onScroll) || inScroll(node.parent) : false;
+	expect(inScroll(screen.getByRole('header', { name: 'Period' }) as unknown as Host)).toBe(false);
+	expect(inScroll(screen.getByText('What the totals cover') as unknown as Host)).toBe(false);
+	expect(inScroll(option('Today') as unknown as Host)).toBe(true);
+});
+
+test('Trigger `render={<Button />}` with children: the Button shows "Trier", keeps its own press and opens the menu', async () => {
+	const own = jest.fn();
+	const Sorted = () => {
+		const [value, setValue] = useState('a');
+		return (
+			<ResponsiveMenu value={value} onChange={setValue}>
+				<ResponsiveMenu.Trigger render={<Button onPress={own} />}>Trier</ResponsiveMenu.Trigger>
+				<ResponsiveMenu.Content title="Tri">
+					<ResponsiveMenu.Option value="a">
+						<ResponsiveMenu.Option.Label>A</ResponsiveMenu.Option.Label>
+					</ResponsiveMenu.Option>
+				</ResponsiveMenu.Content>
+			</ResponsiveMenu>
+		);
+	};
+	await render(<Sorted />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Trier' }));
+	expect(own).toHaveBeenCalledTimes(1);
+	expect(option('A')).toBeTruthy();
+});

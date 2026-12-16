@@ -1,62 +1,6 @@
 {
-	"page-transition": {
-		"reason": "Native uses the platform's own stack navigator; only PageBack and the style helpers could carry over",
-		"issue": "https://github.com/radandevist/radan-ui/issues/49"
-	},
-	"toast": {
-		"reason": "ShopKartOS has no native toast yet; the web card ships first",
-		"issue": "https://github.com/radandevist/radan-ui/issues/47"
-	},
-	"input": {
-		"reason": "The native field (TextInput) follows once the web one is used by the apps",
-		"issue": "https://github.com/radandevist/radan-ui/issues/58"
-	},
-	"phone-top-bar": {
-		"reason": "Native has its own stack header; the bar mirrors ShopKartOS's phone header, a web shell piece",
-		"issue": "https://github.com/radandevist/radan-ui/issues/80"
-	},
-	"app-state": {
-		"reason": "Native has no such screens yet (ShopKartOS's app shows an ActivityIndicator); the block is web-only",
-		"issue": "https://github.com/radandevist/radan-ui/issues/92"
-	},
 	"data-table": {
 		"reason": "The list table is a web desktop layout (sticky header, sideways scroll, hover); the phone shows the caller's cards",
 		"issue": "https://github.com/radandevist/radan-ui/issues/96"
-	},
-	"collapse": {
-		"reason": "The animation is a CSS grid track; native has its own layout animation",
-		"issue": "https://github.com/radandevist/radan-ui/issues/98"
-	},
-	"tabs": {
-		"reason": "The bars are web layouts (sticky, sideways scroll, hover, anchors); native has its own tab bars and the phone's segmented control is not promoted yet",
-		"issue": "https://github.com/radandevist/radan-ui/issues/107"
-	},
-	"stepper": {
-		"reason": "Web first: built on the web Button and a typed input; the native stepper follows once an app needs it",
-		"issue": "https://github.com/radandevist/radan-ui/issues/121"
-	},
-	"responsive-menu": {
-		"reason": "A web layout: the phone sheet and the desktop dropdown switch by CSS media query; native has its own action sheets and menus",
-		"issue": "https://github.com/radandevist/radan-ui/issues/122"
-	},
-	"sheet": {
-		"reason": "A web layout: the sheet is a Base UI dialog pinned to the bottom edge with a CSS drag; native has its own action sheets",
-		"issue": "https://github.com/radandevist/radan-ui/issues/129"
-	},
-	"split-bar": {
-		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet; the native bar (Views with flexGrow) follows once an app needs it",
-		"issue": "https://github.com/radandevist/radan-ui/issues/123"
-	},
-	"data-row": {
-		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet (dl / dt / dd semantics); the native row follows once an app needs it",
-		"issue": "https://github.com/radandevist/radan-ui/issues/124"
-	},
-	"callout": {
-		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet; the native line follows once an app needs it",
-		"issue": "https://github.com/radandevist/radan-ui/issues/125"
-	},
-	"disclosure": {
-		"reason": "Built on the web Collapse (a CSS grid track); native has its own layout animation. Web first: the one consumer is ShopKartOS's web estimation sheet; the native row follows once an app needs it",
-		"issue": "https://github.com/radandevist/radan-ui/issues/134"
 	}
 }

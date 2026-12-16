@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import type { ToasterLabels, ToasterProps } from './toast.contract';
-import { toast, Toast, Toaster } from './toast.web';
+import type { ToasterLabels } from './toast.contract';
+import { toast, Toast, Toaster, type ToasterProps } from './toast.web';
 
 const labels: ToasterLabels = {
 	default: 'Notice',

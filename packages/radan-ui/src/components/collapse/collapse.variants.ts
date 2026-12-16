@@ -61,3 +61,30 @@ export const collapseContent = (axis: CollapseAxis, from: CollapseFrom, open: bo
 	}
 	return `${closed} [transform:translateX(-10px)_scale(0.94)] [transform-origin:left_center]`;
 };
+
+// Native (react-native-css): no grid tracks, no transitions, no `filter`. `collapse.native.tsx` animates the room's
+// height (`y`) or width (`x`) with React Native's LayoutAnimation between these two static states; the content is
+// clipped, not faded. The gap given back is the same `--collapse-gap` variable, with one difference: react-native-css
+// reads a zero variable as unset (the 16 / 8 px fallback wins), so on native a zero gap is written `[--collapse-gap:0.01px]`.
+
+/**
+ * Native: the room, open (natural size) or closed (no size, the gap given back, clipped). Closed on `x`, `collapse.native.tsx`
+ * sets its overflow to `scroll` through `style` (react-native-css drops that value; clipped like `hidden` on both
+ * platforms): Yoga then measures the content at its own width instead of the
+ * room's 0 px, so the text never wraps a word per line (with `hidden` the invisible room grew hundreds of dp tall and
+ * pushed the page away, device report D1) and only the width animates. Once the close has landed (`landed`), the room
+ * drops its height too, at once; an open gives it back at once, then animates the width.
+ */
+export const collapseNativeRoom = (axis: CollapseAxis, from: CollapseFrom, open: boolean, landed = false) => {
+	if (axis === 'y') {
+		return open ? 'overflow-hidden' : 'h-0 overflow-hidden [margin-top:calc(var(--collapse-gap,16px)*-1)]';
+	}
+	if (open) {
+		return from === 'right' ? 'flex-row justify-end overflow-hidden' : 'flex-row overflow-hidden';
+	}
+	const closed =
+		from === 'right'
+			? 'w-0 flex-row justify-end overflow-hidden [margin-right:calc(var(--collapse-gap,8px)*-1)]'
+			: 'w-0 flex-row overflow-hidden [margin-left:calc(var(--collapse-gap,8px)*-1)]';
+	return landed ? `${closed} h-0` : closed;
+};

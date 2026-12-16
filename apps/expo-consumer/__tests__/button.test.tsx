@@ -170,3 +170,14 @@ test('opacity modifier (bg-foreground/10, the skeleton token) resolves colour-mi
 	console.log('foreground/10', flat(screen.getByTestId('v').props.style).backgroundColor);
 	expect(String(flat(screen.getByTestId('v').props.style).backgroundColor)).toMatch(/^(#|rgba?\()/);
 });
+
+test('label line heights come from the text-size tokens (text-sm 20, text-xs 16), not a spacing leading-<n>', async () => {
+	await render(
+		<>
+			<Button>Go</Button>
+			<Button size="xs">Small</Button>
+		</>,
+	);
+	expect(flat(screen.getByText('Go').props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
+	expect(flat(screen.getByText('Small').props.style)).toMatchObject({ fontSize: 12, lineHeight: 16 });
+});

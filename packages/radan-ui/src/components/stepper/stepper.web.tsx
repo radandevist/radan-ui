@@ -2,7 +2,7 @@ import { useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, us
 
 import { cn } from '../../lib/cn';
 import { Button } from '../button/button.web';
-import { FrameContext, StepperContext, useStepper, type StepperState } from './stepper.context';
+import { FrameContext, StepperContext, useStepper } from './stepper.context';
 import type {
 	StepperButtonProps,
 	StepperFrameProps,
@@ -10,17 +10,12 @@ import type {
 	StepperUnitProps,
 	StepperValueProps,
 } from './stepper.contract';
-import { autoStep, clamp, formatNumber, parseNumber, snapToGrid, stepFree } from './stepper.math';
+import { autoStep, clamp, formatNumber, parseNumber } from './stepper.math';
 import { StepperSkeleton } from './stepper.skeleton.web';
+import { leaveField, stepBy, stepFrom, typeText, useTypingReset } from './stepper.typing';
 import { stepperFrame, stepperFrameValue, stepperRoot, stepperUnitText, stepperValue } from './stepper.variants';
 
 const asTyped = (text: string) => text;
-
-// The value one step from `n` (a NaN value steps from 0), within the bounds.
-const stepFrom = (n: number, direction: 1 | -1, { step, min, max, snap }: StepperState) => {
-	const from = Number.isNaN(n) ? 0 : n;
-	return clamp(snap ? snapToGrid(from + direction * step, step, min) : stepFree(from, direction * step), min, max);
-};
 
 // 40 px visible (icon-lg), 44 px touch target through an invisible ::after. In the frame: 24 px (28 px below md), the
 // ::after reaching 44 px below md.
@@ -179,35 +174,9 @@ const StepperValue = ({
 }: StepperValueProps) => {
 	const state = useStepper();
 	const framed = useContext(FrameContext);
-	const {
-		value,
-		min,
-		max,
-		step,
-		disabled,
-		snap,
-		auto,
-		unit,
-		valueRef,
-		parse,
-		format,
-		sanitize,
-		set,
-		setTyped,
-		typing,
-		setTyping,
-	} = state;
+	const { value, min, max, step, disabled, auto, unit, valueRef, format, typing } = state;
 	const [focused, setFocused] = useState(false);
-	// A value set from elsewhere (a button, a form reset) or an `invalid` that is lifted shows through while the field has no focus.
-	const seen = useRef({ value, invalid });
-	useEffect(() => {
-		const valueMoved = !Object.is(seen.current.value, value);
-		const lifted = seen.current.invalid && !invalid;
-		seen.current = { value, invalid };
-		if (!focused && typing !== undefined && (valueMoved || lifted)) {
-			setTyping(undefined);
-		}
-	}, [value, invalid, focused, typing, setTyping]);
+	useTypingReset(invalid, focused, state);
 	// An `autoFocus` field has the focus before any handler is attached.
 	useLayoutEffect(() => setFocused(document.activeElement === valueRef.current), [valueRef]);
 	// SAFETY: the handle is read after mount, when `valueRef` holds the input. The caller's ref gets the same node.
@@ -229,29 +198,11 @@ const StepperValue = ({
 			inputMode={inputMode ?? (Number.isInteger(step) && !auto ? 'numeric' : 'decimal')}
 			disabled={disabled}
 			value={typing ?? shown}
-			onChange={(e) => {
-				const text = sanitize(e.target.value);
-				setTyping(text);
-				if (text.trim() === '') {
-					if (state.onEmpty) {
-						state.onEmpty();
-					} else {
-						set(Number.isFinite(min) ? min : 0);
-					}
-					return;
-				}
-				const n = parse(text);
-				if (Number.isFinite(n)) {
-					setTyped(n);
-				} else {
-					state.onInvalid?.();
-				}
-			}}
+			onChange={(e) => typeText(e.target.value, state)}
 			onKeyDown={(e) => {
 				if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.nativeEvent.isComposing) {
 					e.preventDefault();
-					setTyping(undefined);
-					set(stepFrom(Number.isNaN(value) ? value : clamp(value, min, max), e.key === 'ArrowUp' ? 1 : -1, state));
+					stepBy(e.key === 'ArrowUp' ? 1 : -1, state);
 				}
 				onKeyDown?.(e);
 			}}
@@ -261,14 +212,7 @@ const StepperValue = ({
 			}}
 			onBlur={(e) => {
 				setFocused(false);
-				// A rejected (invalid) text stays as typed, for the form to show. Otherwise the typed number is clamped and, with
-				// a grid, lands on it once typing is over, not while it goes on; a blur without typing changes nothing.
-				if (!invalid) {
-					if (typing !== undefined && !Number.isNaN(value)) {
-						set(snap ? snapToGrid(clamp(value, min, max), step, min) : value);
-					}
-					setTyping(undefined);
-				}
+				leaveField(invalid, state);
 				onBlur?.(e);
 			}}
 			className={cn(
