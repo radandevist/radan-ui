@@ -1,5 +1,5 @@
 import { type CSSProperties, useSyncExternalStore } from 'react';
-import { Toaster as Sonner } from 'sonner';
+import { Toaster as Sonner, type ToasterProps as SonnerToasterProps } from 'sonner';
 
 import { cn } from '../../lib/cn';
 import {
@@ -13,7 +13,7 @@ import {
 	ToastTime,
 	ToastTitle,
 } from './toast.card.web';
-import type { ToasterProps } from './toast.contract';
+import type { ToasterBaseProps } from './toast.contract';
 import {
 	ToastActionSkeleton,
 	ToastContentSkeleton,
@@ -25,6 +25,17 @@ import {
 	ToastTitleSkeleton,
 } from './toast.skeleton.web';
 import { toastCard } from './toast.variants';
+
+/**
+ * The web `<Toaster />`: the shared props, and everything else sonner's `<Toaster>` takes passes through (`duration`,
+ * `dir`, `hotkey`, `position`, `offset`, `expand`, `visibleToasts`, `className`, …), except what the card owns. No
+ * `closeButton`: the apps' rule is no visible ✕ (a toast closes by timeout, swipe or its action), so it is not offered.
+ */
+export type ToasterProps = Omit<
+	SonnerToasterProps,
+	'icons' | 'style' | 'toastOptions' | 'theme' | 'containerAriaLabel' | 'closeButton'
+> &
+	ToasterBaseProps;
 
 const MD = '(min-width: 768px)';
 const subscribe = (notify: () => void) => {
@@ -135,8 +146,8 @@ export const Toast = Object.assign(ToastRoot, {
 
 export type {
 	ToastActionProps,
+	ToasterBaseProps,
 	ToasterLabels,
-	ToasterProps,
 	ToastPartProps,
 	ToastProps,
 	ToastSkeletonProps,

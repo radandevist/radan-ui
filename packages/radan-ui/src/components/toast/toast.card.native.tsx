@@ -1,0 +1,162 @@
+import { Children, cloneElement, createContext, isValidElement, use, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+
+import { cn } from '../../lib/cn';
+import { useReducedMotion } from '../../lib/reduced-motion.native';
+import type { ToastPartProps, ToastProps, ToastType } from './toast.contract';
+import {
+	toastIconVariants,
+	toastNativeAction,
+	toastNativeActionText,
+	toastNativeContent,
+	toastNativeDescription,
+	toastNativeInk,
+	toastNativeLabel,
+	toastNativeMark,
+	toastNativeNoIcon,
+	toastNativeTile,
+	toastNativeTime,
+	toastNativeTitle,
+	toastNativeWithAction,
+	toastSurface,
+} from './toast.variants';
+
+/** The action chip's props on native (the web takes the `button` element's). */
+export type ToastActionNativeProps = {
+	onPress?: () => void;
+	/** The accessible name when the label alone is not enough. */
+	accessibilityLabel?: string;
+	className?: string;
+	children?: ReactNode;
+};
+
+// The glyphs are drawn (no svg on native), each in its tone: a ring with a check (success), a ring with « i » (info), a
+// diamond with « ! » (warning), an octagon-ish square with « ! » (error), the platform spinner (loading; a still ring
+// under reduced motion). The shape differs per type, so the tone is never told by colour alone; the label says it too.
+const Mark = ({ type, children }: { type: ToastType; children: string }) => (
+	<Text className={cn('text-[12px] leading-[14px] font-bold', toastNativeMark[type])}>{children}</Text>
+);
+
+const Glyph = ({ type }: { type: Exclude<ToastType, 'default'> }) => {
+	const still = useReducedMotion();
+	const ink = toastNativeInk[type];
+	switch (type) {
+		case 'success':
+			return (
+				<View className={cn('size-5 items-center justify-center rounded-full border-2', ink)}>
+					<View className={cn('mb-[2px] h-[8px] w-[4.5px] rotate-45 border-r-2 border-b-2', ink)} />
+				</View>
+			);
+		case 'info':
+			return (
+				<View className={cn('size-5 items-center justify-center rounded-full border-2', ink)}>
+					<Mark type={type}>i</Mark>
+				</View>
+			);
+		case 'warning':
+			return (
+				<View className="size-5 items-center justify-center">
+					<View className={cn('absolute size-[15px] rotate-45 rounded-[3px] border-2', ink)} />
+					<Mark type={type}>!</Mark>
+				</View>
+			);
+		case 'error':
+			return (
+				<View className={cn('size-5 items-center justify-center rounded-[6px] border-2', ink)}>
+					<Mark type={type}>!</Mark>
+				</View>
+			);
+		case 'loading':
+			if (still) {
+				return <View className={cn('size-5 rounded-full border-2 border-t-transparent', ink)} />;
+			}
+			return <ActivityIndicator size="small" className={toastNativeMark.loading} />;
+	}
+};
+
+/** The 40 px icon tile of a type, tinted at 15 %: what the `Toaster` and `Toast.Icon` both render. */
+export const ToastTile = ({
+	type,
+	children,
+	className,
+}: {
+	type: ToastType;
+	children?: ReactNode;
+	className?: string;
+}) => (
+	<View
+		accessibilityElementsHidden
+		importantForAccessibility="no-hide-descendants"
+		className={cn(toastIconVariants({ type }), toastNativeTile[type], className)}
+	>
+		{children ?? (type === 'default' ? null : <Glyph type={type} />)}
+	</View>
+);
+
+const TypeContext = createContext<ToastType>('default');
+// `alert` interrupts, `status` waits for a pause (the web's role="alert" / role="status").
+const liveRegion = { alert: 'assertive', status: 'polite' } as const;
+// Whether the card has a tile: a plain card's text column takes the tile's room (the web's `:has([data-toast-icon])`).
+const IconlessContext = createContext(false);
+
+/**
+ * The card surface. `role="alert"` makes it an assertive live region on Android and an alert on iOS, `status` a polite
+ * one; none by default (the `Toaster` announces its toasts itself).
+ */
+export const ToastRoot = ({ type = 'default', role, className, children }: ToastProps) => {
+	const parts = Children.toArray(children);
+	const has = (part: typeof ToastIcon | typeof ToastAction) =>
+		parts.some((child) => isValidElement(child) && child.type === part);
+	return (
+		<TypeContext value={type}>
+			<IconlessContext value={!has(ToastIcon)}>
+				<View
+					accessibilityRole={role === 'alert' ? 'alert' : undefined}
+					accessibilityLiveRegion={role && liveRegion[role]}
+					className={cn(toastSurface, 'flex-row', has(ToastAction) && toastNativeWithAction, className)}
+				>
+					{children}
+				</View>
+			</IconlessContext>
+		</TypeContext>
+	);
+};
+
+/** The tile; without children it shows the glyph of the toast's `type`, with children your own icon (sized 20 px). */
+export const ToastIcon = ({ className, children }: ToastPartProps) => {
+	const type = use(TypeContext);
+	return (
+		<ToastTile type={type} className={className}>
+			{isValidElement<{ className?: string }>(children)
+				? cloneElement(children, { className: cn('size-5', toastNativeMark[type], children.props.className) })
+				: children}
+		</ToastTile>
+	);
+};
+export const ToastContent = ({ className, children }: ToastPartProps) => (
+	<View className={cn(toastNativeContent, use(IconlessContext) && toastNativeNoIcon, className)}>{children}</View>
+);
+export const ToastLabel = ({ className, children }: ToastPartProps) => (
+	<Text numberOfLines={1} className={cn(toastNativeLabel, className)}>
+		{children}
+	</Text>
+);
+export const ToastTitle = ({ className, children }: ToastPartProps) => (
+	<Text className={cn(toastNativeTitle, className)}>{children}</Text>
+);
+export const ToastDescription = ({ className, children }: ToastPartProps) => (
+	<Text className={cn(toastNativeDescription, className)}>{children}</Text>
+);
+export const ToastTime = ({ className, children }: ToastPartProps) => (
+	<Text className={cn(toastNativeTime, className)}>{children}</Text>
+);
+export const ToastAction = ({ onPress, accessibilityLabel, className, children }: ToastActionNativeProps) => (
+	<Pressable
+		accessibilityRole="button"
+		accessibilityLabel={accessibilityLabel}
+		onPress={onPress}
+		className={cn(toastNativeAction, className)}
+	>
+		<Text className={toastNativeActionText}>{children}</Text>
+	</Pressable>
+);

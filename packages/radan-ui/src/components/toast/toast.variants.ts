@@ -47,3 +47,54 @@ export const toastContent =
 export const toastRoot = cn(toastSurface, 'has-[[data-toast-action]]:min-h-[76px]');
 export const toastAction =
 	'flex h-8 shrink-0 cursor-pointer items-center self-end rounded-md bg-secondary px-3 font-[inherit] text-[13px] font-medium text-foreground max-md:h-11';
+
+// Native (react-native-css): no `:has()` (the plain card's spacer and the action's 76 px come from the native file, which
+// sees its children), no text inheritance from a View (each Text gets its type below), unitless `leading-[1.3]` is not a
+// ratio there (line heights in px), no svg and no `currentColor` (the glyphs are drawn Views given their tone's colour).
+// `bg-current/15` is the tile's tone at 15 %: one class per tone here.
+
+/** Native: the tile's tint per type (the web's `bg-current/15`). */
+export const toastNativeTile = {
+	default: 'bg-muted-foreground/15',
+	success: 'bg-status-success/15',
+	error: 'bg-destructive/15',
+	warning: 'bg-status-warning/15',
+	info: 'bg-[color:var(--radan-ui-status-open-foreground)]/15',
+	loading: 'bg-muted-foreground/15',
+} as const;
+/** Native: the drawn glyph's strokes per type (the web's `text-*` read as `currentColor`). */
+export const toastNativeInk = {
+	default: 'border-muted-foreground',
+	success: 'border-status-success',
+	error: 'border-destructive',
+	warning: 'border-status-warning',
+	info: 'border-[color:var(--radan-ui-status-open-foreground)]',
+	loading: 'border-muted-foreground',
+} as const;
+/** Native: the glyph's mark (« i », « ! ») per type. */
+export const toastNativeMark = {
+	default: 'text-muted-foreground',
+	success: 'text-status-success',
+	error: 'text-destructive',
+	warning: 'text-status-warning',
+	info: 'text-[color:var(--radan-ui-status-open-foreground)]',
+	loading: 'text-muted-foreground',
+} as const;
+/** Native: the label's Text, 11 px uppercase on its 14.3 px line, clear of the corner time. */
+export const toastNativeLabel =
+	'mb-0.5 pe-[72px] text-[11px] leading-[14.3px] font-semibold tracking-[0.88px] text-muted-foreground uppercase';
+/** Native: the title's Text, 15 px semibold on a 20.25 px line. */
+export const toastNativeTitle = 'text-[15px] leading-[20.25px] font-semibold text-foreground';
+/** Native: the description's Text, 13 px muted on an 18.2 px line. */
+export const toastNativeDescription = 'mt-0.5 text-[13px] leading-[18.2px] text-muted-foreground';
+/** Native: the corner time's Text, 12 px on a 15.6 px line. */
+export const toastNativeTime = 'absolute top-3.5 end-4 text-xs leading-[15.6px] text-muted-foreground';
+/** Native: the text column; a plain card (no icon tile) gets `toastNativeNoIcon` so its text lines up with the typed cards. */
+export const toastNativeContent = 'min-w-0 flex-1 flex-col gap-0.5';
+export const toastNativeNoIcon = 'ps-[52px]';
+/** Native: a card with an action is 76 px tall so the chip never meets the time (the web's `has-[[data-toast-action]]`). */
+export const toastNativeWithAction = 'min-h-[76px]';
+/** Native: the action chip, 44 px on a phone (the web's `max-md:h-11`), and its label. */
+export const toastNativeAction =
+	'h-11 shrink-0 items-center justify-center self-end rounded-md bg-secondary px-3 active:opacity-80';
+export const toastNativeActionText = 'text-[13px] font-medium text-foreground';

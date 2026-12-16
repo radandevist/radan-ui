@@ -1,5 +1,4 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import type { ToasterProps as SonnerToasterProps } from 'sonner';
 
 export type ToastType = 'default' | 'success' | 'error' | 'warning' | 'info' | 'loading';
 
@@ -7,15 +6,11 @@ export type ToastType = 'default' | 'success' | 'error' | 'warning' | 'info' | '
 export type ToasterLabels = Record<ToastType, string>;
 
 /**
- * The public API of the `<Toaster />` (render it once, near the root); toasts themselves are fired with `toast`.
- * Everything else sonner's `<Toaster>` takes passes through (`duration`, `dir`, `hotkey`, `position`, `offset`,
- * `expand`, `visibleToasts`, `className`, …), except what the card owns. No `closeButton`: the apps' rule is no visible ✕
- * (a toast closes by timeout, swipe or its action), so it is not offered.
+ * What every platform's `<Toaster />` takes (render it once, near the root); toasts themselves are fired with `toast`.
+ * Each platform adds its own: the web passes sonner's props through (`toast.web.tsx`), native its duration and stack
+ * size (`toast.native.tsx`). Sonner's types stay out of this file: a native app has no sonner installed.
  */
-export type ToasterProps = Omit<
-	SonnerToasterProps,
-	'icons' | 'style' | 'toastOptions' | 'theme' | 'containerAriaLabel' | 'closeButton'
-> & {
+export type ToasterBaseProps = {
 	/** The label of each type (« DONE » for `success`, …). */
 	labels: ToasterLabels;
 	/** The accessible name of the notifications region ("Notifications"); sonner appends its hotkey (`alt+T`). */
