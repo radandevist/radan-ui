@@ -178,6 +178,28 @@ declare module 'react-native' {
 			}
 	>;
 	export const Platform: { OS: 'ios' | 'android' | 'web'; isDisableAnimations?: boolean };
+	type Padding = number | string;
+	type PaddingKey =
+		| 'padding'
+		| 'paddingHorizontal'
+		| 'paddingVertical'
+		| 'paddingInline'
+		| 'paddingInlineStart'
+		| 'paddingInlineEnd'
+		| 'paddingBlock'
+		| 'paddingBlockStart'
+		| 'paddingBlockEnd'
+		| 'paddingStart'
+		| 'paddingEnd'
+		| 'paddingTop'
+		| 'paddingRight'
+		| 'paddingBottom'
+		| 'paddingLeft';
+	export const StyleSheet: {
+		flatten: <S extends object>(
+			style: S | readonly S[] | null | undefined,
+		) => (S & { [K in PaddingKey]?: Padding }) | undefined;
+	};
 	export const AccessibilityInfo: {
 		announceForAccessibility: (announcement: string) => void;
 		isReduceMotionEnabled: () => Promise<boolean>;
