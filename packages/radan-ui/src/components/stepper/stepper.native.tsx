@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ComponentRef, type Ref } from 'react';
-import { AccessibilityInfo, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, Text, View, type TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { TextInput } from '../../lib/text-input.native';
 import { buttonVariants } from '../button/button.variants';
-import { inputNativeNoPadding, inputNativeText } from '../input/input.variants';
+import { inputNativeText } from '../input/input.variants';
 import { FrameContext, StepperContext, useStepper } from './stepper.context';
 import type { StepperButtonProps, StepperFrameProps, StepperProps, StepperUnitProps } from './stepper.contract';
 import { autoStep, clamp, formatNumber, parseNumber } from './stepper.math';
@@ -45,7 +46,7 @@ export type StepperValueNativeProps = {
 	onFocus?: () => void;
 	onBlur?: () => void;
 	className?: string;
-	ref?: Ref<ComponentRef<typeof TextInput>>;
+	ref?: Ref<ComponentRef<typeof RNTextInput>>;
 };
 
 const asTyped = (text: string) => text;
@@ -287,7 +288,6 @@ const StepperValue = ({
 			style={tabular}
 			className={cn(
 				framed ? stepperFrameValue : cn(stepperValue, 'focus:ring-3 focus:ring-ring/30'),
-				inputNativeNoPadding,
 				'placeholder:text-muted-foreground',
 				disabled && 'opacity-50',
 				className,

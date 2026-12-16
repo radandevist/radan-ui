@@ -1,10 +1,11 @@
 import type { ComponentProps, ComponentRef, Ref } from 'react';
-import { TextInput } from 'react-native';
+import type { TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { TextInput } from '../../lib/text-input.native';
 import type { InputFieldProps, InputType } from './input.contract';
 import { InputSkeleton } from './input.skeleton.native';
-import { inputField, inputNativePadding, inputNativeText } from './input.variants';
+import { inputField, inputNativeText } from './input.variants';
 
 type TextInputProps = ComponentProps<typeof TextInput>;
 
@@ -24,7 +25,7 @@ export type InputNativeProps = Omit<InputFieldProps, 'autoComplete'> & {
 	onFocus?: () => void;
 	onBlur?: () => void;
 	testID?: string;
-	ref?: Ref<ComponentRef<typeof TextInput>>;
+	ref?: Ref<ComponentRef<typeof RNTextInput>>;
 };
 
 /** The web `type` as React Native keyboard and text options; `date` has no picker in TextInput (a plain text field). */
@@ -72,7 +73,6 @@ const InputRoot = ({
 		style={inputNativeText}
 		className={cn(
 			inputField,
-			inputNativePadding,
 			'placeholder:text-muted-foreground',
 			focusRing,
 			invalid && invalidRing,

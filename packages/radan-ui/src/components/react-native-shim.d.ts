@@ -52,6 +52,7 @@ declare module 'react-native' {
 					width?: `${number}%` | number;
 					flexGrow?: number;
 					transform?: { rotate: string }[];
+					overflow?: 'visible' | 'hidden' | 'scroll';
 				};
 				onResponderGrant?: () => boolean;
 				onTouchStart?: (event: { nativeEvent: { locationX: number; pageX: number; pageY: number } }) => void;
@@ -198,6 +199,11 @@ declare module 'react-native' {
 // The one react-native-css hook a native file reads: a theme variable's value at this point of the tree.
 declare module 'react-native-css/native' {
 	export const useNativeVariable: (name: string) => string | number | undefined;
+	/** Wraps a component so its `className` resolves into `style` (and the mapped props), as react-native-css' own components. */
+	export const styled: <P extends object>(
+		component: import('react').ComponentType<P>,
+		mapping: { className: { target: 'style'; nativeStyleMapping?: Record<string, true | string> } },
+	) => import('react').ComponentType<P>;
 }
 
 // ponytail: every rn-primitives package is `any` at the root (it needs React Native's types); the fixture checks them for real.

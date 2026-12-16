@@ -21,7 +21,7 @@ test("ShopKartOS's field: 36 px, input border, field fill, the hairline ring, 16
 		borderWidth: 1,
 		borderColor: '#e4e4e7',
 		fontSize: 16,
-		paddingInline: 12,
+		paddingLeft: 12,
 	});
 	expect(String(style().backgroundColor)).toMatch(/^#/);
 	expect(typeof style().borderRadius).toBe('number');
@@ -29,18 +29,38 @@ test("ShopKartOS's field: 36 px, input border, field fill, the hairline ring, 16
 });
 
 // Android fills every TextInput edge not set as padding / Left / Right / Top / Bottom… with the EditText theme padding
-// (AndroidTextInputComponentDescriptor.h); `px-3` / `py-1` are padding-inline / padding-block, which it does not count,
-// so the theme padding came back and cut the text at the top of the 36 px field (device report D2).
-test('Android: the text box sets the edges Android counts (12 px sides, no vertical padding), no font padding, centred', async () => {
+// (AndroidTextInputComponentDescriptor.h); `px-*` / `py-*` are padding-inline / padding-block, which it does not count,
+// so the theme padding came back and cut the text at the top of the 36 px field (device report D2). Every edge is made
+// physical after the className resolves, the app's own `px-*` / `py-*` included (tailwind-merge drops ours for them).
+const logical = [
+	'paddingInline',
+	'paddingBlock',
+	'paddingInlineStart',
+	'paddingHorizontal',
+	'paddingVertical',
+	'padding',
+];
+test('Android: the text box sets the edges Android counts (12 / 4 px from px-3 py-1), no font padding, centred', async () => {
 	await render(<Input accessibilityLabel="Name" />);
 	expect(style()).toMatchObject({
-		paddingTop: 0,
+		paddingTop: 4,
 		paddingRight: 12,
-		paddingBottom: 0,
+		paddingBottom: 4,
 		paddingLeft: 12,
 		includeFontPadding: false,
 		textAlignVertical: 'center',
 	});
+	for (const key of logical) {
+		expect(style()).not.toHaveProperty(key);
+	}
+});
+
+test("Android: an app's px-4 py-2 lands on the physical edges too", async () => {
+	await render(<Input accessibilityLabel="Name" className="px-4 py-2" />);
+	expect(style()).toMatchObject({ paddingTop: 8, paddingRight: 16, paddingBottom: 8, paddingLeft: 16 });
+	for (const key of logical) {
+		expect(style()).not.toHaveProperty(key);
+	}
 });
 
 test('placeholder colour: the muted foreground token', async () => {
