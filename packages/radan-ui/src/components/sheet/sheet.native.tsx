@@ -138,8 +138,9 @@ export type SheetContentNativeProps = SheetContentProps & { testID?: string };
 
 /**
  * The surface: backdrop, handle, then `children` scrolling inside `maxHeight`. Closing plays the exit to its end before
- * the Modal goes, so the page behind is uncovered only once the sheet is down. The surface is modal for VoiceOver
- * (its escape gesture closes it); TalkBack reaches the backdrop as a button named `closeLabel`, and Back closes.
+ * the Modal goes, so the page behind is uncovered only once the sheet is down. The surface and the toast stack over it
+ * are modal for VoiceOver (its escape gesture closes); TalkBack reaches the backdrop as a button named `closeLabel`,
+ * and Back closes.
  */
 const SheetContent = ({
 	title,
@@ -242,35 +243,42 @@ const SheetContent = ({
 						className={sheetNativeBackdrop}
 					/>
 				</Animated.View>
-				<Animated.View
-					testID={testID}
+				{/* Modal for VoiceOver (its escape gesture closes): the surface and the toast stack drawn over it, so a toast's
+				    action stays reachable; the backdrop stays outside (TalkBack reaches it, Back closes). */}
+				<View
 					accessibilityViewIsModal
 					onAccessibilityEscape={close}
-					onLayout={(event) => {
-						size.current = event.nativeEvent.layout.height;
-						if (entering.current) {
-							entering.current = false;
-							y.setValue(size.current);
-							rise(y, fade, still);
-						}
-					}}
-					style={{ maxHeight: toMaxHeight(maxHeight), opacity: still ? fade : 1, transform: [{ translateY: y }] }}
+					pointerEvents="box-none"
+					className="absolute inset-0 justify-end"
 				>
-					<View className={cn(sheetNativeSurface, className)}>
-						<PartsContext value={{ handlers: drag, title, close }}>
-							<View {...drag} className={sheetNativeGrab}>
-								<View
-									accessibilityElementsHidden
-									importantForAccessibility="no-hide-descendants"
-									className={sheetHandle}
-								/>
-							</View>
-							<ScrollView className={sheetNativeScroll}>{children}</ScrollView>
-						</PartsContext>
-					</View>
-				</Animated.View>
-				{/* The Modal is a window over the app's: the toast stack is drawn here while this sheet is the topmost. */}
-				<TopLayer />
+					<Animated.View
+						testID={testID}
+						onLayout={(event) => {
+							size.current = event.nativeEvent.layout.height;
+							if (entering.current) {
+								entering.current = false;
+								y.setValue(size.current);
+								rise(y, fade, still);
+							}
+						}}
+						style={{ maxHeight: toMaxHeight(maxHeight), opacity: still ? fade : 1, transform: [{ translateY: y }] }}
+					>
+						<View className={cn(sheetNativeSurface, className)}>
+							<PartsContext value={{ handlers: drag, title, close }}>
+								<View {...drag} className={sheetNativeGrab}>
+									<View
+										accessibilityElementsHidden
+										importantForAccessibility="no-hide-descendants"
+										className={sheetHandle}
+									/>
+								</View>
+								<ScrollView className={sheetNativeScroll}>{children}</ScrollView>
+							</PartsContext>
+						</View>
+					</Animated.View>
+					{/* The Modal is a window over the app's: the toast stack is drawn here while this sheet is the topmost. */}
+					<TopLayer />
+				</View>
 			</View>
 		</Modal>
 	);

@@ -124,8 +124,11 @@ test('a11y: the title is a heading drawn from `title`; the surface is modal and 
 	await render(<Host initial onOpenChange={onOpenChange} />);
 	expect(screen.getByRole('header', { name: 'Filters' })).toBeTruthy();
 	const surface = screen.getByTestId('surface');
-	expect(surface.props.accessibilityViewIsModal).toBe(true);
-	await act(async () => (surface.props.onAccessibilityEscape as () => void)());
+	// The modal container holds the surface (and the toast stack drawn over it); the backdrop stays outside.
+	const container = surface.parent as unknown as Host;
+	expect(container.props).toMatchObject({ accessibilityViewIsModal: true, pointerEvents: 'box-none' });
+	expect(surface.props.accessibilityViewIsModal).toBeUndefined();
+	await act(async () => (container.props.onAccessibilityEscape as () => void)());
 	expect(onOpenChange).toHaveBeenLastCalledWith(false);
 	await render(<Host initial onOpenChange={onOpenChange} />);
 	// Hidden from VoiceOver by the modal surface (its escape gesture closes instead); TalkBack reaches it.
