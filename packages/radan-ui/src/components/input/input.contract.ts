@@ -2,11 +2,8 @@ import type { ComponentPropsWithRef } from 'react';
 
 export type InputType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number' | 'date';
 
-/** The public API of the single-line field. Controlled (`value` + `onValueChange`) or not (`defaultValue`). */
-export type InputProps = Omit<
-	ComponentPropsWithRef<'input'>,
-	'type' | 'value' | 'defaultValue' | 'onChange' | 'className' | 'inputMode'
-> & {
+/** The field's props on both platforms. Controlled (`value` + `onValueChange`) or not (`defaultValue`). */
+export type InputFieldProps = {
 	type?: InputType;
 	value?: string;
 	defaultValue?: string;
@@ -14,10 +11,8 @@ export type InputProps = Omit<
 	onValueChange?: (value: string) => void;
 	placeholder?: string;
 	disabled?: boolean;
-	/** Marks the value wrong: destructive border and focus ring, `aria-invalid`. */
+	/** Marks the value wrong: destructive border and ring (`aria-invalid` on web). */
 	invalid?: boolean;
-	name?: string;
-	id?: string;
 	autoComplete?: string;
 	inputMode?: 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search';
 	/** The field itself (layout, width). */
@@ -25,5 +20,15 @@ export type InputProps = Omit<
 	/** The accessible name, when no `<label>` points at it. */
 	accessibilityLabel?: string;
 };
+
+/** The public API of the single-line field (web): the field's props plus the `input` element's. */
+export type InputProps = Omit<
+	ComponentPropsWithRef<'input'>,
+	'type' | 'value' | 'defaultValue' | 'onChange' | 'className' | 'inputMode' | 'autoComplete'
+> &
+	InputFieldProps & {
+		name?: string;
+		id?: string;
+	};
 
 export type InputSkeletonProps = { className?: string };

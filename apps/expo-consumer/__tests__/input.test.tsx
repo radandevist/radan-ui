@@ -1,0 +1,117 @@
+import { readFileSync } from 'node:fs';
+
+import { Input } from '@radandevist/radan-ui/input';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Text, View } from 'react-native';
+import { registerCSS } from 'react-native-css/jest';
+
+const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
+beforeEach(() => {
+	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
+});
+
+const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+const field = (name = 'Name') => screen.getByLabelText(name);
+const style = (name?: string) => flat(field(name).props.style);
+
+test("ShopKartOS's field: 36 px, input border, field fill, the hairline ring, 16 px text, the input radius", async () => {
+	await render(<Input accessibilityLabel="Name" />);
+	expect(style()).toMatchObject({
+		height: 36,
+		borderWidth: 1,
+		borderColor: '#e4e4e7',
+		fontSize: 16,
+		paddingInline: 12,
+	});
+	expect(String(style().backgroundColor)).toMatch(/^#/);
+	expect(typeof style().borderRadius).toBe('number');
+	expect(JSON.stringify(style().boxShadow)).toContain('#e3e3e3');
+});
+
+test('placeholder colour: the muted foreground token', async () => {
+	await render(
+		<View>
+			<Input accessibilityLabel="Name" placeholder="Your name" />
+			<Text className="text-muted-foreground">muted</Text>
+		</View>,
+	);
+	expect(field().props.placeholderTextColor).toBe(flat(screen.getByText('muted').props.style).color);
+});
+
+test('value / onValueChange: called with the text', async () => {
+	const onValueChange = jest.fn();
+	await render(<Input accessibilityLabel="Name" value="A" onValueChange={onValueChange} />);
+	fireEvent.changeText(field(), 'Ada');
+	expect(onValueChange).toHaveBeenCalledWith('Ada');
+	expect(field().props.value).toBe('A');
+});
+
+test('focus ring: ring border, background fill, a 3 px ring while focused', async () => {
+	await render(<Input accessibilityLabel="Name" />);
+	const before = style();
+	await fireEvent(field(), 'focus');
+	const focused = style();
+	expect(focused.borderColor).not.toBe(before.borderColor);
+	expect(focused.backgroundColor).toBe('#f7f7f7'); // bg-background (bg-field is the same in light)
+	expect(JSON.stringify(focused.boxShadow)).toContain('"spreadDistance":3');
+	await fireEvent(field(), 'blur');
+	expect(style()).toEqual(before);
+});
+
+test('invalid: destructive border and 20 % ring; focused, the full destructive ring', async () => {
+	await render(<Input accessibilityLabel="Name" invalid />);
+	expect(style()).toMatchObject({ borderColor: '#b91c1c' });
+	expect(JSON.stringify(style().boxShadow)).toContain('"spreadDistance":3');
+	expect(JSON.stringify(style().boxShadow)).toContain('#b91c1c33'); // field-invalid-ring, 20 %
+	await fireEvent(field(), 'focus');
+	expect(style().borderColor).toBe('#b91c1c'); // destructive
+	expect(JSON.stringify(style().boxShadow)).toContain('"color":"#b91c1c"}'); // the full destructive ring
+});
+
+test('disabled: not editable, announced disabled, 50 % opacity', async () => {
+	await render(<Input accessibilityLabel="Name" disabled />);
+	expect(field().props.editable).toBe(false);
+	expect(field().props.accessibilityState).toMatchObject({ disabled: true });
+	expect(style().opacity).toBe(0.5);
+});
+
+test('type maps to the keyboard: email, password, tel, url, number, search; inputMode wins', async () => {
+	const cases = [
+		['email', { inputMode: 'email', autoCapitalize: 'none', autoCorrect: false }],
+		['password', { secureTextEntry: true, autoCapitalize: 'none' }],
+		['tel', { inputMode: 'tel' }],
+		['url', { inputMode: 'url', autoCapitalize: 'none' }],
+		['number', { inputMode: 'decimal' }],
+		['search', { inputMode: 'search', enterKeyHint: 'search' }],
+	] as const;
+	for (const [type, props] of cases) {
+		await render(<Input accessibilityLabel={type} type={type} />);
+		expect(field(type).props).toMatchObject(props);
+	}
+	await render(<Input accessibilityLabel="n" type="number" inputMode="numeric" />);
+	expect(field('n').props.inputMode).toBe('numeric');
+});
+
+test('label association: nativeID + accessibilityLabelledBy reach the TextInput', async () => {
+	await render(
+		<View>
+			<Text nativeID="name-label">Name</Text>
+			<Input accessibilityLabel="Name" accessibilityLabelledBy="name-label" />
+		</View>,
+	);
+	expect(field().props.accessibilityLabelledBy).toBe('name-label');
+});
+
+test('the skeleton: one hidden bone, the field height and radius', async () => {
+	await render(
+		<View testID="wrap">
+			<Input accessibilityLabel="Name" />
+			<Input.Skeleton />
+		</View>,
+	);
+	const bone = (screen.getByTestId('wrap') as unknown as { children: { props: Record<string, unknown> }[] })
+		.children[1];
+	const bs = flat(bone.props.style);
+	expect(bs).toMatchObject({ height: 36, width: '100%', borderRadius: style().borderRadius });
+	expect(bone.props.importantForAccessibility).toBe('no-hide-descendants');
+});
