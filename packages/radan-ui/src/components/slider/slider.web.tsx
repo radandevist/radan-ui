@@ -82,7 +82,7 @@ const SliderThumb = ({ className }: SliderThumbProps) => {
 			getAriaValueText={(_shown, value) => format(value)}
 			className={cn(
 				sliderThumb,
-				'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring data-disabled:cursor-not-allowed',
+				'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ring data-disabled:cursor-not-allowed',
 				className,
 			)}
 		/>
