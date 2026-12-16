@@ -37,6 +37,8 @@ export const sheetNativeGrab = '-mx-2 -mt-1.5 shrink-0 pt-2.5 pb-1.5';
 export const sheetNativeScroll = 'min-h-0 shrink grow-0';
 /** Native: the title's Text (the web's `sheetTitle` type on the Text itself). */
 export const sheetNativeTitle = 'px-4 pt-1 text-lg font-semibold text-foreground';
+/** Native: the title's swipe zone; it gives way (cut by its Text's wrap) to a `Sheet.Close` beside it in a row. */
+export const sheetNativeTitleZone = 'min-w-0 shrink';
 /** Native: the description's Text. */
 export const sheetNativeSubtitle = 'px-4 pt-0.5 pb-2 text-sm text-muted-foreground';
 /** Native: the visible close button (`active:` is the press feedback, the web's `hover:bg-secondary`). */

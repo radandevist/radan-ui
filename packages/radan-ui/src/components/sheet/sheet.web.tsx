@@ -102,7 +102,7 @@ export type SheetCloseProps = {
 	children?: ReactNode;
 };
 
-/** A visible close button for a header: compose it in `Content`, first for it to be first in the tab order. */
+/** A visible close button for a header: compose it in `Content` beside the title, in a flex row (see the catalog). */
 const SheetClose = ({ label, className, children }: SheetCloseProps) => (
 	<Dialog.Close
 		aria-label={label}

@@ -51,8 +51,10 @@ const Host = ({
 		>
 			<Sheet.Trigger>Open</Sheet.Trigger>
 			<Sheet.Content title="Filters" testID="surface" maxHeight={maxHeight} closeLabel="Fermer">
-				<Sheet.Close label="Close it" />
-				<Sheet.Title />
+				<View className="flex-row items-center justify-between pr-2">
+					<Sheet.Title />
+					<Sheet.Close label="Close it" />
+				</View>
 				<Sheet.Description>Narrow the list.</Sheet.Description>
 				<Text>Body</Text>
 			</Sheet.Content>
@@ -245,17 +247,16 @@ test('reduced motion: a plain fade, 120 ms in and 100 ms out, nothing slides', a
 	}
 });
 
-test('swipe down on the handle: claimed past the 4 px tap slop when mostly vertical (a tap keeps its press); released past 80 px, a quarter or a fling it closes, else it snaps back', async () => {
+// Device report D6: claimed only on a move past the slop, the drag never reached the sheet on an Android phone. The
+// zones hold no control, so they take the touch at the down (React Native then also blocks a native scroll view).
+test('swipe down on the handle: taken at the touch down; released past 80 px, a quarter or a fling it closes, else it snaps back', async () => {
 	const onOpenChange = jest.fn();
 	await render(<Host initial onOpenChange={onOpenChange} />);
 	await layout(400);
 	const grab = (screen.getByTestId('surface').children[0] as unknown as Host).children[0] as Host;
 	const on = grab.props as Record<string, (event?: unknown) => unknown>;
 	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
-	expect(on.onStartShouldSetResponder?.(touch(0, 0, 0))).toBe(false);
-	expect(on.onMoveShouldSetResponder?.(touch(0, 3, 10))).toBe(false);
-	expect(on.onMoveShouldSetResponder?.(touch(10, 6, 20))).toBe(false); // sideways: not ours
-	expect(on.onMoveShouldSetResponder?.(touch(2, 12, 30))).toBe(true);
+	expect(on.onStartShouldSetResponder?.(touch(0, 0, 0))).toBe(true);
 	expect(on.onResponderTerminationRequest?.()).toBe(false); // never given up to the scroll view
 	await act(async () => on.onResponderMove?.(touch(2, 40, 200)));
 	await act(async () => on.onResponderRelease?.(touch(2, 40, 400))); // 40 px, slow
@@ -266,10 +267,23 @@ test('swipe down on the handle: claimed past the 4 px tap slop when mostly verti
 	expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 
-test('the title and the description are swipe zones too', async () => {
+test('the title and the description are swipe zones too, taken at the touch down', async () => {
 	await render(<Host initial />);
-	expect(screen.getByText('Filters').parent?.props.onMoveShouldSetResponder).toEqual(expect.any(Function));
-	expect(screen.getByText('Narrow the list.').parent?.props.onMoveShouldSetResponder).toEqual(expect.any(Function));
+	for (const text of ['Filters', 'Narrow the list.']) {
+		const zone = screen.getByText(text).parent as unknown as Host;
+		expect(zone.props.onStartShouldSetResponder({ nativeEvent: { pageX: 0, pageY: 0, timestamp: 0 } })).toBe(true);
+	}
+});
+
+// Device report D7: the web puts the ✕ on the title line, at the right; the same composition does it here, the title's
+// zone giving way to the 44 px button.
+test('Sheet.Close beside the title in a row: the title zone shrinks, the ✕ keeps its 44 px', async () => {
+	await render(<Host initial />);
+	const zone = screen.getByText('Filters').parent as unknown as Host;
+	expect(styleOf(zone)).toMatchObject({ flexShrink: 1, minWidth: 0 });
+	const row = zone.parent as unknown as Host;
+	expect(styleOf(row)).toMatchObject({ flexDirection: 'row', justifyContent: 'space-between' });
+	expect(row.children[1]).toBe(screen.getByRole('button', { name: 'Close it' }));
 });
 
 test('maxHeight limits a long sheet: the surface gives way inside the 80 % box and the scroll view gets the rest (30 options)', async () => {

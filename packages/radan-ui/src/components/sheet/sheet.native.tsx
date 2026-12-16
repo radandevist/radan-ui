@@ -28,6 +28,7 @@ import {
 	sheetNativeSubtitle,
 	sheetNativeSurface,
 	sheetNativeTitle,
+	sheetNativeTitleZone,
 } from './sheet.variants';
 
 // The web's durations and curves (sheet.variants / sheet.drag): enter 320 ms, exit 200 ms, snap back 250 ms; under
@@ -214,7 +215,11 @@ const SheetContent = ({
 		return () => animation.stop();
 	}, [open, shown, still, fade, y]);
 
+	// The zones hold no control (handle, title, description): they take the touch on the way down. Claimed only on a
+	// move, the drag never reached the sheet on an Android phone (device report D6); taken at the down, React Native also
+	// blocks the native scroll view around the title from stealing it.
 	const drag = useDrag({
+		press: () => true,
 		claim: ({ dx, dy }) => Math.abs(dy) > TAP_SLOP && Math.abs(dy) > Math.abs(dx),
 		move: ({ dy }) => {
 			const distance = Math.max(0, dy);
@@ -295,7 +300,7 @@ const SheetContent = ({
 const SheetTitle = ({ className, children }: SheetPartProps) => {
 	const { handlers, title } = use(PartsContext);
 	return (
-		<View {...handlers}>
+		<View {...handlers} className={sheetNativeTitleZone}>
 			<Text accessibilityRole="header" className={cn(sheetNativeTitle, className)}>
 				{children ?? title}
 			</Text>
@@ -318,7 +323,11 @@ export type SheetCloseProps = {
 	children?: ReactNode;
 };
 
-/** A visible close button for a header: compose it in `Content`. 44 px, the icon 20 px in the foreground colour. */
+/**
+ * A visible close button for a header: 44 px, the icon 20 px in the foreground colour. Put it beside the title, as on the
+ * web: `<View className="flex-row items-center justify-between pr-2"><Sheet.Title /><Sheet.Close label="…" /></View>`
+ * (the title gives way to it). Alone in `Content` it takes a row of its own.
+ */
 const SheetClose = ({ label, className, children }: SheetCloseProps) => (
 	<Pressable
 		accessibilityRole="button"
