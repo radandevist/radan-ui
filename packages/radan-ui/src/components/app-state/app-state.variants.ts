@@ -73,3 +73,51 @@ export const emptyStateFixed = {
 	actions: 'mt-5 flex flex-wrap justify-center gap-2',
 	glyphTint: 'text-muted-foreground',
 } as const;
+
+// Native (react-native-css): no `grid` / `place-items-center` (flex centring instead), no `dvh` (the screen's `flex-1`),
+// no `text-balance` / `text-pretty`, no `sm:` breakpoint (the phone's stacked actions), no `<details>` (a Pressable that
+// folds), no text inheritance from a View (type and colour on each Text), line heights in px (`leading-[1.3]` and
+// `leading-normal` written out for each size). The rings, the glyph's counter-turn, the empty root and its actions are
+// the web strings above.
+
+/** Native: the error block's parts that differ from the web's (`errorState`). */
+export const errorStateNative = {
+	root: 'flex-1 items-center justify-center px-4 py-10',
+	block: 'w-full max-w-sm items-center',
+	pictogram: 'relative size-36 items-center justify-center',
+	tile: 'relative size-16 rotate-[-6deg] items-center justify-center rounded-control border shadow-raised-control',
+	title: 'mt-4 text-center text-xl font-semibold text-foreground',
+	description: 'mt-2 text-center text-sm text-muted-foreground',
+	actions: 'mt-6 w-full gap-2',
+	details: 'mt-8 w-full',
+	summary: 'min-h-11 flex-row items-center justify-center gap-1',
+	summaryText: 'text-xs text-muted-foreground',
+	/** Tabler's chevron-down drawn as two borders of a square (no svg on native), 14 px slot like the web's `size-3.5`. */
+	chevron: 'size-3.5 items-center justify-center',
+	chevronGlyph: 'size-[5px] -mt-0.5 rotate-45 border-r-[1.5px] border-b-[1.5px] border-muted-foreground',
+	pre: 'max-h-48 rounded-[10px] border border-border bg-card p-3',
+	preText: 'font-mono text-[11px] leading-[16px] text-muted-foreground',
+} as const;
+
+/** Native: the empty block's parts that differ from the web's (`emptyStateFixed`, `emptyStateParts`). */
+export const emptyStateNative = {
+	pictogram: 'relative items-center justify-center',
+	tile: 'items-center justify-center -rotate-6 border bg-background shadow-raised-control',
+	title: 'mt-3 text-center font-semibold text-foreground',
+	text: 'mt-1.5 max-w-[380px] text-center text-muted-foreground',
+	actions: 'flex-row',
+} as const;
+
+/** Native: `leading-[1.3]` / `leading-normal` in px for each size (18 × 1.3, 16 × 1.3, 14 × 1.5, 13.5 × 1.5). */
+export const emptyStateNativeParts = {
+	title: { default: 'text-lg leading-[23.4px]', compact: 'text-base leading-[20.8px]' },
+	text: { default: 'text-sm leading-[21px]', compact: 'text-[13.5px] leading-[20.25px]' },
+} satisfies Record<string, Record<EmptyStateSize, string>>;
+
+/** Native: the glyph's tint per tone (the web's tile sets `color` and the svg reads `currentColor`; native has no inheritance). */
+export const stateToneGlyphNative = {
+	info: 'text-[var(--radan-ui-status-open-foreground)]',
+	neutral: 'text-[var(--radan-ui-status-closed-foreground)]',
+	warning: 'text-[var(--radan-ui-status-pending-foreground)]',
+	danger: 'text-[var(--radan-ui-status-breached-foreground)]',
+} satisfies Record<StateTone, string>;
