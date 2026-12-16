@@ -14,7 +14,11 @@ export type CalloutIconProps = {
 	/** The tone in words ("Warning", "Info"), read before the text: the colour is never the only signal. No i18n here. */
 	label: string;
 	className?: string;
-	/** The glyph (an svg): it fills the 20 px slot, in the tone's colour. */
+	/**
+	 * The glyph (an svg): it fills the 20 px slot, in the tone's colour. Native: the glyph receives that as a
+	 * `className`; an svg icon needs NativeWind's `styled(Icon, { className: { target: false, nativeStyleMapping:
+	 * { color: 'color', width: 'width', height: 'height' } } })` (or explicit `color` / `size`): docs/rules/mobile-native.md.
+	 */
 	children: ReactNode;
 };
 

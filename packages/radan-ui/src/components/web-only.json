@@ -1,22 +1,6 @@
 {
-	"input": {
-		"reason": "The native field (TextInput) follows once the web one is used by the apps",
-		"issue": "https://github.com/radandevist/radan-ui/issues/58"
-	},
 	"data-table": {
 		"reason": "The list table is a web desktop layout (sticky header, sideways scroll, hover); the phone shows the caller's cards",
 		"issue": "https://github.com/radandevist/radan-ui/issues/96"
-	},
-	"split-bar": {
-		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet; the native bar (Views with flexGrow) follows once an app needs it",
-		"issue": "https://github.com/radandevist/radan-ui/issues/123"
-	},
-	"data-row": {
-		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet (dl / dt / dd semantics); the native row follows once an app needs it",
-		"issue": "https://github.com/radandevist/radan-ui/issues/124"
-	},
-	"callout": {
-		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet; the native line follows once an app needs it",
-		"issue": "https://github.com/radandevist/radan-ui/issues/125"
 	}
 }

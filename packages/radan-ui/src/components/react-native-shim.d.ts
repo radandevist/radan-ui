@@ -37,7 +37,7 @@ declare module 'react-native' {
 		accessibilityActions?: { name: string; label?: string }[];
 		onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
 		nativeID?: string;
-		role?: 'group';
+		role?: 'group' | 'note' | 'list' | 'listitem' | 'none';
 		accessibilityViewIsModal?: boolean;
 		onAccessibilityEscape?: () => void;
 	};
@@ -46,7 +46,7 @@ declare module 'react-native' {
 			A11y & {
 				pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only';
 				onLayout?: (event: LayoutEvent) => void;
-				style?: { left?: `${number}%`; width?: `${number}%` };
+				style?: { left?: `${number}%`; width?: `${number}%`; flexGrow?: number };
 				onResponderGrant?: () => boolean;
 				onTouchStart?: (event: { nativeEvent: { locationX: number; pageX: number; pageY: number } }) => void;
 				onTouchEnd?: (event: { nativeEvent: { locationX: number; pageX: number; pageY: number } }) => void;
@@ -154,7 +154,12 @@ declare module 'react-native' {
 				secureTextEntry?: boolean;
 				multiline?: boolean;
 				onChangeText?: (text: string) => void;
+				defaultValue?: string;
 				inputMode?: 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search';
+				autoComplete?: string;
+				autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+				autoCorrect?: boolean;
+				enterKeyHint?: 'enter' | 'done' | 'next' | 'previous' | 'search' | 'send';
 				onFocus?: () => void;
 				onBlur?: () => void;
 				style?: { fontVariant?: 'tabular-nums'[] };

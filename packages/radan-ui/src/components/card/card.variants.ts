@@ -14,6 +14,11 @@ export const cardLabel = 'text-xs font-medium tracking-wide text-muted-foregroun
 export const cardBody = 'rounded-card-body border border-border bg-background p-4';
 /** The title: 15 px medium, on the line height it inherits from the card (as in ShopKartOS). */
 export const cardTitle = 'text-[15px] font-medium';
+/**
+ * Native: a Text inherits no line height from the card View, and react-native-css multiplies a spacing-based
+ * `leading-5` by the font size (300 for 15 px), so the title states its 20 px line in px (the skeleton's `h-5` box).
+ */
+export const cardTitleNativeLeading = 'leading-[20px]';
 /** The description: 12 px muted, under the title. */
 export const cardDescription = 'text-xs text-muted-foreground';
 /** The footer: ShopKartOS's `CardFoot`, the bottom line of the inner panel (a top border, then what `children` say). */

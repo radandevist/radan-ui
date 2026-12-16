@@ -90,3 +90,26 @@ test('the title is a 15 px heading, the description 12 px, the footer a row', as
 	});
 	expect(flat(screen.getByText('sub').props.style)).toMatchObject({ fontSize: 12 });
 });
+
+test('line boxes match the skeleton: title 15 px on a 20 px line (not the leading-5 bug), description 16, label 16', async () => {
+	await render(
+		<>
+			<Card.Header.Label>head</Card.Header.Label>
+			<Card.Title>name</Card.Title>
+			<Card.Description>sub</Card.Description>
+			<View testID="title-bone">
+				<Card.Title.Skeleton />
+			</View>
+			<View testID="description-bone">
+				<Card.Description.Skeleton />
+			</View>
+		</>,
+	);
+	const box = (id: string) =>
+		flat((screen.getByTestId(id) as unknown as { children: { props: { style: unknown } }[] }).children[0].props.style);
+	expect(flat(screen.getByText('name').props.style)).toMatchObject({ fontSize: 15, lineHeight: 20 });
+	expect(box('title-bone').height).toBe(20);
+	expect(flat(screen.getByText('sub').props.style).lineHeight).toBe(16);
+	expect(box('description-bone').height).toBe(16);
+	expect(flat(screen.getByText('head').props.style).lineHeight).toBe(16);
+});
