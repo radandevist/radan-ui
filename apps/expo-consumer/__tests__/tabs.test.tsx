@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { Tabs } from '@radandevist/radan-ui/tabs';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Text, View } from 'react-native';
+import { Dimensions, Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -194,4 +194,108 @@ test('segmented skeleton: same 40 px boxes in the track, the count a 12 px bar i
 	expect(styleOf(first)).toMatchObject({ height: realTab.height, borderRadius: 9, borderWidth: 1 });
 	const count = kids(first)[1];
 	expect(styleOf(count).height).toBe(16);
+});
+
+test('no defaultValue: the first enabled tab is selected (as Base UI on the web); a missing or disabled default falls back to it; an explicit disabled default is kept', async () => {
+	const bar = (props: { defaultValue?: string }) => (
+		<Tabs {...props}>
+			<Tabs.List>
+				<Tabs.Tab value="off" disabled>
+					Off
+				</Tabs.Tab>
+				<Tabs.Tab value="a">A</Tabs.Tab>
+				<Tabs.Tab value="b">B</Tabs.Tab>
+			</Tabs.List>
+			<Tabs.Panel value="a">
+				<Text>Panel A</Text>
+			</Tabs.Panel>
+		</Tabs>
+	);
+	await render(bar({}));
+	expect(tab('A').props.accessibilityState).toMatchObject({ selected: true });
+	expect(screen.getByText('Panel A')).toBeTruthy();
+	await render(bar({ defaultValue: 'gone' }));
+	expect(tab('A').props.accessibilityState).toMatchObject({ selected: true });
+	await render(bar({ defaultValue: 'off' }));
+	expect(tab('Off').props.accessibilityState).toMatchObject({ selected: true });
+	await fireEvent.press(tab('B'));
+	expect(tab('B').props.accessibilityState).toMatchObject({ selected: true });
+	// Controlled: the parent's value is kept, even with no such tab.
+	await render(
+		<Tabs value="gone">
+			<Tabs.List>
+				<Tabs.Tab value="a">A</Tabs.Tab>
+			</Tabs.List>
+		</Tabs>,
+	);
+	expect(tab('A').props.accessibilityState).toMatchObject({ selected: false });
+});
+
+test('only a leading glyph (no children) gets the icon classes; a translation element is label text inside the Text', async () => {
+	const Trans = ({ children }: { children: string }) => <>{children}</>;
+	await render(
+		<Tabs defaultValue="a">
+			<Tabs.List>
+				<Tabs.Tab value="a">
+					<Trans>Commandes</Trans>
+					<Tabs.Count>2</Tabs.Count>
+				</Tabs.Tab>
+				<Tabs.Tab value="b">
+					<View testID="glyph" />
+					<Trans>Stock</Trans>
+				</Tabs.Tab>
+			</Tabs.List>
+		</Tabs>,
+	);
+	const label = screen.getByText('Commandes');
+	expect(styleOf(label)).toMatchObject({ fontSize: 14, lineHeight: 20 });
+	expect(styleOf(label).width).toBeUndefined();
+	expect(styleOf(screen.getByTestId('glyph'))).toMatchObject({ width: 16, height: 16 });
+	expect(styleOf(screen.getByText('Stock'))).toMatchObject({ fontSize: 14 });
+});
+
+test('the active tab is brought into view: jumped to on first layout, slid to on a change, nothing when already visible', async () => {
+	// The preset's ScrollView mock shares one `scrollTo` jest.fn on its prototype (behind react-native-css' wrapper).
+	const actual = jest.requireActual<{ ScrollView: { prototype: { scrollTo: jest.Mock } } }>('react-native');
+	const { scrollTo } = actual.ScrollView.prototype;
+	scrollTo.mockClear();
+	{
+		await render(
+			<Tabs defaultValue="c">
+				<Tabs.List>
+					<Tabs.Tab value="a">A</Tabs.Tab>
+					<Tabs.Tab value="b">B</Tabs.Tab>
+					<Tabs.Tab value="c">C</Tabs.Tab>
+				</Tabs.List>
+			</Tabs>,
+		);
+		const layout = async (node: unknown, x: number, width: number) =>
+			fireEvent(node as never, 'layout', { nativeEvent: { layout: { x, y: 0, width, height: 44 } } });
+		await layout(tab('A'), 0, 80);
+		await layout(tab('B'), 84, 80);
+		await layout(tab('C'), 168, 80);
+		await layout(tablist(), 0, 200);
+		expect(scrollTo).toHaveBeenLastCalledWith({ x: 48, animated: false }); // 168 + 80 - 200
+		await fireEvent(tablist() as never, 'scroll', { nativeEvent: { contentOffset: { x: 48, y: 0 } } });
+		scrollTo.mockClear();
+		await fireEvent.press(tab('B')); // 84..164 is inside 48..248
+		expect(scrollTo).not.toHaveBeenCalled();
+		await fireEvent.press(tab('A'));
+		expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: true });
+	}
+});
+
+test('a tablet width keeps the phone heights (no md: 36 / 30 px tabs under the touch target)', async () => {
+	const phone = Dimensions.get('window');
+	Dimensions.set({ window: { ...phone, width: 1024 }, screen: { ...phone, width: 1024 } });
+	try {
+		await render(<View testID="probe" className="md:h-9" />);
+		expect(styleOf(screen.getByTestId('probe')).height).toBe(36); // the md: query applies at this width
+		await render(<Bar />);
+		expect(styleOf(tab('Stock')).height).toBe(44);
+		await render(<Bar variant="segmented" />);
+		expect(styleOf(tab('Stock')).height).toBe(40);
+	} finally {
+		Dimensions.set({ window: phone, screen: phone });
+	}
 });

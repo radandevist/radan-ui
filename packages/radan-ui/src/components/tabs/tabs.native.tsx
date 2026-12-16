@@ -1,7 +1,20 @@
-import { Children, cloneElement, createContext, isValidElement, useContext, useState, type ReactNode } from 'react';
+import {
+	Children,
+	cloneElement,
+	createContext,
+	isValidElement,
+	useCallback,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+	type ComponentRef,
+	type ReactNode,
+} from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { useReducedMotion } from '../../lib/reduced-motion.native';
 import { TabsVariantContext, useTabsVariant } from './tabs.context';
 import type { TabsCountProps, TabsVariant } from './tabs.contract';
 import { TabsCountSkeleton, TabsLabelSkeleton, TabsListSkeleton, TabsTabSkeleton } from './tabs.skeleton.native';
@@ -10,6 +23,7 @@ import {
 	segmentedCount,
 	segmentedList,
 	segmentedNativeActive,
+	segmentedNativeHeight,
 	segmentedNativeIcon,
 	segmentedNativeLabel,
 	segmentedNativeLabelActive,
@@ -19,6 +33,7 @@ import {
 	underlineCount,
 	underlineList,
 	underlineNativeActive,
+	underlineNativeHeight,
 	underlineNativeCountText,
 	underlineNativeIcon,
 	underlineNativeLabel,
@@ -51,7 +66,12 @@ export type TabsTabNativeProps = {
 };
 export type TabsPanelNativeProps = { value: string; className?: string; children?: ReactNode };
 
-type TabsState = { value: string | undefined; select: (value: string) => void };
+type TabsState = {
+	value: string | undefined;
+	select: (value: string) => void;
+	register: (value: string, disabled: boolean) => void;
+	unregister: (value: string) => void;
+};
 const TabsContext = createContext<TabsState | null>(null);
 const useTabs = () => {
 	const state = useContext(TabsContext);
@@ -61,8 +81,34 @@ const useTabs = () => {
 	return state;
 };
 
+// The bar's tabs report where they sit in its content, so the bar can bring the active one into view.
+type Box = { x: number; width: number };
+const PlaceContext = createContext<(value: string, box: Box) => void>(() => undefined);
+
 const TabsRoot = ({ value, defaultValue, onValueChange, className, children }: TabsNativeProps) => {
 	const [inner, setInner] = useState(defaultValue);
+	// value -> disabled, in the order the tabs mounted (the bar's order).
+	const [tabs, setTabs] = useState<ReadonlyMap<string, boolean>>(new Map());
+	const register = useCallback(
+		(tab: string, disabled: boolean) =>
+			setTabs((prev) => (prev.get(tab) === disabled ? prev : new Map(prev).set(tab, disabled))),
+		[],
+	);
+	const unregister = useCallback(
+		(tab: string) =>
+			setTabs((prev) => {
+				const next = new Map(prev);
+				next.delete(tab);
+				return next;
+			}),
+		[],
+	);
+	// As the web (Base UI): uncontrolled, a selection that is missing or disabled falls back to the first enabled tab; an
+	// explicit `defaultValue` is honoured even on a disabled tab until another is chosen. Controlled, `value` is kept as is.
+	const firstEnabled = [...tabs].find(([, disabled]) => !disabled)?.[0];
+	const honoured = defaultValue !== undefined && inner === defaultValue;
+	const valid = inner !== undefined && tabs.has(inner) && (!tabs.get(inner) || honoured);
+	const current = value ?? (valid || tabs.size === 0 ? inner : firstEnabled);
 	const select = (next: string) => {
 		if (value === undefined) {
 			setInner(next);
@@ -70,7 +116,7 @@ const TabsRoot = ({ value, defaultValue, onValueChange, className, children }: T
 		onValueChange?.(next);
 	};
 	return (
-		<TabsContext value={{ value: value ?? inner, select }}>
+		<TabsContext value={{ value: current, select, register, unregister }}>
 			<View className={cn(tabsRoot, className)}>{children}</View>
 		</TabsContext>
 	);
@@ -78,24 +124,75 @@ const TabsRoot = ({ value, defaultValue, onValueChange, className, children }: T
 
 /**
  * The bar, a `tablist`: a horizontal ScrollView (the web's `overflow-x-auto`) whose content carries the list's look and
- * grows to the full width. Its `variant` reaches every `Tabs.Tab` and `Tabs.Count` inside by context.
+ * grows to the full width. The active tab is scrolled into view on mount and whenever it changes (the web's
+ * `useRevealActive`), smoothly unless the OS asks for reduced motion. Its `variant` reaches every `Tabs.Tab` and
+ * `Tabs.Count` inside by context.
  */
-const TabsList = ({ variant = 'underline', className, children }: TabsListNativeProps) => (
-	<TabsVariantContext value={variant}>
-		<ScrollView
-			horizontal
-			accessibilityRole="tablist"
-			showsHorizontalScrollIndicator={false}
-			contentContainerClassName={cn(
-				variant === 'segmented' ? segmentedList : underlineList,
-				'min-w-full flex-row',
-				className,
-			)}
-		>
-			{children}
-		</ScrollView>
-	</TabsVariantContext>
-);
+const TabsList = ({ variant = 'underline', className, children }: TabsListNativeProps) => {
+	const active = useTabs().value;
+	const still = useReducedMotion();
+	const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+	// The bar's width, its scroll offset and each tab's box, in the content's coordinates.
+	// `shown`: the tab last brought into view.
+	const geometry = useRef<{ width: number; offset: number; boxes: Map<string, Box>; shown?: string }>({
+		width: 0,
+		offset: 0,
+		boxes: new Map(),
+	});
+	const reveal = (animated: boolean) => {
+		const g = geometry.current;
+		const box = active === undefined ? undefined : g.boxes.get(active);
+		if (!box || g.width === 0 || g.shown === active) {
+			return;
+		}
+		g.shown = active;
+		let to: number | undefined;
+		if (box.x < g.offset) {
+			to = box.x;
+		} else if (box.x + box.width > g.offset + g.width) {
+			to = box.x + box.width - g.width;
+		}
+		if (to !== undefined) {
+			scroll.current?.scrollTo({ x: to, animated });
+		}
+	};
+	// A change of tab after the first layout slides; the first reveal (on layout) jumps.
+	useEffect(() => reveal(!still));
+	return (
+		<TabsVariantContext value={variant}>
+			<PlaceContext
+				value={(tab, box) => {
+					geometry.current.boxes.set(tab, box);
+					if (tab === active) {
+						reveal(false);
+					}
+				}}
+			>
+				<ScrollView
+					ref={scroll}
+					horizontal
+					accessibilityRole="tablist"
+					showsHorizontalScrollIndicator={false}
+					scrollEventThrottle={16}
+					onScroll={(event) => {
+						geometry.current.offset = event.nativeEvent.contentOffset.x;
+					}}
+					onLayout={(event) => {
+						geometry.current.width = event.nativeEvent.layout.width;
+						reveal(false);
+					}}
+					contentContainerClassName={cn(
+						variant === 'segmented' ? segmentedList : underlineList,
+						'min-w-full flex-row',
+						className,
+					)}
+				>
+					{children}
+				</ScrollView>
+			</PlaceContext>
+		</TabsVariantContext>
+	);
+};
 
 // `tabular-nums` resolves to nothing in react-native-css: the figures' width comes from the style prop.
 const tabular = { fontVariant: ['tabular-nums' as const] };
@@ -117,6 +214,7 @@ const TabsCount = ({ children, className }: TabsCountProps) =>
 /** A tab button announced as `tab` with its selected state; text runs get the label Text, glyphs their size and colour. */
 const TabsTab = ({ value, disabled = false, accessibilityLabel, className, children }: TabsTabNativeProps) => {
 	const tabs = useTabs();
+	const place = useContext(PlaceContext);
 	const segmented = useTabsVariant() === 'segmented';
 	const active = tabs.value === value;
 	const label = cn(
@@ -128,6 +226,10 @@ const TabsTab = ({ value, disabled = false, accessibilityLabel, className, child
 		segmented ? segmentedNativeIcon : underlineNativeIcon,
 		active ? 'text-foreground' : 'text-muted-foreground',
 	);
+	// The icon is a leading element with no children (an svg glyph): its size and colour are cloned on, as the web's
+	// `[&_svg]`. `Tabs.Count` stays itself. Any other element (a `<Trans>` with its text) is label text, in the label's Text.
+	// ponytail: "no children" stands for "a glyph"; a translation element without children (a compiled `<Trans id />`)
+	// must come after text. A `Tabs.Tab.Icon` slot is the upgrade if apps need it.
 	const parts: ReactNode[] = [];
 	let text: ReactNode[] = [];
 	const flush = () => {
@@ -140,15 +242,24 @@ const TabsTab = ({ value, disabled = false, accessibilityLabel, className, child
 		}
 		text = [];
 	};
-	for (const child of Children.toArray(children)) {
-		if (!isValidElement<{ className?: string }>(child)) {
+	for (const [index, child] of Children.toArray(children).entries()) {
+		if (isValidElement<{ className?: string }>(child) && child.type === TabsCount) {
+			flush();
+			parts.push(child);
+		} else if (
+			index === 0 &&
+			isValidElement<{ className?: string; children?: ReactNode }>(child) &&
+			child.props.children === undefined
+		) {
+			parts.push(cloneElement(child, { className: cn(icon, child.props.className) }));
+		} else {
 			text.push(child);
-			continue;
 		}
-		flush();
-		parts.push(child.type === TabsCount ? child : cloneElement(child, { className: cn(icon, child.props.className) }));
 	}
 	flush();
+	const { register, unregister } = tabs;
+	useEffect(() => register(value, disabled), [register, value, disabled]);
+	useEffect(() => () => unregister(value), [unregister, value]);
 	return (
 		<Pressable
 			accessibilityRole="tab"
@@ -156,8 +267,9 @@ const TabsTab = ({ value, disabled = false, accessibilityLabel, className, child
 			accessibilityState={{ selected: active, disabled }}
 			disabled={disabled}
 			onPress={() => tabs.select(value)}
+			onLayout={(event) => place(value, event.nativeEvent.layout)}
 			className={cn(
-				segmented ? segmentedBox : underlineBox,
+				segmented ? cn(segmentedBox, segmentedNativeHeight) : cn(underlineBox, underlineNativeHeight),
 				'flex-row',
 				segmented && 'border border-transparent',
 				active && (segmented ? segmentedNativeActive : underlineNativeActive),

@@ -7,7 +7,14 @@ import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
 import { Bone } from '../bone/bone.native';
 import { TabsVariantContext, useTabsVariant } from './tabs.context';
 import type { TabsListSkeletonProps, TabsSkeletonPartProps } from './tabs.contract';
-import { segmentedBox, segmentedList, underlineBox, underlineList } from './tabs.variants';
+import {
+	segmentedBox,
+	segmentedList,
+	segmentedNativeHeight,
+	underlineBox,
+	underlineList,
+	underlineNativeHeight,
+} from './tabs.variants';
 
 /** The bar's own box and look, bones inside; compose `Tabs.Tab.Skeleton`s in it. */
 export const TabsListSkeleton = ({ variant = 'underline', label, className, children }: TabsListSkeletonProps) => (
@@ -28,7 +35,7 @@ export const TabsTabSkeleton = ({ className, children }: { className?: string; c
 	return (
 		<View
 			className={cn(
-				segmented ? segmentedBox : underlineBox,
+				segmented ? cn(segmentedBox, segmentedNativeHeight) : cn(underlineBox, underlineNativeHeight),
 				'flex-row',
 				segmented && 'border border-transparent',
 				className,

@@ -36,6 +36,9 @@ export const tabsPanel = 'flex-1 outline-none';
 // list classes on its content, plus `flex-row`), chooses the active classes below itself, and puts the type and colour on
 // each Text and the size and colour on each glyph.
 
+/** Native: a phone's heights at every width (the web's `md:` desktop heights would drop a touch target under 44 / 40 px). */
+export const underlineNativeHeight = 'md:h-11';
+export const segmentedNativeHeight = 'md:h-10';
 /** Native: the active underline tab's line (the web's `data-active:border-foreground`). */
 export const underlineNativeActive = 'border-foreground';
 /** Native: the underline tab's label Text, idle and active (14 px on its 20 px line, `text-sm`). */
