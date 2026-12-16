@@ -4,11 +4,17 @@ import { Stepper } from '@radandevist/radan-ui/stepper';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Dimensions, Platform, View } from 'react-native';
-import { registerCSS } from 'react-native-css/jest';
+import { compile } from 'react-native-css/compiler';
+import { StyleCollection } from 'react-native-css/native-internal';
+// For its beforeEach: clears the style registry between tests.
+import 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
 beforeEach(() => {
-	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
+	// The device path: Metro hands the sheet over as JSON (an `undefined` becomes `null`), as metro-alpha-colors.test.tsx.
+	StyleCollection.inject(
+		JSON.parse(JSON.stringify(compile(css, { inlineVariables: false, inlineRem: 16 }).stylesheet())),
+	);
 });
 
 type Host = { props: Record<string, unknown>; children: (Host | string)[] };
@@ -218,7 +224,7 @@ test('Stepper.Frame rings: focus (ring colour), invalid (destructive), from the 
 	expect(frame().borderColor).not.toBe(ring.borderColor);
 	await fireEvent(value(), 'focus');
 	expect(frame().borderColor).toBe(ring.borderColor);
-	expect(frame().boxShadow).toBeDefined();
+	expect(JSON.stringify(frame().boxShadow)).toContain('rgba(24, 24, 27, 0.3)'); // ring/30, a real colour
 	await fireEvent(value(), 'blur');
 	await render(<Qty framed invalid />);
 	expect(frame().borderColor).toBe(bad.borderColor);
@@ -327,6 +333,7 @@ test('#150: the unframed value draws its hairline and focus ring on a box; the T
 	expect(styleOf(value()).boxShadow).toBeUndefined();
 	await fireEvent(value(), 'focus');
 	expect(JSON.stringify(box().boxShadow)).toContain('"spreadDistance":3');
+	expect(JSON.stringify(box().boxShadow)).toContain('rgba(24, 24, 27, 0.3)'); // ring/30, a real colour
 	expect(styleOf(value()).boxShadow).toBeUndefined();
 	await fireEvent(value(), 'blur');
 	expect(JSON.stringify(box().boxShadow)).toBe(idle);

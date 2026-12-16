@@ -4,11 +4,17 @@ import { Input } from '@radandevist/radan-ui/input';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Text, View } from 'react-native';
-import { registerCSS } from 'react-native-css/jest';
+import { compile } from 'react-native-css/compiler';
+import { StyleCollection } from 'react-native-css/native-internal';
+// For its beforeEach: clears the style registry between tests.
+import 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
 beforeEach(() => {
-	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
+	// The device path: Metro hands the sheet over as JSON (an `undefined` becomes `null`), as metro-alpha-colors.test.tsx.
+	StyleCollection.inject(
+		JSON.parse(JSON.stringify(compile(css, { inlineVariables: false, inlineRem: 16 }).stylesheet())),
+	);
 });
 
 const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));

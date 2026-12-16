@@ -7,3 +7,5 @@ Native `Input` and unframed `Stepper` value: the field is now a box (a View) aro
 The app's layout classes (`w-*`, `m-*`, `flex-*`, `self-*`, …), its visibility classes (`hidden`, `invisible`, `opacity-*`) and its `shadow-*` / `ring-*` now go to the box. `rounded-*`, `size-*` and `aspect-*` go to both; the rest stays on the TextInput. An app's `focus:ring-*` is ignored: the library draws the focus ring.
 
 `cn` now knows the `rounded-input` radius: an app's `rounded-*` on an `Input` replaces it instead of both being kept.
+
+The native theme now re-emits `ring-*`, `inset-ring-*`, `inset-shadow-*` and `ring-offset-*` alpha colours too (`ring-ring/30` was dropped to the label colour, so the focus ring of `Input` and `Stepper` was not drawn).
