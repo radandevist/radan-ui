@@ -107,8 +107,22 @@ test('native output adds the system dark media block with the same dark values, 
 	expect(media).toContain(':root {');
 	expect(media).toContain('--radan-ui-background: var(--radan-ui-ink);');
 	expect(media).not.toContain('color-scheme: dark;');
-	// Same output otherwise: stripping the media block gives the web file back.
-	expect(css.replace(media, '')).toBe(web);
+	// Same output otherwise: stripping the media block and the alpha utilities gives the web file back.
+	expect(css.replace(media, '').replaceAll(/@utility [\s\S]*?\n}\n\n/g, '')).toBe(web);
+});
+
+test('native output re-emits the alpha colour utilities with both color-mix weights (react-native-css drops a lone one)', () => {
+	expect(generateThemeCss()).not.toContain('@utility');
+	const css = generateThemeCss({ native: true });
+	for (const [root, property] of [
+		['bg', 'background-color'],
+		['text', 'color'],
+		['border', 'border-color'],
+	]) {
+		expect(css).toContain(
+			`@utility ${root}-* {\n\t${property}: color-mix(in oklab, --value(--color-*, [color]) calc(--modifier(integer) * 1%), transparent calc(100% - --modifier(integer) * 1%));\n}`,
+		);
+	}
 });
 
 test('no output ever contains :root.dark (a hard compile error on native)', () => {

@@ -51,6 +51,15 @@ export const generateThemeCss = ({
 		`\t--shadow-popover: var(--${p}-effect-popover);`,
 		'}',
 	].join('\n');
+	// Native: Tailwind writes `bg-x/10` as `color-mix(in oklab, X 10%, transparent)`. react-native-css keeps the missing
+	// second weight as `undefined`, which Metro's JSON hand-off turns into `null`, and its runtime colorMix then gives up
+	// (no colour at all: blank skeletons, no scrim). Re-emitting the alpha classes with both weights spelled out resolves.
+	const mix = '--value(--color-*, [color]) calc(--modifier(integer) * 1%), transparent calc(100% - --modifier(integer) * 1%)';
+	const alpha = [
+		['bg', 'background-color'],
+		['text', 'color'],
+		['border', 'border-color'],
+	].map(([root, property]) => `@utility ${root}-* {\n\t${property}: color-mix(in oklab, ${mix});\n}`);
 	return [
 		`/* Generated theme — prefix "${p}". Override any variable after this import. */`,
 		block(':root', [...Object.entries(palette), ...Object.entries(semantic.light), ...Object.entries(component)], p, [
@@ -63,6 +72,7 @@ export const generateThemeCss = ({
 				]
 			: []),
 		theme,
+		...(native ? alpha : []),
 		'',
 	].join('\n\n');
 };

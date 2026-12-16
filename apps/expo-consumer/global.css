@@ -7,5 +7,5 @@
 /* Tailwind skips node_modules: the library's classes are only generated if its dist is scanned. */
 @source './node_modules/@radandevist/radan-ui/dist/native';
 
-/* Skeleton token of the library (spec: bg-foreground/10) is not in the Button; keep it generated to test colour-mix. */
-@source inline('bg-foreground/10 rounded-4xl');
+/* Skeleton token of the library (spec: bg-foreground/10) is not in the Button; keep it generated to test colour-mix. The text and border alpha classes check the native theme's alpha utilities. */
+@source inline('bg-foreground/10 rounded-4xl text-foreground/70 border-foreground/10');
