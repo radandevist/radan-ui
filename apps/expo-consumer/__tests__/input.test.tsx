@@ -244,3 +244,27 @@ test("#150: the app's layout classes go to the box, the rest to the TextInput; t
 	expect(box()).not.toHaveProperty('paddingLeft');
 	expect(box()).not.toHaveProperty('borderWidth');
 });
+
+// #151 review: the ring follows the field's corners (rounded-* on both), and hiding or fading the field hides the box
+// with its hairline (hidden / invisible / opacity-*, variants included, on the box).
+test('#150: rounded-* on both box and field; hidden / opacity-* on the box, variants included', async () => {
+	await render(<Input accessibilityLabel="Name" className="rounded-full opacity-60" />);
+	expect(box().borderRadius).toBe(style().borderRadius);
+	expect(box().borderRadius).toBeGreaterThan(100); // rounded-full, not the input's 12 px
+	expect(box().opacity).toBe(0.6);
+	expect(style()).not.toHaveProperty('opacity');
+	await render(<Input accessibilityLabel="Name" className="max-md:hidden" />);
+	// Hidden: the query has to look at hidden elements. Jest's window is 750 pt wide, below md.
+	const hidden = screen.getByLabelText('Name', { includeHiddenElements: true });
+	expect(flat((hidden.parent as unknown as { props: { style: unknown } }).props.style)).toMatchObject({
+		display: 'none',
+	});
+	expect(flat(hidden.props.style)).not.toHaveProperty('display');
+});
+
+test('#150: size-* / aspect-* on both, arbitrary margins on the box', async () => {
+	await render(<Input accessibilityLabel="Name" className="size-10 [margin-top:6px]" />);
+	expect(box()).toMatchObject({ width: 40, height: 40, marginTop: 6 });
+	expect(style()).toMatchObject({ width: 40, height: 40 });
+	expect(style()).not.toHaveProperty('marginTop');
+});

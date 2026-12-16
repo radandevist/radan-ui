@@ -55,11 +55,23 @@ export const TextInput = wrap(Physical, { className: { target: 'style', nativeSt
 // only then; issue #150). An outline is not drawn around an EditText either. So a field's boxShadow (its hairline and
 // its state rings) lives on a View around the TextInput, where a rebuilt background costs nothing; the TextInput keeps
 // no boxShadow, its border and fill colours changing in place.
-// ponytail: prefix match on Tailwind names; add a prefix here when an app needs another layout class on the box.
-const outside =
-	/^(?:[\w-]+:)*!?-?(?:m[trblxyse]?|w|min-w|max-w|flex|grow|shrink|basis|self|order|absolute|relative|inset|top|right|bottom|left|start|end|z|shadow|ring)(?:-|$)/;
-/** An app className split for a field drawn as a box around a TextInput: [box: layout, shadow, ring; field: the rest]. */
+// ponytail: prefix match on Tailwind names; add a prefix here when an app needs another class on the box.
+// The box takes the layout (margins, width, flex, position), the visibility (`hidden`, `invisible`, `opacity-*`: else a
+// stray hairline stays) and the shadows / rings; both take the corners and the size (`rounded-*`, `size-*`, `aspect-*`:
+// the ring follows the field's shape); the field keeps the rest. Variants come along (`max-md:hidden`), but an app's
+// `focus:ring-*` / `focus:shadow-*` lands on the box, a View that never has focus: it is ignored (the library draws the
+// focus ring).
+const variants = String.raw`^(?:[\w-]+:)*!?`;
+const boxOnly = new RegExp(
+	variants +
+		String.raw`(?:-?(?:m[trblxyse]?|w|min-w|max-w|flex|grow|shrink|basis|self|order|absolute|relative|inset|top|right|bottom|left|start|end|z|shadow|ring|hidden|invisible|visible|opacity)(?:-|$)|\[(?:margin|width|min-width|max-width|flex|align-self|order|position|inset|top|right|bottom|left|z-index|display|opacity|box-shadow)[\w-]*:)`,
+);
+const both = new RegExp(variants + String.raw`(?:rounded|size|aspect)(?:-|$)`);
+/** An app className split for a field drawn as a box around a TextInput: [box classes, field classes] (see above). */
 export const fieldClasses = (className = ''): [string, string] => {
 	const words = className.split(/\s+/).filter(Boolean);
-	return [words.filter((word) => outside.test(word)).join(' '), words.filter((word) => !outside.test(word)).join(' ')];
+	return [
+		words.filter((word) => boxOnly.test(word) || both.test(word)).join(' '),
+		words.filter((word) => !boxOnly.test(word)).join(' '),
+	];
 };

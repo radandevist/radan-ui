@@ -7,6 +7,7 @@ test('cn: the later utility wins, including the library theme names', () => {
 	expect(cn('rounded-card', 'rounded-card-body')).toBe('rounded-card-body');
 	expect(cn('rounded-card-body', 'rounded-card')).toBe('rounded-card');
 	expect(cn('rounded-control', 'rounded-4xl')).toBe('rounded-4xl');
+	expect(cn('rounded-input', 'rounded-full')).toBe('rounded-full'); // an app's field shape wins over the input radius
 	expect(cn('shadow-raised-control', 'shadow-popover')).toBe('shadow-popover');
 	expect(cn('bg-primary', 'bg-card')).toBe('bg-card');
 	expect(cn('text-primary-foreground', 'text-status-success')).toBe('text-status-success');
