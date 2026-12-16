@@ -1,5 +1,11 @@
 # @radandevist/radan-ui
 
+## 0.24.0
+
+### Minor Changes
+
+- [#153](https://github.com/radandevist/radan-ui/pull/153) [`6e2871b`](https://github.com/radandevist/radan-ui/commit/6e2871b320d5be508a2cceee4457773912998de0) Thanks [@radandevist](https://github.com/radandevist)! - Stepper: press-and-hold on − / + repeats the step with acceleration (web and native), and a pointer press at a bound no longer focuses the value field (the phone keyboard opened).
+
 ## 0.23.0
 
 ### Minor Changes
