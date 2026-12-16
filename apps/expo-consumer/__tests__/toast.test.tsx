@@ -654,3 +654,31 @@ test('the warning glyph is a triangle and the error one an octagon, outlined in 
 		}
 	}
 });
+
+// Device re-check: the font's « ! » dot touched the triangle's base. The mark is drawn; its dot stays 2 px clear of the base
+// stroke, and every corner gets a round 2 px dot (no notch where the bars meet).
+test('warning glyph: the drawn « ! » sits inside, its dot 2 px clear of the base stroke; round corners', async () => {
+	await render(
+		<Toast type="warning">
+			<Toast.Icon />
+			<Toast.Content>
+				<Toast.Title>T</Toast.Title>
+			</Toast.Content>
+		</Toast>,
+	);
+	const parts = kids(kids(kids(card('T'))[0])[0]);
+	const base = parts.find(
+		(part) => styleOf(part).borderTopWidth === 2 && JSON.stringify(styleOf(part).transform) === '[{"rotate":"0deg"}]',
+	);
+	const corners = parts.filter(
+		(part) => styleOf(part).borderWidth === 1 && styleOf(part).width === 2 && styleOf(part).left !== 9,
+	);
+	const stem = parts.find((part) => styleOf(part).borderLeftWidth === 2);
+	const dot = parts.find((part) => styleOf(part).borderWidth === 1 && styleOf(part).left === 9);
+	expect(corners).toHaveLength(3);
+	expect(styleOf(stem)).toMatchObject({ top: 7.5, height: 3.5, left: 9 });
+	const baseTop = styleOf(base).top as number;
+	const dotBottom = (styleOf(dot).top as number) + 2;
+	expect(styleOf(stem).top + styleOf(stem).height).toBeLessThan(styleOf(dot).top as number);
+	expect(baseTop - dotBottom).toBeGreaterThanOrEqual(2);
+});

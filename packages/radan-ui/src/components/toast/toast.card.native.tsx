@@ -47,17 +47,18 @@ const Spinner = () => {
 
 /**
  * A regular polygon's outline in the 20 px glyph box, flat side down: one 2 px bar per side, centred on the side and
- * turned along it, 1 px longer so the corners close. ponytail: square corners (Tabler's are rounded); an svg when the
- * library takes react-native-svg.
+ * turned along it, 1 px longer so the corners close, and a 2 px round dot on each corner to smooth the bars' notched
+ * ends. ponytail: an svg when the library takes react-native-svg.
  */
 const Outline = ({ sides, radius, cy, ink }: { sides: number; radius: number; cy: number; ink: string }) => {
 	const length = 2 * radius * Math.sin(Math.PI / sides) + 1;
 	const apothem = radius * Math.cos(Math.PI / sides);
 	return Array.from({ length: sides }, (_, k) => {
 		const angle = Math.PI / 2 + (2 * Math.PI * k) / sides;
-		return (
+		const corner = angle + Math.PI / sides;
+		return [
 			<View
-				key={angle}
+				key={`side-${k}`}
 				className={cn('absolute h-0 border-t-2', ink)}
 				style={{
 					left: 10 + apothem * Math.cos(angle) - length / 2,
@@ -65,8 +66,13 @@ const Outline = ({ sides, radius, cy, ink }: { sides: number; radius: number; cy
 					width: length,
 					transform: [{ rotate: `${(angle * 180) / Math.PI - 90}deg` }],
 				}}
-			/>
-		);
+			/>,
+			<View
+				key={`corner-${k}`}
+				className={cn('absolute size-[2px] rounded-full border', ink)}
+				style={{ left: 10 + radius * Math.cos(corner) - 1, top: cy + radius * Math.sin(corner) - 1 }}
+			/>,
+		];
 	});
 };
 
@@ -87,14 +93,14 @@ const Glyph = ({ type }: { type: Exclude<ToastType, 'default'> }) => {
 				</View>
 			);
 		case 'warning':
-			// Centred in the 20 px box: the apex at 3.25 px, the base at 16.75 px, the centroid at 12.25 px. The « ! » (a
-			// 14 px line) is centred too, then `mt-[4px]` moves it 2 px down: its middle at 12 px, on the centroid.
+			// Tabler's triangle scaled to the box: apex at 2.5 px, base stroke 16.5–18.5 px (centre 12.5, radius 10). The
+			// « ! » is drawn (a glyph's dot sits wherever the font puts it): a 2 px stem from 7.5 to 11 px and a 2 px dot
+			// from 12.5 to 14.5 px, 2 px clear of the base stroke.
 			return (
-				<View className="size-5 items-center justify-center">
-					<Outline sides={3} radius={9} cy={12.25} ink={ink} />
-					<View className="mt-[4px]">
-						<Mark type={type}>!</Mark>
-					</View>
+				<View className="size-5">
+					<Outline sides={3} radius={10} cy={12.5} ink={ink} />
+					<View className={cn('absolute top-[7.5px] left-[9px] h-[3.5px] w-0 rounded-full border-l-2', ink)} />
+					<View className={cn('absolute top-[12.5px] left-[9px] size-[2px] rounded-full border', ink)} />
 				</View>
 			);
 		case 'error':
