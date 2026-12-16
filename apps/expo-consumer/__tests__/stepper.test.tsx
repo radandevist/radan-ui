@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { Stepper } from '@radandevist/radan-ui/stepper';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Dimensions, Platform, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';

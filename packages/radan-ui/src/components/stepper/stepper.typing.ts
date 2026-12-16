@@ -136,6 +136,7 @@ export const useHold = (tick: () => boolean, off: boolean) => {
 	useEffect(() => {
 		if (off) {
 			stop();
+			did.current = false;
 		}
 	}, [off, stop]);
 	useEffect(

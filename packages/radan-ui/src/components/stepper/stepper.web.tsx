@@ -147,7 +147,9 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 		return direction === 1 ? next < max : next > min;
 	};
 	const { start, stop, repeated } = useHold(tick, off);
+	// The pointer type of the press being handled (until its click); the last touch decides the context menu.
 	const pointer = useRef<string>(undefined);
+	const lastTouch = useRef(false);
 	return (
 		<Button
 			variant="outline"
@@ -162,17 +164,27 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 				if (e.button > 0) {
 					return;
 				}
-				pointer.current = e.pointerType;
+				pointer.current = e.pointerType || 'mouse';
+				lastTouch.current = e.pointerType === 'touch';
 				held.current = value;
 				start(e.pointerType !== 'touch');
 			}}
 			onPointerUp={stop}
-			onPointerCancel={stop}
-			onPointerLeave={stop}
+			onPointerCancel={() => {
+				pointer.current = undefined;
+				stop();
+			}}
+			onPointerLeave={(e) => {
+				// A mouse leaving mid-press gets no click; a touch's leave comes before its click.
+				if (e.pointerType !== 'touch') {
+					pointer.current = undefined;
+				}
+				stop();
+			}}
 			onBlur={stop}
 			// Only the touch long-press menu is blocked: the desktop right-click menu stays.
 			onContextMenu={(e) => {
-				if (pointer.current === 'touch') {
+				if (lastTouch.current) {
 					e.preventDefault();
 				}
 			}}
@@ -185,8 +197,13 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 					if (!tick()) {
 						valueRef.current?.focus();
 					}
-				} else if (pointer.current === 'touch' && !repeated()) {
-					tick();
+				} else {
+					// A click with no pointerdown (some assistive tech) steps once; a mouse press stepped already.
+					const type = pointer.current;
+					pointer.current = undefined;
+					if ((type === undefined || type === 'touch') && !repeated()) {
+						tick();
+					}
 				}
 			}}
 			className={cn(framed ? frameTouch : touch, className)}

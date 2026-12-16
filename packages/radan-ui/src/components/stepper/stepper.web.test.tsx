@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { useHold } from './stepper.typing';
 import { Stepper } from './stepper.web';
 
 // A React warning (an update during render, say) fails the test.
@@ -358,7 +359,8 @@ test('an outside value change (form reset) shows through a kept text while unfoc
 	expect(field().value).toBe('2');
 });
 
-const press = (name: string) => fireEvent.pointerDown(screen.getByRole('button', { name }), { button: 0 });
+const press = (name: string) =>
+	fireEvent.pointerDown(screen.getByRole('button', { name }), { button: 0, pointerType: 'mouse' });
 const release = (name: string) => {
 	fireEvent.pointerUp(screen.getByRole('button', { name }));
 	fireEvent.click(screen.getByRole('button', { name }), { detail: 1 });
@@ -473,4 +475,27 @@ test('the context menu is blocked after a touch press only', () => {
 	expect(fireEvent.contextMenu(btn('More'))).toBe(true);
 	touchDown('More');
 	expect(fireEvent.contextMenu(btn('More'))).toBe(false);
+});
+
+test('a click with detail > 0 and no pointerdown (assistive tech) steps once', () => {
+	render(<Demo start={2} />);
+	fireEvent.click(btn('More'), { detail: 1 });
+	expect(field().value).toBe('3');
+	press('More');
+	release('More');
+	expect(field().value).toBe('4');
+});
+
+test('useHold: a hold that ends at the bound (off) forgets its repeat, so the next press-less activation steps', () => {
+	vi.useFakeTimers();
+	try {
+		const { result, rerender } = renderHook(({ off }) => useHold(() => false, off), { initialProps: { off: false } });
+		act(() => result.current.start(false));
+		act(() => vi.advanceTimersByTime(400));
+		rerender({ off: true });
+		rerender({ off: false });
+		expect(result.current.repeated()).toBe(false);
+	} finally {
+		vi.useRealTimers();
+	}
 });
