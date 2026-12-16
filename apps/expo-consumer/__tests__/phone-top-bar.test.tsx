@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs';
 
+import { PageStack } from '@radandevist/radan-ui/page-transition';
 import {
 	HEADER_BORDER_THRESHOLD,
 	PageTitleContext,
 	PhoneTopBar,
 	isScrolledPast,
 } from '@radandevist/radan-ui/phone-top-bar';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { vars } from 'nativewind';
 import { useState } from 'react';
-import { BackHandler, Pressable, Text, View } from 'react-native';
+import { BackHandler, DeviceEventEmitter, Pressable, Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -25,16 +26,20 @@ const resolved = async (className: string) => {
 	return styleOf(screen.getByTestId('ref'));
 };
 
-// The Android back button: the listeners React Native would call, newest first, until one returns true.
-let backListeners: (() => boolean | null | undefined)[] = [];
+// React Native's own Android BackHandler (the test platform is iOS, whose BackHandler does nothing): its real
+// subscription list (called newest first) and the device event; `exitApp` runs when no listener handled the press.
+const AndroidBackHandler = jest.requireActual('react-native/Libraries/Utilities/BackHandler.android').default;
+let exitApp: jest.SpyInstance;
 beforeEach(() => {
-	backListeners = [];
-	jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
-		backListeners.push(handler);
-		return { remove: () => void (backListeners = backListeners.filter((h) => h !== handler)) };
-	});
+	jest.spyOn(BackHandler, 'addEventListener').mockImplementation(AndroidBackHandler.addEventListener);
+	exitApp = jest.spyOn(AndroidBackHandler, 'exitApp').mockImplementation(() => undefined);
 });
-const hardwareBack = () => [...backListeners].reverse().some((handler) => handler());
+/** The Android back button; true when a listener handled it (the app was not left). */
+const hardwareBack = () => {
+	exitApp.mockClear();
+	DeviceEventEmitter.emit('hardwareBackPress');
+	return exitApp.mock.calls.length === 0;
+};
 
 const Bar = ({
 	back,
@@ -125,9 +130,9 @@ test('the arrow calls onBack once per guard window; the Android back button call
 	}
 });
 
-test('without an arrow the Android back button is left to the app (no listener)', async () => {
+test('without an arrow the Android back button is left to the system (no listener handles it)', async () => {
 	await render(<Bar />);
-	expect(backListeners).toHaveLength(0);
+	expect(hardwareBack()).toBe(false);
 });
 
 test('the title: one line with an ellipsis, a 20 px semibold heading; the fallback until the screen publishes its own', async () => {
@@ -216,4 +221,47 @@ test('dark: the bar takes the dark background', async () => {
 		</View>,
 	);
 	expect(styleOf(bar()).backgroundColor).toBe('#18181b');
+});
+
+test('in a PageStack, the bar shows only the current screen’s actions, at every point of a push and of the back', async () => {
+	jest.useFakeTimers();
+	try {
+		const Page = ({ name }: { name: string }) => (
+			<>
+				<Text>{name}</Text>
+				<PhoneTopBar.Action>
+					<Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} />
+				</PhoneTopBar.Action>
+			</>
+		);
+		const Shell = ({ name, direction }: { name: string; direction?: 'push' | 'back' }) => (
+			<>
+				<Bar />
+				<View className="h-96">
+					<PageStack screen={name} direction={direction} transitionStyle="ios">
+						<Page name={name} />
+					</PageStack>
+				</View>
+			</>
+		);
+		const slot = () =>
+			screen
+				.getAllByRole('button', { includeHiddenElements: true })
+				.map((button) => button.props.accessibilityLabel)
+				.filter((label) => String(label).startsWith('Edit'));
+		await render(<Shell name="a" />);
+		expect(slot()).toEqual(['Edit a']);
+		await screen.rerender(<Shell name="b" direction="push" />);
+		expect(slot()).toEqual(['Edit b']); // the first frame of the run: a's action already gone
+		await act(async () => jest.advanceTimersByTime(100));
+		expect(slot()).toEqual(['Edit b']);
+		await act(async () => jest.advanceTimersByTime(1000));
+		expect(slot()).toEqual(['Edit b']); // a is kept mounted, hidden: its action stays out
+		await screen.rerender(<Shell name="a" direction="back" />);
+		expect(slot()).toEqual(['Edit a']);
+		await act(async () => jest.advanceTimersByTime(1000));
+		expect(slot()).toEqual(['Edit a']);
+	} finally {
+		jest.useRealTimers();
+	}
 });

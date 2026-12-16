@@ -3,7 +3,6 @@ import {
 	createContext,
 	useCallback,
 	useContext,
-	useEffect,
 	useId,
 	useLayoutEffect,
 	useMemo,
@@ -14,7 +13,7 @@ import {
 import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
-import { PageBack } from '../page-transition/page-transition.native';
+import { PageBack, useIsCurrentScreen } from '../page-transition/page-transition.native';
 import type {
 	PageTitle,
 	PhoneTopBarActionProps,
@@ -156,18 +155,33 @@ const Actions = ({ children }: PhoneTopBarActionsProps) => {
 	);
 };
 
-/** `PhoneTopBar.Action`: a page's own control in the bar, drawn by `PhoneTopBar.Actions` while the page is mounted. */
+const removeAction = (id: string) => {
+	if (actions.some((action) => action.id === id)) {
+		setActions(actions.filter((action) => action.id !== id));
+	}
+};
+
+/**
+ * `PhoneTopBar.Action`: a page's own control in the bar, drawn by `PhoneTopBar.Actions` while its screen is the current
+ * one (`useIsCurrentScreen`): inside a `PageStack` the leaving screen's and the hidden earlier screens' controls leave
+ * the bar in the same commit the new screen's enter it, before paint, so the bar never shows two screens' actions.
+ */
 const Action = ({ children }: PhoneTopBarActionProps) => {
 	const id = useId();
-	useEffect(() => {
+	const current = useIsCurrentScreen();
+	useLayoutEffect(() => {
+		if (!current) {
+			removeAction(id);
+			return;
+		}
 		// Updated in place: a page re-rendering its control keeps its position in the slot.
 		setActions(
 			actions.some((action) => action.id === id)
 				? actions.map((action) => (action.id === id ? { id, node: children } : action))
 				: [...actions, { id, node: children }],
 		);
-	}, [id, children]);
-	useEffect(() => () => setActions(actions.filter((action) => action.id !== id)), [id]);
+	}, [id, children, current]);
+	useLayoutEffect(() => () => removeAction(id), [id]);
 	return null;
 };
 
