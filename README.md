@@ -12,7 +12,7 @@ Theme, React components and lint rules shared by Radan's apps — one visual lan
 
 - **Theme** — the tokens, `generateThemeCss({ prefix })`, `theme.css` and `theme.native.css` (follows the system
   dark mode), and the `radan-ui theme [--prefix <p>] [--native]` CLI.
-- **Components** — `Button`, `Card` and the skeleton bones (`Bone`, `BoneLine`, `BonePill`, `BoneText`, `BoneRegion`; web and React Native, one `@radandevist/radan-ui/<name>` entry each) and `Toast`, `Input` and `PageBack` (web only for now); phase 2 adds the rest of the set.
+- **Components** — `Button`, `Card` and the skeleton bones (`Bone`, `BoneLine`, `BonePill`, `BoneText`, `BoneRegion`; web and React Native, one `@radandevist/radan-ui/<name>` entry each), `Toast` and `PageBack`, and `Input` (web only for now); phase 2 adds the rest of the set.
 - **React Native / Expo** — `withRadanUi` for `metro.config.js`.
 - **Lint** — the shared `oxlint.json` / `oxfmt.json` configs and the `house` and `anti-slop` OxLint plugins.
 - **Docs** — `docs/DESIGN.md` (the visual language) and `docs/rules/` (the binding front-end rules), shipped inside the
@@ -223,7 +223,12 @@ installPageTransitions(); // once, at client boot
   (`createTapGuard`) and swallows a rejected navigation; it carries `data-page-back` so your header can swap its menu
   button for it. `goBack` goes back in history when the app has an earlier entry, else replaces with the parent; it is
   synchronous (the parent navigation's promise is handed back, not awaited).
-  `PageBack.Skeleton` is its silhouette. Web only for now (native uses the platform's stack navigator).
+  `PageBack.Skeleton` is its silhouette.
+- Native: `PageBack` (the Android back button calls the newest mounted arrow's `onBack`), the direction helpers, the
+  style names and `STORAGE_KEY` (the app stores the setting), `resolveTransitionStyle` (`auto` by `Platform.OS`) and
+  `<PageStack screen={key} direction={dir} transitionStyle={style}>`: the same iPhone / Material motion with Animated
+  for an app that keeps its own navigation (no navigation dependency). On back the screen it reveals must render from
+  the app's cache; reduced motion swaps at once.
 
 TanStack Router adapter, `@radandevist/radan-ui/page-transition-tanstack-router` (web only; `@tanstack/react-router` is an
 optional peer, `>=1.170.45 <1.171.0`, tested on the exact 1.170.45):
@@ -284,7 +289,9 @@ const path = useShownPath();
 
 `PhoneTopBar.Menu` and `.Back` take an icon as children (the defaults are Tabler's `align-left` and `arrow-left` as inline
 SVG). The title is the one the page published (`usePageTitle`, from the router adapter) for the path on screen, the
-`fallback` until then. One bar per document. Web only for now.
+`fallback` until then. One bar per document. Native: the same parts, the bar under the status bar (the safe area's
+inset), the back arrow in the menu button's place, `pageName` not drawn (no `md`), and `scrolled` (native only) for the
+hairline: pass `isScrolledPast(y, HEADER_BORDER_THRESHOLD)` from the screen's `onScroll`.
 
 #### QA tools (Node only)
 
