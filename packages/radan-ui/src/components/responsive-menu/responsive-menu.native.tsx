@@ -78,7 +78,7 @@ const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuPartProps
 );
 
 /**
- * The sheet: the title and the subtitle on top, then the options announced as a menu named `title` (the header lines
+ * The sheet: the title and the subtitle in the sheet's fixed header (out of the scroll, a drag zone), then the options announced as a menu named `title` (the header lines
  * are not menu items, so they stay out of the menu's container).
  */
 const ResponsiveMenuContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => {
@@ -87,7 +87,7 @@ const ResponsiveMenuContent = ({ title, className, maxHeight, closeLabel, childr
 		isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
 	return (
 		<Sheet.Content title={title} className={className} maxHeight={maxHeight} closeLabel={closeLabel}>
-			{parts.filter(isHead)}
+			<Sheet.Header>{parts.filter(isHead)}</Sheet.Header>
 			<View accessibilityRole="menu" accessibilityLabel={title}>
 				{parts.filter((part) => !isHead(part))}
 			</View>

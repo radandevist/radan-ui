@@ -1,10 +1,10 @@
 import {
-	Children,
 	cloneElement,
 	createContext,
 	isValidElement,
 	use,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 	type ReactElement,
@@ -71,6 +71,11 @@ const snapBack = (y: Animated.Value, fade: Animated.Value, still: boolean) => {
 	]).start();
 };
 
+// `Content`'s slot for `Sheet.Header` (drawn out of the scroll view), and whether a part sits inside the header (its drag
+// zone is the header's, taken at the down: the part adds none of its own).
+const HeaderSlot = createContext<(header: ReactNode) => void>(() => {});
+const InHeader = createContext(false);
+
 type SheetState = { open: boolean; setOpen: (open: boolean) => void };
 const SheetContext = createContext<SheetState>({ open: false, setOpen: () => {} });
 // The drag zones' handlers and the `title` a bare `Title` draws (the web's SheetPartsContext).
@@ -96,7 +101,8 @@ const toMaxHeight = (value: string): number | `${number}%` => {
 /**
  * A bottom sheet, native: a transparent Modal over the screen, the surface rising from the bottom. Controlled:
  * `open` / `onOpenChange`. Compose `Sheet.Trigger` (optional) and `Sheet.Content` (`Title`, `Description`, then
- * anything). Swiping the handle or the header (title, description, the row around them) down, the backdrop and the Android back button close it.
+ * anything; `Sheet.Header` holds the title row). Swiping the handle or the header down, the backdrop and the Android back
+ * button close it.
  * Inside a sheet, a block of content is the simple bordered block, never the double-wall card.
  */
 const SheetRoot = ({ open, onOpenChange, children }: SheetProps) => (
@@ -171,6 +177,8 @@ const SheetContent = ({
 	const size = useRef(0);
 	// The scroll view's offset: the title and the description (inside it) drag the sheet only while the list is at its top.
 	const top = useRef(true);
+	// What `Sheet.Header` publishes: drawn in the fixed top with the handle, out of the scroll view.
+	const [header, setHeader] = useState<ReactNode>(null);
 	// The enter waits for the first layout (it slides the surface's own height).
 	const entering = useRef(false);
 
@@ -237,20 +245,19 @@ const SheetContent = ({
 	};
 	// The handle holds no control and sits outside the scroll view: it takes the touch at the down. Claimed only on a move,
 	// the drag never reached the sheet on an Android phone (device report D6, not yet re-checked on the phone).
-	const handle = useDrag({ ...gesture, press: () => true, claim: () => true });
+	// A control inside the header (the ✕) answers its own touch first; a downward move past the slop from it is the
+	// sheet's (the Pressable gives the touch up), a tap stays the control's.
+	const handle = useDrag({
+		...gesture,
+		press: () => true,
+		claim: ({ dx, dy }) => dy > TAP_SLOP && dy > Math.abs(dx),
+	});
 	// The title and the description sit inside the scroll view: they claim only a downward move past the tap slop while
 	// the list is at its top, so a swipe up from them still scrolls a long sheet.
 	const zones = useDrag({
 		...gesture,
 		claim: ({ dx, dy }) => top.current && dy > TAP_SLOP && dy > Math.abs(dx),
 	});
-
-	// The header leaves the scroll view: on an Android phone the native scroll view took a downward pull on the title
-	// before the drag could claim it (2 closes in 13), and the gap between the title and the ✕ did nothing.
-	const items = Children.toArray(children);
-	const split = items.findIndex((item) => !isHeaderPart(item));
-	const header = split === -1 ? items : items.slice(0, split);
-	const body = split === -1 ? [] : items.slice(split);
 
 	return (
 		<Modal
@@ -293,9 +300,9 @@ const SheetContent = ({
 					>
 						<View className={cn(sheetNativeSurface, className)}>
 							<PartsContext value={{ handlers: zones, title, close }}>
-								{/* The fixed top: the handle and the header (the leading Title / Description / Close, or a row of
-								    them), all one drag zone taken at the touch down; a Close inside keeps its tap (the deepest
-								    responder answers first). Only the body scrolls. */}
+								{/* The fixed top: the handle and `Sheet.Header`, one drag zone taken at the touch down; a control
+								    inside (the ✕) answers first and keeps its tap. Only the rest scrolls: on an Android phone a
+								    title inside the scroll view lost its pull to the native scroll (2 closes in 13). */}
 								<View {...handle} className="shrink-0">
 									<View className={sheetNativeGrab}>
 										<View
@@ -313,7 +320,7 @@ const SheetContent = ({
 									}}
 									className={sheetNativeScroll}
 								>
-									{body}
+									<HeaderSlot value={setHeader}>{children}</HeaderSlot>
 								</ScrollView>
 							</PartsContext>
 						</View>
@@ -329,8 +336,9 @@ const SheetContent = ({
 /** The title, announced as a heading: draws `Content`'s `title` unless given children; a swipe zone. */
 const SheetTitle = ({ className, children }: SheetPartProps) => {
 	const { handlers, title } = use(PartsContext);
+	const inHeader = use(InHeader);
 	return (
-		<View {...handlers} className={sheetNativeTitleZone}>
+		<View {...(inHeader ? {} : handlers)} className={sheetNativeTitleZone}>
 			<Text accessibilityRole="header" className={cn(sheetNativeTitle, className)}>
 				{children ?? title}
 			</Text>
@@ -339,11 +347,15 @@ const SheetTitle = ({ className, children }: SheetPartProps) => {
 };
 
 /** A muted line under the title; a swipe zone. */
-const SheetDescription = ({ className, children }: SheetPartProps) => (
-	<View {...use(PartsContext).handlers}>
-		<Text className={cn(sheetNativeSubtitle, className)}>{children}</Text>
-	</View>
-);
+const SheetDescription = ({ className, children }: SheetPartProps) => {
+	const inHeader = use(InHeader);
+	const { handlers } = use(PartsContext);
+	return (
+		<View {...(inHeader ? {} : handlers)}>
+			<Text className={cn(sheetNativeSubtitle, className)}>{children}</Text>
+		</View>
+	);
+};
 
 export type SheetCloseProps = {
 	/** The accessible name (required: the button shows only an icon). Translate it in the app. */
@@ -354,9 +366,9 @@ export type SheetCloseProps = {
 };
 
 /**
- * A visible close button for a header: 44 px, the icon 20 px in the foreground colour. Put it beside the title, as on the
- * web: `<View className="flex-row items-center justify-between pr-2"><Sheet.Title /><Sheet.Close label="…" /></View>`
- * (the title gives way to it). Alone in `Content` it takes a row of its own.
+ * A visible close button for the header: 44 px, the icon 20 px in the foreground colour. Put it beside the title in
+ * `Sheet.Header`, as on the web: `<Sheet.Header><View className="flex-row items-center justify-between pr-2"><Sheet.Title />
+ * <Sheet.Close label="…" /></View></Sheet.Header>` (the title gives way to it).
  */
 const SheetClose = ({ label, className, children }: SheetCloseProps) => (
 	<Pressable
@@ -379,15 +391,22 @@ const SheetClose = ({ label, className, children }: SheetCloseProps) => (
 );
 
 /**
- * A header part of `Content`: a `Title`, `Description` or `Close`, or an element holding one (a row of them). The leading
- * run of these is drawn in the fixed top with the handle; the rest scrolls.
+ * The sheet's header: the title row (`Title`, a `Close` beside it) and the `Description`. Drawn above the scrolling body,
+ * with the handle, and one drag zone with it (a pull down anywhere in it closes the sheet; its ✕ keeps its tap).
+ * `Title` / `Description` outside a `Header` still work: they scroll with the body, each its own swipe zone.
  */
-const isHeaderPart = (node: ReactNode): boolean =>
-	isValidElement<{ children?: ReactNode }>(node) &&
-	(node.type === SheetTitle ||
-		node.type === SheetDescription ||
-		node.type === SheetClose ||
-		Children.toArray(node.props.children).some(isHeaderPart));
+const SheetHeader = ({ className, children }: SheetPartProps) => {
+	const publish = use(HeaderSlot);
+	useLayoutEffect(() => {
+		publish(
+			<InHeader value>
+				<View className={className}>{children}</View>
+			</InHeader>,
+		);
+		return () => publish(null);
+	}, [publish, className, children]);
+	return null;
+};
 
 /** `Sheet` holds the open state; `.Trigger` opens it; `.Content` is the surface holding `.Title`, `.Description` and your content. */
 export const Sheet = Object.assign(SheetRoot, {
@@ -396,6 +415,7 @@ export const Sheet = Object.assign(SheetRoot, {
 	Title: SheetTitle,
 	Description: SheetDescription,
 	Close: SheetClose,
+	Header: SheetHeader,
 });
 
 export type { SheetContentProps, SheetPartProps, SheetProps } from './sheet.contract';

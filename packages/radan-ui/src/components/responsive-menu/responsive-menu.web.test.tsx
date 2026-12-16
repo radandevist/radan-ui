@@ -206,3 +206,12 @@ test('the sheet is named by the Content title', async () => {
 	fireEvent.click(trigger('sheet'));
 	expect((await screen.findByRole('dialog')).getAttribute('aria-label')).toBe('Transport title');
 });
+
+test('sheet: the title and the subtitle sit in the sheet header (held on top), the options below it', async () => {
+	render(<Demo />);
+	fireEvent.click(trigger('sheet'));
+	const dialog = await screen.findByRole('dialog', { name: 'Transport title' });
+	const header = dialog.querySelector('[data-slot="sheet-header"]')!;
+	expect(header.contains(within(dialog).getByText('The freight is recomputed.'))).toBe(true);
+	expect(header.contains(within(dialog).getByRole('button', { name: /Boat/ }))).toBe(false);
+});

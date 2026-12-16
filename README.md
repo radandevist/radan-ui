@@ -301,6 +301,29 @@ hairline: pass `isScrolledPast(y, HEADER_BORDER_THRESHOLD)` from the screen's `o
 
 `@radandevist/radan-ui/qa` has `runNavStress` (fast taps under delayed loaders and a throttled CPU, then "no skeleton, no pending match, no marks left at rest") and `runTransitionWalk` (per navigation kind: `startViewTransition` count, direction, style, so a refactor that must not change behaviour can be proved by a byte-identical diff). The app keeps a ~25-line script; `playwright-core` (`>=1.60`) is an optional peer, types only. See `docs/guides/nav-stress.md`.
 
+#### Sheet
+
+A bottom sheet on both platforms. Put the title row and the description in `Sheet.Header`. It stays on top while the
+rest of `Content` scrolls (web: sticky; native: drawn above the scroll view, next to the handle). A pull down anywhere
+in it closes the sheet, and a `Sheet.Close` inside keeps its tap. `ResponsiveMenu` puts its `Title` / `Subtitle`
+there itself.
+
+```tsx
+<Sheet open={open} onOpenChange={setOpen}>
+	<Sheet.Trigger render={<Button />}>Filters</Sheet.Trigger>
+	<Sheet.Content title="Filters">
+		<Sheet.Header>
+			<div className="flex items-center justify-between pr-2">
+				<Sheet.Title />
+				<Sheet.Close label="Close" />
+			</div>
+			<Sheet.Description>Narrow the list.</Sheet.Description>
+		</Sheet.Header>
+		{/* the body: scrolls */}
+	</Sheet.Content>
+</Sheet>
+```
+
 #### Toast
 
 ```tsx

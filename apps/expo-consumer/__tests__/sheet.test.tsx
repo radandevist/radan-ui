@@ -31,14 +31,18 @@ beforeAll(() => {
 	});
 });
 
+// `headed`: the title row and the description in `Sheet.Header` (the fixed top); without, they scroll with the body
+// (the old composition, still supported).
 const Host = ({
 	initial = false,
 	onOpenChange,
 	maxHeight,
+	headed = true,
 }: {
 	initial?: boolean;
 	onOpenChange?: (open: boolean) => void;
 	maxHeight?: string;
+	headed?: boolean;
 }) => {
 	const [open, setOpen] = useState(initial);
 	return (
@@ -51,11 +55,23 @@ const Host = ({
 		>
 			<Sheet.Trigger>Open</Sheet.Trigger>
 			<Sheet.Content title="Filters" testID="surface" maxHeight={maxHeight} closeLabel="Fermer">
-				<View className="flex-row items-center justify-between pr-2">
-					<Sheet.Title />
-					<Sheet.Close label="Close it" />
-				</View>
-				<Sheet.Description>Narrow the list.</Sheet.Description>
+				{headed ? (
+					<Sheet.Header>
+						<View className="flex-row items-center justify-between pr-2">
+							<Sheet.Title />
+							<Sheet.Close label="Close it" />
+						</View>
+						<Sheet.Description>Narrow the list.</Sheet.Description>
+					</Sheet.Header>
+				) : (
+					<>
+						<View className="flex-row items-center justify-between pr-2">
+							<Sheet.Title />
+							<Sheet.Close label="Close it" />
+						</View>
+						<Sheet.Description>Narrow the list.</Sheet.Description>
+					</>
+				)}
 				<Text>Body</Text>
 			</Sheet.Content>
 		</Sheet>
@@ -267,10 +283,10 @@ test('swipe down on the handle: taken at the touch down; released past 80 px, a 
 	expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 
-// The title and the description sit inside the scroll view: a swipe up from them must still scroll a long sheet. They
-// claim only a downward move past the 4 px slop, and only while the list is at its top.
-test('the title and the description: swipe zones for a downward move at the list top only; a swipe up scrolls', async () => {
-	await render(<Host initial />);
+// Outside a `Sheet.Header` the title and the description sit inside the scroll view: a swipe up from them must still
+// scroll a long sheet. They claim only a downward move past the 4 px slop, and only while the list is at its top.
+test('no Header: the title and the description are swipe zones for a downward move at the list top only; a swipe up scrolls', async () => {
+	await render(<Host initial headed={false} />);
 	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
 	for (const text of ['Filters', 'Narrow the list.']) {
 		const on = (screen.getByText(text).parent as unknown as Host).props as Record<string, (event?: unknown) => unknown>;
@@ -298,9 +314,9 @@ test('the title and the description: swipe zones for a downward move at the list
 });
 
 // Review round 2: the list-top guard outlived a close; the reopened scroll view starts at its top, so must the guard.
-test('scrolled, closed, reopened: a downward swipe on the title drags the sheet again (and a long one closes it)', async () => {
+test('no Header: scrolled, closed, reopened, a downward swipe on the title drags the sheet again (a long one closes it)', async () => {
 	const onOpenChange = jest.fn();
-	await render(<Host initial onOpenChange={onOpenChange} />);
+	await render(<Host initial headed={false} onOpenChange={onOpenChange} />);
 	await layout(400);
 	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
 	let scroll = screen.getByText('Body') as unknown as Host;
@@ -327,7 +343,7 @@ test('scrolled, closed, reopened: a downward swipe on the title drags the sheet 
 // Device re-check: inside the scroll view, a pull down on the title closed the sheet 2 times in 13 (the native scroll view
 // took it first) and the gap between the title and the ✕ did nothing. The header now sits in the fixed top with the
 // handle, one drag zone taken at the touch down; the ✕ keeps its tap; only the body scrolls.
-test('the header (title row with ✕, description) sits outside the scroll view, in the drag zone taken at the down', async () => {
+test('Sheet.Header (title row with ✕, description) sits outside the scroll view, in the drag zone taken at the down', async () => {
 	const onOpenChange = jest.fn();
 	await render(<Host initial onOpenChange={onOpenChange} />);
 	await layout(400);
@@ -347,8 +363,17 @@ test('the header (title row with ✕, description) sits outside the scroll view,
 	const top = (screen.getByTestId('surface').children[0] as unknown as Host).children[0] as Host;
 	const zone = top.props as Record<string, (event?: unknown) => unknown>;
 	// The row (title and ✕), its empty gap included, and the description are inside the zone.
-	const row = screen.getByText('Filters').parent?.parent as unknown as Host;
-	expect(top.children).toContain(row);
+	const within = (text: string) => {
+		let node = screen.getByText(text) as unknown as Host | null | undefined;
+		while (node && node !== top) {
+			node = node.parent;
+		}
+		return node === top;
+	};
+	expect(within('Filters')).toBe(true);
+	expect(within('Narrow the list.')).toBe(true);
+	// Inside the Header, the parts add no zone of their own (one zone, one drag).
+	expect((screen.getByText('Filters').parent as unknown as Host).props.onMoveShouldSetResponder).toBeUndefined();
 	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
 	expect(zone.onStartShouldSetResponder?.(touch(0, 0, 0))).toBe(true);
 	await act(async () => zone.onResponderMove?.(touch(0, 200, 100)));
@@ -356,10 +381,49 @@ test('the header (title row with ✕, description) sits outside the scroll view,
 	expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 
-test('the ✕ inside the header zone keeps its tap', async () => {
+// Review round 5, at the responder level: the ✕ (deepest) takes the touch at the down; the header zone, its ancestor, is
+// asked on each move and claims only a downward move past the 4 px slop. A 2 px wobble leaves the ✕ its tap; a 30 px pull
+// from the ✕ is the sheet's (the Pressable gives the touch up).
+const pressEvent = (y: number, t: number) => ({
+	nativeEvent: { pageX: 10, pageY: y, locationX: 10, locationY: 10 + y, timestamp: t, touches: [], changedTouches: [] },
+	currentTarget: { measure: (done: (...box: number[]) => void) => done(0, 0, 44, 44, 0, 0) },
+	persist: () => undefined,
+});
+const headerZone = () =>
+	((screen.getByTestId('surface').children[0] as unknown as Host).children[0] as Host).props as Record<
+		string,
+		(event?: unknown) => unknown
+	>;
+test('the ✕ in the header keeps its tap: a 2 px move is not claimed by the zone, the release presses it', async () => {
 	const onOpenChange = jest.fn();
 	await render(<Host initial onOpenChange={onOpenChange} />);
-	await fireEvent.press(screen.getByRole('button', { name: 'Close it' }));
+	await layout(400);
+	const close = screen.getByRole('button', { name: 'Close it' }).props as Record<string, (event?: unknown) => unknown>;
+	expect(close.onStartShouldSetResponder?.(pressEvent(0, 0))).toBe(true);
+	await act(async () => close.onResponderGrant?.(pressEvent(0, 0)));
+	expect(headerZone().onMoveShouldSetResponder?.({ nativeEvent: { pageX: 10, pageY: 2, timestamp: 10 } })).toBe(false);
+	await act(async () => close.onResponderMove?.(pressEvent(2, 10)));
+	await act(async () => close.onResponderRelease?.(pressEvent(2, 20)));
+	expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+test("a 30 px pull down that starts on the ✕ is the sheet's: the zone claims it, the ✕ gives it up, the sheet closes", async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	await layout(400);
+	const close = screen.getByRole('button', { name: 'Close it' }).props as Record<string, (event?: unknown) => unknown>;
+	const zone = headerZone();
+	const touch = (y: number, t: number) => ({ nativeEvent: { pageX: 10, pageY: y, timestamp: t } });
+	expect(close.onStartShouldSetResponder?.(pressEvent(0, 0))).toBe(true);
+	await act(async () => close.onResponderGrant?.(pressEvent(0, 0)));
+	// The zone never saw the down (the ✕ took it): its first move is its start.
+	expect(zone.onMoveShouldSetResponder?.(touch(1, 5))).toBe(false);
+	expect(zone.onMoveShouldSetResponder?.(touch(31, 20))).toBe(true);
+	expect(close.onResponderTerminationRequest?.(pressEvent(31, 20))).toBe(true);
+	await act(async () => close.onResponderTerminate?.(pressEvent(31, 20)));
+	await act(async () => zone.onResponderMove?.(touch(220, 100)));
+	await act(async () => zone.onResponderRelease?.(touch(220, 400)));
+	expect(onOpenChange).toHaveBeenCalledTimes(1);
 	expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 

@@ -28,14 +28,18 @@ const Demo = ({
 		<Sheet open={open} onOpenChange={setOpen}>
 			<Sheet.Trigger render={<Button variant="outline" />}>{label}</Sheet.Trigger>
 			<Sheet.Content title={title} maxHeight="70vh">
-				{closable && (
-					<div className="flex items-center justify-between pr-2">
+				{/* The header: held on top while the rows scroll, one swipe zone (the ✕ keeps its click). */}
+				<Sheet.Header>
+					{closable ? (
+						<div className="flex items-center justify-between pr-2">
+							<Sheet.Title />
+							<Sheet.Close label="Close" />
+						</div>
+					) : (
 						<Sheet.Title />
-						<Sheet.Close label="Close" />
-					</div>
-				)}
-				{!closable && <Sheet.Title />}
-				{described && <Sheet.Description>Swipe down, tap outside or press Escape to close.</Sheet.Description>}
+					)}
+					{described && <Sheet.Description>Swipe down, tap outside or press Escape to close.</Sheet.Description>}
+				</Sheet.Header>
 				<Rows count={rows} />
 			</Sheet.Content>
 		</Sheet>

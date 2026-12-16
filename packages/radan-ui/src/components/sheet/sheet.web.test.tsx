@@ -143,3 +143,46 @@ test('a backdrop click closes it', async () => {
 	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	expect(onOpenChange).toHaveBeenLastCalledWith(false);
 });
+
+// Sheet.Header: the title row and the description held at the top of the scrolling area (sticky), one swipe zone; the
+// parts inside add no swipe handlers of their own (one zone, one drag). Same part and placement as native.
+test('Sheet.Header: sticky at the top of the scrolling area, holding the title row and the description; the ✕ keeps its click', async () => {
+	render(
+		<Sheet open onOpenChange={() => {}}>
+			<Sheet.Content title="Filters">
+				<Sheet.Header>
+					<div className="flex items-center justify-between pr-2">
+						<Sheet.Title />
+						<Sheet.Close label="Close it" />
+					</div>
+					<Sheet.Description>Narrow the list.</Sheet.Description>
+				</Sheet.Header>
+				<Sheet.Title>Below</Sheet.Title>
+				<button type="button">Apply</button>
+			</Sheet.Content>
+		</Sheet>,
+	);
+	const dialog = await screen.findByRole('dialog');
+	const header = dialog.querySelector('[data-slot="sheet-header"]')!;
+	expect(header.className).toContain('sticky');
+	expect(header.className).toContain('top-0');
+	expect(header.contains(screen.getByText('Narrow the list.'))).toBe(true);
+	expect(header.contains(screen.getByRole('button', { name: 'Close it' }))).toBe(true);
+	expect(header.contains(screen.getByRole('button', { name: 'Apply' }))).toBe(false);
+	// A pull down from the header closes; the ✕ inside keeps its click.
+	const close = vi.fn<(open: boolean) => void>();
+	cleanup();
+	render(
+		<Sheet open onOpenChange={close}>
+			<Sheet.Content title="Filters">
+				<Sheet.Header>
+					<Sheet.Title />
+					<Sheet.Close label="Close it" />
+				</Sheet.Header>
+			</Sheet.Content>
+		</Sheet>,
+	);
+	await screen.findByRole('dialog');
+	fireEvent.click(screen.getByRole('button', { name: 'Close it' }));
+	expect(close).toHaveBeenCalledWith(false);
+});

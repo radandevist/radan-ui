@@ -202,6 +202,17 @@ test('the title and the subtitle sit above the menu container, not inside it (th
 	expect(inMenu(option('Today') as unknown as Host)).toBe(true);
 });
 
+// Review round 5: the menu's title and subtitle go in the sheet's `Header`, out of the scroll view (the fixed top drag zone).
+test('the title and the subtitle sit outside the scroll view (the sheet header); the options scroll', async () => {
+	await render(<Menu />);
+	await open();
+	const inScroll = (node: Host | null | undefined): boolean =>
+		node ? Boolean(node.props.onScroll) || inScroll(node.parent) : false;
+	expect(inScroll(screen.getByRole('header', { name: 'Period' }) as unknown as Host)).toBe(false);
+	expect(inScroll(screen.getByText('What the totals cover') as unknown as Host)).toBe(false);
+	expect(inScroll(option('Today') as unknown as Host)).toBe(true);
+});
+
 test('Trigger `render={<Button />}` with children: the Button shows "Trier", keeps its own press and opens the menu', async () => {
 	const own = jest.fn();
 	const Sorted = () => {

@@ -15,6 +15,10 @@ export const sheetGrab = '-mx-2 -mt-1.5 shrink-0 touch-none pt-2.5 pb-1.5 select
 export const sheetHandle = 'mx-auto h-1 w-9 rounded-full bg-border';
 export const sheetScroll = 'flex min-h-0 flex-col overflow-y-auto';
 
+/** The header (`Sheet.Header`): the title row and the description, held at the top of the scrolling area (sticky, the
+ * sheet's surface behind it) and one swipe zone. Native draws it above the scroll view (`sheetNativeHeader`). */
+export const sheetHeader = 'sticky top-0 z-10 shrink-0 touch-none bg-background select-none';
+
 export const sheetTitle = 'shrink-0 touch-none px-4 pt-1 text-lg font-semibold select-none';
 export const sheetSubtitle = 'shrink-0 touch-none px-4 pt-0.5 pb-2 text-sm text-muted-foreground select-none';
 

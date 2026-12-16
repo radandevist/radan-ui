@@ -1,6 +1,6 @@
 import type { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
 import { Sheet } from '../sheet/sheet.web';
@@ -141,18 +141,25 @@ const ResponsiveMenuTrigger = (props: ResponsiveMenuTriggerProps) => {
 	return <Sheet.Trigger data-slot="responsive-menu-trigger" {...(props as Dialog.Trigger.Props)} />;
 };
 
-const SheetContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => (
-	<Sheet.Content
-		data-slot="responsive-menu-content"
-		data-mode="sheet"
-		title={title}
-		className={className}
-		maxHeight={maxHeight}
-		closeLabel={closeLabel}
-	>
-		{children}
-	</Sheet.Content>
-);
+// The title and the subtitle go in the sheet's header (held on top, a swipe zone), as on native.
+const SheetContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => {
+	const parts = Children.toArray(children);
+	const isHead = (part: (typeof parts)[number]) =>
+		isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
+	return (
+		<Sheet.Content
+			data-slot="responsive-menu-content"
+			data-mode="sheet"
+			title={title}
+			className={className}
+			maxHeight={maxHeight}
+			closeLabel={closeLabel}
+		>
+			<Sheet.Header>{parts.filter(isHead)}</Sheet.Header>
+			{parts.filter((part) => !isHead(part))}
+		</Sheet.Content>
+	);
+};
 
 const DropdownContent = ({ title, className, children }: ResponsiveMenuContentProps) => {
 	const { value, pick, align } = useMenu();
