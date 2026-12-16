@@ -297,9 +297,10 @@ const StepperValue = ({
 			)}
 		/>
 	);
-	return framed ? (
-		input
-	) : (
+	if (framed) {
+		return input;
+	}
+	return (
 		<View className={cn(stepperNativeValueBox, focused && inputNativeFocusRing, disabled && 'opacity-50', box)}>
 			{input}
 		</View>
