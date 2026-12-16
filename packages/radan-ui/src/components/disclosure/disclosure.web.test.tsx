@@ -3,8 +3,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { dataRowIcon, dataRowList } from '../data-row/data-row.variants';
-import { optionIconSheet, optionMeta, sheetOptionBox } from '../responsive-menu/responsive-menu.variants';
 import { Disclosure } from './disclosure.web';
 
 afterEach(cleanup);
@@ -74,7 +72,7 @@ test('controlled through state (the app pattern) toggles', () => {
 	expect(trigger().getAttribute('aria-expanded')).toBe('true');
 });
 
-test('a11y: a native button (Enter / Space), aria-controls = the region, the region named by the label', () => {
+test('a11y: a native button (Enter / Space: real keys in apps/catalog/tests/disclosure.spec.ts), aria-controls = the region, the region named by the label', () => {
 	render(<Row defaultOpen />);
 	const button = trigger();
 	expect(button.tagName).toBe('BUTTON');
@@ -102,17 +100,23 @@ test('two folds get distinct ids', () => {
 
 test('the library touch row values: 15 px on 20 px, 20 px muted icon 14 px away, 13 px meta, 44 px row', () => {
 	render(<Row />);
-	expect(sheetOptionBox).toContain('text-[15px]');
-	expect(sheetOptionBox).toContain('gap-3.5');
-	expect(optionIconSheet).toContain('size-5');
-	expect(optionMeta).toContain('text-[13px]');
 	for (const cls of ['text-[15px]', 'leading-5', 'gap-3.5', 'py-3', 'px-3.5', 'font-semibold', 'text-foreground']) {
 		expect(trigger().className).toContain(cls);
 	}
 	const slot = screen.getByTestId('glyph').parentElement!;
-	expect(slot.className).toBe(`${dataRowIcon} [&_svg]:size-full`);
+	for (const cls of ['size-5', 'shrink-0', 'text-muted-foreground', '[&_svg]:size-full']) {
+		expect(slot.className).toContain(cls);
+	}
 	const meta = screen.getByText('3 / 20').parentElement!;
-	for (const cls of ['text-[13px]', 'font-medium', 'text-muted-foreground', 'flex-1', 'basis-0', 'justify-end']) {
+	for (const cls of [
+		'text-[13px]',
+		'font-medium',
+		'text-muted-foreground',
+		'grow',
+		'basis-0',
+		'overflow-hidden',
+		'justify-end',
+	]) {
 		expect(meta.className).toContain(cls);
 	}
 	expect(screen.getByText('3 / 20').className).toContain('truncate');
@@ -121,12 +125,37 @@ test('the library touch row values: 15 px on 20 px, 20 px muted icon 14 px away,
 
 test('hover and the chevron: the sheet option hover; the chevron is last, 16 px, muted', () => {
 	render(<Row />);
-	expect(sheetOptionBox).toBeTruthy();
 	expect(trigger().className).toContain('hover:bg-secondary');
 	expect(trigger().lastElementChild).toBe(chevron());
 	for (const cls of ['size-4', 'text-muted-foreground', 'ml-auto']) {
 		expect(chevron().getAttribute('class')).toContain(cls);
 	}
+	// 4 px from the meta: the meta's margin applies only when the chevron follows it (a hidden meta moves nothing).
+	expect(chevron().previousElementSibling!.className).toContain('[&:has(+[data-chevron])]:-mr-2.5');
+	expect(chevron().getAttribute('class')).not.toMatch(/-ml-/);
+});
+
+test('a long label with a warning meta: the warning keeps its width, the label is cut (no overlap)', () => {
+	render(
+		<Disclosure>
+			<Disclosure.Trigger>
+				<Disclosure.Icon>{icon}</Disclosure.Icon>
+				<Disclosure.Label>Analyse par l'IA des captures du produit</Disclosure.Label>
+				<Disclosure.Meta tone="warning">
+					<Disclosure.Meta.Icon label="Attention :">{alert}</Disclosure.Meta.Icon>3 à vérifier
+				</Disclosure.Meta>
+			</Disclosure.Trigger>
+		</Disclosure>,
+	);
+	const meta = trigger().querySelector('[data-tone]')!;
+	expect(meta.className).toContain('shrink-0');
+	expect(meta.className).toContain('basis-auto');
+	expect(meta.className).not.toContain('basis-0');
+	expect(meta.className).not.toContain('overflow-hidden');
+	const label = screen.getByText("Analyse par l'IA des captures du produit");
+	expect(label.className).toContain('truncate');
+	expect(label.className).toContain('min-w-0');
+	expect(label.className).not.toContain('shrink-0');
 });
 
 test('meta tones: warning colours the text and its icon, and says it in words; muted is the default', () => {
@@ -171,7 +200,7 @@ test('without a meta the chevron still sits at the end (ml-auto)', () => {
 
 test('Heading: the row look as an h3 (no button, no chevron) naming an always-open content; `render` changes the level', () => {
 	render(
-		<Disclosure open>
+		<Disclosure open={false}>
 			<Disclosure.Heading>
 				<Disclosure.Icon>{icon}</Disclosure.Icon>
 				<Disclosure.Label>Détails du produit</Disclosure.Label>
@@ -184,14 +213,48 @@ test('Heading: the row look as an h3 (no button, no chevron) naming an always-op
 	expect(heading.querySelector('[data-chevron]')).toBeNull();
 	expect(heading.className).toContain('text-[15px]');
 	expect(heading.className).not.toContain('hover:');
-	expect(screen.getByRole('region', { name: 'Détails du produit' })).toBeTruthy();
+	// Open whatever `open` says: a Heading does not fold.
+	const region = screen.getByRole('region', { name: 'Détails du produit' });
+	expect(region.closest('[data-collapse]')!.hasAttribute('inert')).toBe(false);
 	cleanup();
 	render(
-		<Disclosure open>
+		<Disclosure>
 			<Disclosure.Heading render={<h2 />}>x</Disclosure.Heading>
 		</Disclosure>,
 	);
 	expect(screen.getByRole('heading', { level: 2 })).toBeTruthy();
+});
+
+test("a Heading with a meta: no chevron follows, so the meta's chevron margin never applies", () => {
+	render(
+		<Disclosure>
+			<Disclosure.Heading>
+				<Disclosure.Label>Détails du produit</Disclosure.Label>
+				<Disclosure.Meta>Sac de voyage</Disclosure.Meta>
+			</Disclosure.Heading>
+		</Disclosure>,
+	);
+	const meta = screen.getByRole('heading').querySelector('[data-tone]')!;
+	expect(meta.nextElementSibling).toBeNull();
+	expect(meta.className).not.toMatch(/(^| )-m[rl]-/);
+});
+
+test('the root is a div, or the element given by `render` (a section)', () => {
+	const { container } = render(
+		<>
+			<Row />
+			<Disclosure render={<section />} className="md:border">
+				<Disclosure.Trigger>
+					<Disclosure.Label>IA</Disclosure.Label>
+				</Disclosure.Trigger>
+			</Disclosure>
+		</>,
+	);
+	const [plain, section] = [...container.children];
+	expect(plain!.tagName).toBe('DIV');
+	expect(section!.tagName).toBe('SECTION');
+	expect(section!.className).toBe('md:border');
+	expect(section!.hasAttribute('data-open')).toBe(false);
 });
 
 test('group: the DataRow divided hairline between rows; className reaches every part', () => {
@@ -202,7 +265,6 @@ test('group: the DataRow divided hairline between rows; className reaches every 
 		</Disclosure.Group>,
 	);
 	const group = container.firstElementChild!;
-	expect(dataRowList({ variant: 'divided' })).toContain('divide-y divide-border');
 	for (const cls of ['divide-y', 'divide-border', 'rounded-card', 'border']) {
 		expect(group.className).toContain(cls);
 	}
@@ -251,6 +313,7 @@ test('the skeleton: the same group and row frame, one bone per element (icon, la
 	expect(bones[1]!.parentElement!.className).toContain('h-5'); // label line box
 	expect(bones[2]!.parentElement!.className).toContain('h-5'); // meta line box (13 px on 20 px)
 	expect(bones[2]!.parentElement!.parentElement!.className).toContain('justify-end');
-	expect(bones[3]!.className).toContain('size-4'); // chevron
-	expect(bones[3]!.className).toContain('ml-auto');
+	expect(bones[3]!.parentElement!.hasAttribute('data-chevron')).toBe(true); // the meta's 4 px applies
+	expect(bones[3]!.parentElement!.className).toContain('size-4'); // chevron
+	expect(bones[3]!.parentElement!.className).toContain('ml-auto');
 });

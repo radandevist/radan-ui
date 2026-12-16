@@ -11,20 +11,29 @@ export const disclosureRow =
 	'flex w-full min-w-0 items-center gap-3.5 rounded-card px-3.5 py-3 text-left text-[15px] leading-5 font-semibold text-foreground';
 /** The leading icon: 20 px, muted. */
 export const disclosureIcon = 'flex size-5 shrink-0 text-muted-foreground';
-/** The label: one line, cut only when it alone is wider than the row (the meta gives way first). */
+/** The label: one line, cut with an ellipsis when the row is short. */
 export const disclosureLabel = 'min-w-0 truncate';
 /**
- * The meta takes the room left by the label (basis 0, so it is cut first), its text against the chevron, 4 px from it
- * (the row's 14 px gap minus 10 px).
+ * The meta grows into the room after the label, its text against the right end; when the chevron follows it, 4 px from
+ * it (the row's 14 px gap minus 10 px). With no chevron after it (a Heading) it keeps no margin; hidden (`max-md:hidden`),
+ * it moves nothing.
  */
 export const disclosureMeta =
-	'-mr-2.5 flex min-w-0 flex-1 basis-0 items-center justify-end gap-1 text-[13px] font-medium';
+	'flex min-w-0 grow items-center justify-end gap-1 text-[13px] font-medium [&:has(+[data-chevron])]:-mr-2.5';
 export const disclosureMetaText = 'min-w-0 truncate';
 export const disclosureMetaIcon = 'flex size-4 shrink-0';
 /** Tone → the meta's colour (text and icon). */
 export const disclosureMetaTone = {
 	muted: 'text-muted-foreground',
 	warning: 'text-status-warning',
+} satisfies Record<DisclosureMetaTone, string>;
+/**
+ * Tone → how the meta gives way on a short row. A muted note (a count, a summary) is cut first: basis 0, clipped, its text
+ * ellipsed. A warning is never cut or hidden: it keeps its whole width and the label is ellipsed instead.
+ */
+export const disclosureMetaFit = {
+	muted: 'basis-0 overflow-hidden',
+	warning: 'basis-auto shrink-0',
 } satisfies Record<DisclosureMetaTone, string>;
 /** The chevron: 16 px, muted, at the end of the row (pushed there when no meta fills the room). */
 export const disclosureChevron = 'ml-auto size-4 shrink-0 text-muted-foreground';

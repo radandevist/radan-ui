@@ -13,6 +13,7 @@ import {
 	disclosureGroup,
 	disclosureIcon,
 	disclosureMeta,
+	disclosureMetaFit,
 	disclosureRow,
 } from './disclosure.variants';
 
@@ -30,7 +31,10 @@ export const DisclosureGroupSkeleton = ({ label, className, children }: Disclosu
 export const DisclosureSkeleton = ({ className, children }: DisclosurePartProps) => (
 	<div className={cn(disclosureRow, className)}>
 		{children}
-		<Bone className={cn(disclosureChevron, 'rounded')} />
+		{/* In a `data-chevron` slot, as the real chevron, so the meta's bone sits 4 px from it. */}
+		<span data-chevron className={cn(disclosureChevron, 'flex')}>
+			<Bone className="size-full rounded" />
+		</span>
 	</div>
 );
 
@@ -46,7 +50,7 @@ export const DisclosureLabelSkeleton = ({ width = 'w-24', className }: Disclosur
 
 /** The meta's bone: its 13 px text on the row's 20 px line, in the meta's frame (right-aligned, 4 px from the chevron). */
 export const DisclosureMetaSkeleton = ({ width = 'w-12', className }: DisclosureLineSkeletonProps) => (
-	<div className={cn(disclosureMeta, className)}>
+	<div className={cn(disclosureMeta, disclosureMetaFit.muted, className)}>
 		{/* Shrinks like the real meta text (never pushes the chevron out of the row). */}
 		<BoneTextLine size="sm" width={width} className="min-w-0 max-w-full" />
 	</div>

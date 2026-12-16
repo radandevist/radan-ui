@@ -23,6 +23,7 @@ import {
 	disclosureIcon,
 	disclosureLabel,
 	disclosureMeta,
+	disclosureMetaFit,
 	disclosureMetaIcon,
 	disclosureMetaText,
 	disclosureMetaTone,
@@ -44,9 +45,34 @@ const DisclosureGroup = ({ className, children }: DisclosurePartProps) => (
 	<div className={cn(disclosureGroup, className)}>{children}</div>
 );
 
-const DisclosureRoot = ({ open, defaultOpen = false, onOpenChange, className, children }: DisclosureProps) => {
+export type DisclosureHeadingProps = DisclosurePartProps & { render?: useRender.ComponentProps<'h3'>['render'] };
+
+/**
+ * A section that does not fold: the row's look as a heading (`h3`, or `render`), no chevron. A direct child of
+ * `Disclosure`, it keeps the content open whatever `open` says.
+ */
+const DisclosureHeading = ({ className, children, render }: DisclosureHeadingProps) =>
+	useRender({
+		defaultTagName: 'h3',
+		render,
+		props: { className: cn(disclosureRow, className), children },
+	});
+
+/** `render={<section />}` (Base UI's `useRender`) changes the element; a `div` by default. */
+export type DisclosureWebProps = DisclosureProps & { render?: useRender.ComponentProps<'div'>['render'] };
+
+const DisclosureRoot = ({
+	open,
+	defaultOpen = false,
+	onOpenChange,
+	render,
+	className,
+	children,
+}: DisclosureWebProps) => {
 	const [inner, setInner] = useState(defaultOpen);
-	const isOpen = open ?? inner;
+	// A section with a Heading does not fold: its content is always open, whatever `open` says.
+	const headed = Children.toArray(children).some((child) => isValidElement(child) && child.type === DisclosureHeading);
+	const isOpen = headed || (open ?? inner);
 	const labelId = useId();
 	const contentId = useId();
 	const toggle = () => {
@@ -55,13 +81,12 @@ const DisclosureRoot = ({ open, defaultOpen = false, onOpenChange, className, ch
 		}
 		onOpenChange?.(!isOpen);
 	};
-	return (
-		<DisclosureContext value={{ open: isOpen, toggle, labelId, contentId }}>
-			<div data-open={isOpen || undefined} className={className}>
-				{children}
-			</div>
-		</DisclosureContext>
-	);
+	const element = useRender({
+		defaultTagName: 'div',
+		render,
+		props: { 'data-open': isOpen || undefined, className, children },
+	});
+	return <DisclosureContext value={{ open: isOpen, toggle, labelId, contentId }}>{element}</DisclosureContext>;
 };
 
 // Tabler's chevron-right (MIT), inline: no icon package. A quarter turn down when open; still under reduced motion.
@@ -106,16 +131,6 @@ const DisclosureTrigger = ({ className, children }: DisclosurePartProps) => {
 	);
 };
 
-export type DisclosureHeadingProps = DisclosurePartProps & { render?: useRender.ComponentProps<'h3'>['render'] };
-
-/** A section that does not fold: the row's look as a heading (`h3`, or `render`), no chevron. */
-const DisclosureHeading = ({ className, children, render }: DisclosureHeadingProps) =>
-	useRender({
-		defaultTagName: 'h3',
-		render,
-		props: { className: cn(disclosureRow, className), children },
-	});
-
 // The svg inside fills the 20 px slot.
 const DisclosureIcon = ({ className, children }: DisclosurePartProps) => (
 	<span aria-hidden className={cn(disclosureIcon, '[&_svg]:size-full', className)}>
@@ -148,7 +163,7 @@ const DisclosureMeta = ({ tone = 'muted', className, children }: DisclosureMetaP
 	const isIcon = (part: (typeof parts)[number]) => isValidElement(part) && part.type === DisclosureMetaIcon;
 	const text = parts.filter((part) => !isIcon(part));
 	return (
-		<span data-tone={tone} className={cn(disclosureMeta, disclosureMetaTone[tone], className)}>
+		<span data-tone={tone} className={cn(disclosureMeta, disclosureMetaFit[tone], disclosureMetaTone[tone], className)}>
 			{parts.filter(isIcon)}
 			{text.length > 0 && <span className={disclosureMetaText}>{text}</span>}
 		</span>

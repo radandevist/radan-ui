@@ -159,6 +159,22 @@ const DisclosurePage = () => (
 				</Disclosure>
 			</Disclosure.Group>
 		</Section>
+		<Section title="Long label with a warning: the warning stays whole, the label is cut">
+			<div data-demo="long-warning">
+				<Disclosure.Group className={block}>
+					<Disclosure>
+						<Disclosure.Trigger>
+							<Disclosure.Icon>{icons.sparkles}</Disclosure.Icon>
+							<Disclosure.Label>Analyse par l'IA des captures du produit</Disclosure.Label>
+							<Disclosure.Meta tone="warning">
+								<Disclosure.Meta.Icon label="Attention :">{icons.alert}</Disclosure.Meta.Icon>3 à vérifier
+							</Disclosure.Meta>
+						</Disclosure.Trigger>
+						<Disclosure.Content>-</Disclosure.Content>
+					</Disclosure>
+				</Disclosure.Group>
+			</div>
+		</Section>
 		<Section title="Skeleton beside the real rows (same row heights)">
 			<div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 md:grid-cols-2">
 				<div data-demo="real">
