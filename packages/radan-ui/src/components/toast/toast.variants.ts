@@ -92,8 +92,12 @@ export const toastNativeTime = 'absolute top-3.5 end-4 text-xs leading-[15.6px] 
 /** Native: the text column; a plain card (no icon tile) gets `toastNativeNoIcon` so its text lines up with the typed cards. */
 export const toastNativeContent = 'min-w-0 flex-1 flex-col gap-0.5';
 export const toastNativeNoIcon = 'ps-[52px]';
-/** Native: a card with an action is 76 px tall so the chip never meets the time (the web's `has-[[data-toast-action]]`). */
-export const toastNativeWithAction = 'min-h-[76px]';
+/**
+ * Native: a card with an action is tall enough that the 44 px chip never meets the corner time: the time ends 30.6 px
+ * down (1 border + 14 + its 15.6 px line), 4 px air, the chip, then 15 px to the bottom edge: 94 px. The web's 76 px
+ * (`has-[[data-toast-action]]`) fits its desktop 32 px chip; under md its 44 px chip still meets the time.
+ */
+export const toastNativeWithAction = 'min-h-[94px]';
 /** Native: the action chip, 44 px on a phone (the web's `max-md:h-11`), and its label. */
 export const toastNativeAction =
 	'h-11 shrink-0 items-center justify-center self-end rounded-md bg-secondary px-3 active:opacity-80';

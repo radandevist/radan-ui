@@ -176,7 +176,8 @@ test('a plain card (no tile) keeps its text aligned with the typed ones: 52 px a
 	expect(styleOf(screen.getByText('Typed').parent).paddingInlineStart).toBeUndefined();
 });
 
-test('the action: a button chip 44 px tall at the bottom right, its card 76 px tall so it never meets the time', async () => {
+// Device report D10: at 76 px the 44 px chip rose over the corner time. The card's height is checked against the time.
+test('the action: a button chip 44 px tall at the bottom right, the card tall enough that it never meets the time', async () => {
 	const onPress = jest.fn();
 	const radius = (await resolved('rounded-md')).borderRadius;
 	await render(
@@ -184,13 +185,19 @@ test('the action: a button chip 44 px tall at the bottom right, its card 76 px t
 			<Toast.Content>
 				<Toast.Title>Deleted</Toast.Title>
 			</Toast.Content>
+			<Toast.Time>now</Toast.Time>
 			<Toast.Action onPress={onPress}>Undo</Toast.Action>
 		</Toast>,
 	);
 	const chip = screen.getByRole('button', { name: 'Undo' });
 	expect(styleOf(chip)).toMatchObject({ height: 44, alignSelf: 'flex-end', paddingInline: 12, borderRadius: radius });
 	expect(styleOf(screen.getByText('Undo'))).toMatchObject({ fontSize: 13 });
-	expect(styleOf(card('Deleted')).minHeight).toBe(76);
+	const surface = styleOf(card('Deleted'));
+	const time = styleOf(screen.getByText('now'));
+	// Bottom-aligned chip: its top is the card's height minus the bottom border and padding and its own height.
+	const chipTop = surface.minHeight - surface.borderWidth - surface.paddingBlock - styleOf(chip).height;
+	const timeBottom = surface.borderWidth + time.top + time.lineHeight;
+	expect(chipTop - timeBottom).toBeGreaterThanOrEqual(4);
 	await fireEvent.press(chip);
 	expect(onPress).toHaveBeenCalled();
 });
@@ -622,4 +629,28 @@ test("a toast fired before the Toaster's first effect gets its word and the Toas
 	expect(announce).toHaveBeenCalledWith('Done. Early');
 	await act(async () => jest.advanceTimersByTime(1100));
 	expect(onAutoClose).toHaveBeenCalledTimes(1);
+});
+
+// Device report D9: the warning and error glyphs take the web's (Tabler's) triangle and octagon, one 2 px bar per side.
+test('the warning glyph is a triangle and the error one an octagon, outlined in their tone', async () => {
+	for (const [type, sides] of [
+		['warning', 3],
+		['error', 8],
+	] as const) {
+		const ink = (await resolved(type === 'warning' ? 'border-status-warning' : 'border-destructive')).borderColor;
+		await render(
+			<Toast type={type}>
+				<Toast.Icon />
+				<Toast.Content>
+					<Toast.Title>T</Toast.Title>
+				</Toast.Content>
+			</Toast>,
+		);
+		const glyph = kids(kids(card('T'))[0])[0];
+		const bars = kids(glyph).filter((child) => styleOf(child).borderTopWidth === 2);
+		expect(bars).toHaveLength(sides);
+		for (const bar of bars) {
+			expect(styleOf(bar)).toMatchObject({ position: 'absolute', height: 0, borderColor: ink });
+		}
+	}
 });

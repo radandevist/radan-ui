@@ -31,9 +31,10 @@ export type ToastActionNativeProps = {
 	children?: ReactNode;
 };
 
-// The glyphs are drawn (no svg on native), each in its tone: a ring with a check (success), a ring with « i » (info), a
-// diamond with « ! » (warning), an octagon-ish square with « ! » (error), the platform spinner (loading; a still ring
-// under reduced motion). The shape differs per type, so the tone is never told by colour alone; the label says it too.
+// The glyphs are drawn (no svg on native), each in its tone and in the web's (Tabler's) shape: a ring with a check
+// (success), a ring with « i » (info), a triangle with « ! » (warning), an octagon with « ! » (error), the platform
+// spinner (loading; a still ring under reduced motion). The shape differs per type, so the tone is never told by colour
+// alone; the label says it too.
 const Mark = ({ type, children }: { type: ToastType; children: string }) => (
 	<Text className={cn('text-[12px] leading-[14px] font-bold', toastNativeMark[type])}>{children}</Text>
 );
@@ -42,6 +43,31 @@ const Mark = ({ type, children }: { type: ToastType; children: string }) => (
 const Spinner = () => {
 	const color = useNativeVariable('--radan-ui-muted-foreground');
 	return <ActivityIndicator size="small" color={color == null ? undefined : String(color)} />;
+};
+
+/**
+ * A regular polygon's outline in the 20 px glyph box, flat side down: one 2 px bar per side, centred on the side and
+ * turned along it, 1 px longer so the corners close. ponytail: square corners (Tabler's are rounded); an svg when the
+ * library takes react-native-svg.
+ */
+const Outline = ({ sides, radius, cy, ink }: { sides: number; radius: number; cy: number; ink: string }) => {
+	const length = 2 * radius * Math.sin(Math.PI / sides) + 1;
+	const apothem = radius * Math.cos(Math.PI / sides);
+	return Array.from({ length: sides }, (_, k) => {
+		const angle = Math.PI / 2 + (2 * Math.PI * k) / sides;
+		return (
+			<View
+				key={angle}
+				className={cn('absolute h-0 border-t-2', ink)}
+				style={{
+					left: 10 + apothem * Math.cos(angle) - length / 2,
+					top: cy + apothem * Math.sin(angle) - 1,
+					width: length,
+					transform: [{ rotate: `${(angle * 180) / Math.PI - 90}deg` }],
+				}}
+			/>
+		);
+	});
 };
 
 const Glyph = ({ type }: { type: Exclude<ToastType, 'default'> }) => {
@@ -61,15 +87,19 @@ const Glyph = ({ type }: { type: Exclude<ToastType, 'default'> }) => {
 				</View>
 			);
 		case 'warning':
+			// Centred in the box: the apex at 3.25 px, the base at 16.75 px; the « ! » sits low, inside the wide part.
 			return (
 				<View className="size-5 items-center justify-center">
-					<View className={cn('absolute size-[15px] rotate-45 rounded-[3px] border-2', ink)} />
-					<Mark type={type}>!</Mark>
+					<Outline sides={3} radius={9} cy={12.25} ink={ink} />
+					<View className="mt-[4px]">
+						<Mark type={type}>!</Mark>
+					</View>
 				</View>
 			);
 		case 'error':
 			return (
-				<View className={cn('size-5 items-center justify-center rounded-[6px] border-2', ink)}>
+				<View className="size-5 items-center justify-center">
+					<Outline sides={8} radius={9} cy={10} ink={ink} />
 					<Mark type={type}>!</Mark>
 				</View>
 			);

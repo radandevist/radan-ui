@@ -46,7 +46,13 @@ declare module 'react-native' {
 			A11y & {
 				pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only';
 				onLayout?: (event: LayoutEvent) => void;
-				style?: { left?: `${number}%`; width?: `${number}%`; flexGrow?: number };
+				style?: {
+					left?: `${number}%` | number;
+					top?: number;
+					width?: `${number}%` | number;
+					flexGrow?: number;
+					transform?: { rotate: string }[];
+				};
 				onResponderGrant?: () => boolean;
 				onTouchStart?: (event: { nativeEvent: { locationX: number; pageX: number; pageY: number } }) => void;
 				onTouchEnd?: (event: { nativeEvent: { locationX: number; pageX: number; pageY: number } }) => void;
