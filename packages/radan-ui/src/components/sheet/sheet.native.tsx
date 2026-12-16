@@ -1,4 +1,5 @@
 import {
+	Children,
 	cloneElement,
 	createContext,
 	isValidElement,
@@ -95,7 +96,7 @@ const toMaxHeight = (value: string): number | `${number}%` => {
 /**
  * A bottom sheet, native: a transparent Modal over the screen, the surface rising from the bottom. Controlled:
  * `open` / `onOpenChange`. Compose `Sheet.Trigger` (optional) and `Sheet.Content` (`Title`, `Description`, then
- * anything). Swiping the handle, the title or the description down, the backdrop and the Android back button close it.
+ * anything). Swiping the handle or the header (title, description, the row around them) down, the backdrop and the Android back button close it.
  * Inside a sheet, a block of content is the simple bordered block, never the double-wall card.
  */
 const SheetRoot = ({ open, onOpenChange, children }: SheetProps) => (
@@ -244,6 +245,13 @@ const SheetContent = ({
 		claim: ({ dx, dy }) => top.current && dy > TAP_SLOP && dy > Math.abs(dx),
 	});
 
+	// The header leaves the scroll view: on an Android phone the native scroll view took a downward pull on the title
+	// before the drag could claim it (2 closes in 13), and the gap between the title and the ✕ did nothing.
+	const items = Children.toArray(children);
+	const split = items.findIndex((item) => !isHeaderPart(item));
+	const header = split === -1 ? items : items.slice(0, split);
+	const body = split === -1 ? [] : items.slice(split);
+
 	return (
 		<Modal
 			visible={shown && current}
@@ -285,12 +293,18 @@ const SheetContent = ({
 					>
 						<View className={cn(sheetNativeSurface, className)}>
 							<PartsContext value={{ handlers: zones, title, close }}>
-								<View {...handle} className={sheetNativeGrab}>
-									<View
-										accessibilityElementsHidden
-										importantForAccessibility="no-hide-descendants"
-										className={sheetHandle}
-									/>
+								{/* The fixed top: the handle and the header (the leading Title / Description / Close, or a row of
+								    them), all one drag zone taken at the touch down; a Close inside keeps its tap (the deepest
+								    responder answers first). Only the body scrolls. */}
+								<View {...handle} className="shrink-0">
+									<View className={sheetNativeGrab}>
+										<View
+											accessibilityElementsHidden
+											importantForAccessibility="no-hide-descendants"
+											className={sheetHandle}
+										/>
+									</View>
+									{header}
 								</View>
 								<ScrollView
 									scrollEventThrottle={16}
@@ -299,7 +313,7 @@ const SheetContent = ({
 									}}
 									className={sheetNativeScroll}
 								>
-									{children}
+									{body}
 								</ScrollView>
 							</PartsContext>
 						</View>
@@ -363,6 +377,17 @@ const SheetClose = ({ label, className, children }: SheetCloseProps) => (
 		)}
 	</Pressable>
 );
+
+/**
+ * A header part of `Content`: a `Title`, `Description` or `Close`, or an element holding one (a row of them). The leading
+ * run of these is drawn in the fixed top with the handle; the rest scrolls.
+ */
+const isHeaderPart = (node: ReactNode): boolean =>
+	isValidElement<{ children?: ReactNode }>(node) &&
+	(node.type === SheetTitle ||
+		node.type === SheetDescription ||
+		node.type === SheetClose ||
+		Children.toArray(node.props.children).some(isHeaderPart));
 
 /** `Sheet` holds the open state; `.Trigger` opens it; `.Content` is the surface holding `.Title`, `.Description` and your content. */
 export const Sheet = Object.assign(SheetRoot, {

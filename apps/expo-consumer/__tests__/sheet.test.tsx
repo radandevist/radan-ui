@@ -167,7 +167,7 @@ test('the surface: 22 px top corners, the page background, 6 / 8 px padding and 
 		padding: 12, // the bottom's 12 px when the app gives no safe area
 	});
 	expect(styleOf(surface).paddingBottom).toBeUndefined();
-	const grab = surface.children[0] as Host;
+	const grab = (surface.children[0] as Host).children[0] as Host; // inside the fixed top
 	expect(styleOf(grab)).toMatchObject({ paddingTop: 10, paddingBottom: 6 });
 	expect(styleOf(grab.children[0])).toMatchObject({ width: 36, height: 4, backgroundColor: border });
 	// Title and description: their type on the Text itself.
@@ -321,6 +321,45 @@ test('scrolled, closed, reopened: a downward swipe on the title drags the sheet 
 	expect(on.onMoveShouldSetResponder?.(touch(0, 12, 10))).toBe(true);
 	await act(async () => on.onResponderMove?.(touch(0, 200, 100)));
 	await act(async () => on.onResponderRelease?.(touch(0, 200, 400)));
+	expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+// Device re-check: inside the scroll view, a pull down on the title closed the sheet 2 times in 13 (the native scroll view
+// took it first) and the gap between the title and the ✕ did nothing. The header now sits in the fixed top with the
+// handle, one drag zone taken at the touch down; the ✕ keeps its tap; only the body scrolls.
+test('the header (title row with ✕, description) sits outside the scroll view, in the drag zone taken at the down', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	await layout(400);
+	const inScroll = (text: string) => {
+		let node = screen.getByText(text) as unknown as Host | null | undefined;
+		while (node) {
+			if (node.props.onScroll) {
+				return true;
+			}
+			node = node.parent;
+		}
+		return false;
+	};
+	expect(inScroll('Body')).toBe(true);
+	expect(inScroll('Filters')).toBe(false);
+	expect(inScroll('Narrow the list.')).toBe(false);
+	const top = (screen.getByTestId('surface').children[0] as unknown as Host).children[0] as Host;
+	const zone = top.props as Record<string, (event?: unknown) => unknown>;
+	// The row (title and ✕), its empty gap included, and the description are inside the zone.
+	const row = screen.getByText('Filters').parent?.parent as unknown as Host;
+	expect(top.children).toContain(row);
+	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
+	expect(zone.onStartShouldSetResponder?.(touch(0, 0, 0))).toBe(true);
+	await act(async () => zone.onResponderMove?.(touch(0, 200, 100)));
+	await act(async () => zone.onResponderRelease?.(touch(0, 200, 400)));
+	expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+test('the ✕ inside the header zone keeps its tap', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Close it' }));
 	expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 
