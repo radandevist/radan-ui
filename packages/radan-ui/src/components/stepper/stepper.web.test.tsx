@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -344,4 +344,52 @@ test('an outside value change (form reset) shows through a kept text while unfoc
 	expect(field().value).toBe('7');
 	rerender(<Reset value={2} />);
 	expect(field().value).toBe('2');
+});
+
+const press = (name: string) => fireEvent.pointerDown(screen.getByRole('button', { name }), { button: 0 });
+const release = (name: string) => {
+	fireEvent.pointerUp(screen.getByRole('button', { name }));
+	fireEvent.click(screen.getByRole('button', { name }), { detail: 1 });
+};
+
+test('a pointer press at the bound does not focus the field; a key press does', () => {
+	render(<Demo start={2} />);
+	press('Less');
+	release('Less');
+	expect(field().value).toBe('1');
+	expect(document.activeElement).not.toBe(field());
+	cleanup();
+	render(<Demo start={2} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Less' }), { detail: 0 });
+	expect(field().value).toBe('1');
+	expect(document.activeElement).toBe(field());
+});
+
+test('a tap is exactly one step; a hold repeats with shrinking gaps, stops on release and at the bound', () => {
+	vi.useFakeTimers();
+	try {
+		render(<Demo start={1} min={0} max={50} />);
+		press('More');
+		expect(field().value).toBe('2');
+		act(() => vi.advanceTimersByTime(399));
+		expect(field().value).toBe('2');
+		act(() => vi.advanceTimersByTime(1));
+		expect(field().value).toBe('3');
+		act(() => vi.advanceTimersByTime(150));
+		expect(field().value).toBe('4');
+		act(() => vi.advanceTimersByTime(1000));
+		const mid = Number(field().value);
+		expect(mid).toBeGreaterThan(10);
+		release('More');
+		expect(field().value).toBe(String(mid));
+		act(() => vi.advanceTimersByTime(5000));
+		expect(field().value).toBe(String(mid));
+		press('More');
+		act(() => vi.advanceTimersByTime(10_000));
+		expect(field().value).toBe('50');
+		expect(off('More')).toBe(true);
+		expect(document.activeElement).not.toBe(field());
+	} finally {
+		vi.useRealTimers();
+	}
 });

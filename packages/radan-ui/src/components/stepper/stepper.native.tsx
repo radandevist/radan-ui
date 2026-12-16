@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ComponentRef, type Ref } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { AccessibilityInfo, Platform, Pressable, Text, View, type TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -9,7 +9,7 @@ import { FrameContext, StepperContext, useStepper } from './stepper.context';
 import type { StepperButtonProps, StepperFrameProps, StepperProps, StepperUnitProps } from './stepper.contract';
 import { autoStep, clamp, formatNumber, parseNumber } from './stepper.math';
 import { StepperSkeleton } from './stepper.skeleton.native';
-import { leaveField, stepBy, stepFrom, typeText, useTypingReset } from './stepper.typing';
+import { leaveField, stepBy, stepFrom, typeText, useHold, useTypingReset } from './stepper.typing';
 import {
 	stepperFrame,
 	stepperFrameValue,
@@ -182,6 +182,16 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 	const framed = useContext(FrameContext);
 	const { value, min, max, disabled, set, setTyping } = state;
 	const off = disabled || (direction === 1 ? value >= max : value <= min);
+	const held = useRef(value);
+	const touched = useRef(false);
+	const tick = () => {
+		const next = stepFrom(held.current, direction, state);
+		held.current = next;
+		setTyping(undefined);
+		set(next);
+		return direction === 1 ? next < max : next > min;
+	};
+	const { start, stop } = useHold(tick, off);
 	return (
 		<Pressable
 			accessibilityRole="button"
@@ -189,9 +199,24 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 			accessibilityState={{ disabled: off }}
 			disabled={off}
 			hitSlop={framed ? frameTouch : touch}
+			// A touch steps at press and repeats while held; its `onPress` (after `onPressOut`) adds nothing. A screen
+			// reader's activation has no press-in: it steps once through `onPress`. A scroll takes the touch: `onPressOut`.
+			onPressIn={() => {
+				touched.current = true;
+				held.current = value;
+				start();
+			}}
+			onPressOut={() => {
+				stop();
+				setTimeout(() => {
+					touched.current = false;
+				}, 0);
+			}}
 			onPress={() => {
-				setTyping(undefined);
-				set(stepFrom(value, direction, state));
+				if (!touched.current) {
+					held.current = value;
+					tick();
+				}
 			}}
 			className={cn(
 				buttonVariants({ variant: 'outline', size: framed ? 'icon-xs' : 'icon-lg', disabled: off }),

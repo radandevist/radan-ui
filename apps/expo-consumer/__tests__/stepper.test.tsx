@@ -313,3 +313,38 @@ test('a tablet width keeps the frame at 44 px (no md: 36 px field under the touc
 		Dimensions.set({ window: phone, screen: phone });
 	}
 });
+
+test('a tap is one step; a hold repeats with accelerating gaps and stops on release and at the bound', async () => {
+	jest.useFakeTimers();
+	try {
+		const onValueChange = jest.fn();
+		await render(<Qty value={1} max={50} onValueChange={onValueChange} />);
+		fireEvent(plus(), 'pressIn');
+		fireEvent(plus(), 'pressOut');
+		fireEvent.press(plus());
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		onValueChange.mockClear();
+		fireEvent(plus(), 'pressIn');
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		jest.advanceTimersByTime(399);
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		jest.advanceTimersByTime(1);
+		expect(onValueChange).toHaveBeenCalledTimes(2);
+		jest.advanceTimersByTime(150);
+		expect(onValueChange).toHaveBeenCalledTimes(3);
+		jest.advanceTimersByTime(1000);
+		const held = onValueChange.mock.calls.length;
+		expect(held).toBeGreaterThan(8);
+		fireEvent(plus(), 'pressOut');
+		jest.advanceTimersByTime(5000);
+		expect(onValueChange).toHaveBeenCalledTimes(held);
+		fireEvent(plus(), 'pressIn');
+		jest.advanceTimersByTime(10_000);
+		expect(onValueChange).toHaveBeenLastCalledWith(50);
+		const last = onValueChange.mock.calls.length;
+		jest.advanceTimersByTime(5000);
+		expect(onValueChange).toHaveBeenCalledTimes(last);
+	} finally {
+		jest.useRealTimers();
+	}
+});

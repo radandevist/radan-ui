@@ -12,16 +12,17 @@ import type {
 } from './stepper.contract';
 import { autoStep, clamp, formatNumber, parseNumber } from './stepper.math';
 import { StepperSkeleton } from './stepper.skeleton.web';
-import { leaveField, stepBy, stepFrom, typeText, useTypingReset } from './stepper.typing';
+import { leaveField, stepBy, stepFrom, typeText, useHold, useTypingReset } from './stepper.typing';
 import { stepperFrame, stepperFrameValue, stepperRoot, stepperUnitText, stepperValue } from './stepper.variants';
 
 const asTyped = (text: string) => text;
 
 // 40 px visible (icon-lg), 44 px touch target through an invisible ::after. In the frame: 24 px (28 px below md), the
 // ::after reaching 44 px below md.
-const touch = "relative after:absolute after:-inset-0.5 after:content-['']";
+const touch =
+	"relative touch-manipulation select-none [-webkit-touch-callout:none] after:absolute after:-inset-0.5 after:content-['']";
 const frameTouch =
-	"size-6 rounded-[6px] max-md:size-7 max-md:after:absolute max-md:after:-inset-x-0.5 max-md:after:-inset-y-[9px] max-md:after:content-['']";
+	"touch-manipulation select-none [-webkit-touch-callout:none] size-6 rounded-[6px] max-md:size-7 max-md:after:absolute max-md:after:-inset-x-0.5 max-md:after:-inset-y-[9px] max-md:after:content-['']";
 const Glyph = ({ plus, className }: { plus?: boolean; className?: string }) => (
 	<svg
 		aria-hidden
@@ -135,19 +136,44 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 	const framed = useContext(FrameContext);
 	const { value, min, max, disabled, valueRef, set, setTyping } = state;
 	const atBound = direction === 1 ? value >= max : value <= min;
+	const off = disabled || atBound;
+	// A hold steps from the value it just set: renders may lag behind the timer.
+	const held = useRef(value);
+	const tick = () => {
+		const next = stepFrom(held.current, direction, state);
+		held.current = next;
+		setTyping(undefined);
+		set(next);
+		return direction === 1 ? next < max : next > min;
+	};
+	const { start, stop } = useHold(tick, off);
 	return (
 		<Button
 			variant="outline"
 			size={framed ? 'icon-xs' : 'icon-lg'}
 			accessibilityLabel={accessibilityLabel}
-			disabled={disabled || atBound}
-			onPress={() => {
-				const next = stepFrom(value, direction, state);
-				setTyping(undefined);
-				set(next);
-				// A button that becomes disabled at its bound would drop the keyboard focus: the value takes it.
-				if (direction === 1 ? next >= max : next <= min) {
-					valueRef.current?.focus();
+			disabled={off}
+			// A press (mouse, touch, pen) steps at once and repeats while held; its click (detail > 0) adds nothing. A key
+			// press clicks with detail 0: one step per key repeat, and a button disabled at its bound hands its keyboard
+			// focus to the value. A pointer press never focuses the field (the phone's keyboard would open).
+			onPointerDown={(e) => {
+				if (e.button > 0) {
+					return;
+				}
+				held.current = value;
+				start();
+			}}
+			onPointerUp={stop}
+			onPointerCancel={stop}
+			onPointerLeave={stop}
+			onBlur={stop}
+			onContextMenu={(e) => e.preventDefault()}
+			onClick={(e) => {
+				if (e.detail === 0 && !off) {
+					held.current = value;
+					if (!tick()) {
+						valueRef.current?.focus();
+					}
 				}
 			}}
 			className={cn(framed ? frameTouch : touch, className)}
