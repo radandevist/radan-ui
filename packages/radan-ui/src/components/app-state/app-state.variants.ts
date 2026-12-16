@@ -86,7 +86,7 @@ export const errorStateNative = {
 	block: 'w-full max-w-sm items-center',
 	pictogram: 'relative size-36 items-center justify-center',
 	tile: 'relative size-16 rotate-[-6deg] items-center justify-center rounded-control border shadow-raised-control',
-	title: 'mt-4 text-center text-xl font-semibold text-foreground',
+	title: 'mt-4 text-center text-xl leading-[28px] font-semibold text-foreground',
 	description: 'mt-2 text-center text-sm text-muted-foreground',
 	actions: 'mt-6 w-full gap-2',
 	details: 'mt-8 w-full',

@@ -11,7 +11,7 @@ import {
 } from '@radandevist/radan-ui/app-state';
 import { Button } from '@radandevist/radan-ui/button';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 afterEach(() => announce.mockRestore());
 
-test('ErrorState: an alert block, centred on its screen, announced once with its title and sentence', async () => {
+test('ErrorState (iOS): an alert block, centred on its screen, announced once with its title and sentence', async () => {
 	await render(
 		<ErrorState testID="root">
 			<ErrorState.Pictogram icon={Glyph} tone="danger" />
@@ -80,8 +80,7 @@ test('ErrorState: the type is the web one (20 px semibold title, 14 px muted sen
 	const muted = await resolved('bg-muted-foreground');
 	expect(title).toMatchObject({ fontSize: 20, fontWeight: 600, textAlign: 'center', marginTop: 16 });
 	expect(description).toMatchObject({ fontSize: 14, textAlign: 'center', marginTop: 8, color: muted.backgroundColor });
-	expect(title.lineHeight).toBeGreaterThan(20);
-	expect(title.lineHeight).toBeLessThan(40);
+	expect(title.lineHeight).toBe(28);
 });
 
 test('ErrorState.Pictogram: hidden from the reader, 144 px, two rings and a tinted tile; the glyph gets 32 px and the tone colour', async () => {
@@ -251,4 +250,23 @@ test('dark: a .dark ancestor switches the empty tile to the dark background', as
 	);
 	const tile = screen.getByTestId('glyph', { includeHiddenElements: true }).parent;
 	expect(styleOf(tile).backgroundColor).toBe('#18181b');
+});
+
+test('ErrorState (Android): an assertive live region, no extra announcement (TalkBack reads the region, never twice)', async () => {
+	const os = Platform.OS;
+	Platform.OS = 'android';
+	try {
+		await render(
+			<ErrorState testID="root">
+				<ErrorState.Title>Something went wrong</ErrorState.Title>
+				<ErrorState.Description>Try again in a moment.</ErrorState.Description>
+			</ErrorState>,
+		);
+		const block = kids(screen.getByTestId('root'))[0]!;
+		expect(block.props.accessibilityRole).toBe('alert');
+		expect(block.props.accessibilityLiveRegion).toBe('assertive');
+		expect(announce).not.toHaveBeenCalled();
+	} finally {
+		Platform.OS = os;
+	}
 });

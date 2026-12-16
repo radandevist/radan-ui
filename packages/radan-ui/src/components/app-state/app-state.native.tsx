@@ -8,7 +8,7 @@ import {
 	useState,
 	type ReactNode,
 } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
 import type {
@@ -71,9 +71,10 @@ const useSpoken = (part: keyof Spoken, children: ReactNode) => {
 };
 
 /**
- * `role="alert"` (default): announced when it appears, like the web's `role=alert` (iOS VoiceOver has no live region:
- * the title and sentence are announced on mount). `role="status"` (offline): a polite live region, not announced on
- * mount (it fixes itself), the web's `role=status`.
+ * `role="alert"` (default): announced once when it appears, like the web's `role=alert`. iOS has no live region, so
+ * VoiceOver gets the title and the sentence through `announceForAccessibility` on mount; Android gets an assertive live
+ * region (TalkBack reads it) and no extra announcement, so it is never read twice. `role="status"` (offline): a polite
+ * live region on Android, nothing announced on mount (it fixes itself), the web's `role=status`.
  */
 const ErrorStateRoot = ({ role = 'alert', className, children, testID }: ErrorStateNativeProps) => {
 	const spoken = useRef<Spoken>({});
@@ -82,7 +83,7 @@ const ErrorStateRoot = ({ role = 'alert', className, children, testID }: ErrorSt
 		spoken.current[part] = text;
 	});
 	useEffect(() => {
-		if (role === 'alert' && !announced.current) {
+		if (role === 'alert' && Platform.OS === 'ios' && !announced.current) {
 			announced.current = true;
 			const text = [spoken.current.title, spoken.current.description].filter(Boolean).join('. ');
 			if (text) {
