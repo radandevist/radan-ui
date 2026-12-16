@@ -13,7 +13,7 @@ beforeEach(() => {
 	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
 });
 
-type Host = { type: unknown; props: Record<string, unknown>; children: (Host | string)[] };
+type Host = { type: unknown; props: Record<string, unknown>; children: (Host | string)[]; parent?: Host | null };
 const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 const styleOf = (node: unknown) => flat((node as Host).props.style);
 const resolved = async (className: string) => {
@@ -267,12 +267,34 @@ test('swipe down on the handle: taken at the touch down; released past 80 px, a 
 	expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 
-test('the title and the description are swipe zones too, taken at the touch down', async () => {
+// The title and the description sit inside the scroll view: a swipe up from them must still scroll a long sheet. They
+// claim only a downward move past the 4 px slop, and only while the list is at its top.
+test('the title and the description: swipe zones for a downward move at the list top only; a swipe up scrolls', async () => {
 	await render(<Host initial />);
+	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
 	for (const text of ['Filters', 'Narrow the list.']) {
-		const zone = screen.getByText(text).parent as unknown as Host;
-		expect(zone.props.onStartShouldSetResponder({ nativeEvent: { pageX: 0, pageY: 0, timestamp: 0 } })).toBe(true);
+		const on = (screen.getByText(text).parent as unknown as Host).props as Record<string, (event?: unknown) => unknown>;
+		expect(on.onStartShouldSetResponder?.(touch(0, 0, 0))).toBe(false);
+		expect(on.onMoveShouldSetResponder?.(touch(0, 3, 10))).toBe(false); // inside the slop
+		expect(on.onMoveShouldSetResponder?.(touch(0, -20, 20))).toBe(false); // up: the scroll view's
+		on.onStartShouldSetResponder?.(touch(0, 0, 30));
+		expect(on.onMoveShouldSetResponder?.(touch(10, 6, 40))).toBe(false); // sideways
+		on.onStartShouldSetResponder?.(touch(0, 0, 50));
+		expect(on.onMoveShouldSetResponder?.(touch(2, 12, 60))).toBe(true); // down at the top: the sheet's
 	}
+	let scroll = screen.getByText('Body') as unknown as Host;
+	while (!scroll.props.onScroll && scroll.parent) {
+		scroll = scroll.parent;
+	}
+	await act(async () =>
+		(scroll.props.onScroll as (e: unknown) => void)({ nativeEvent: { contentOffset: { x: 0, y: 120 } } }),
+	);
+	const on = (screen.getByText('Filters').parent as unknown as Host).props as Record<
+		string,
+		(event?: unknown) => unknown
+	>;
+	on.onStartShouldSetResponder?.(touch(0, 0, 100));
+	expect(on.onMoveShouldSetResponder?.(touch(0, 30, 120))).toBe(false); // scrolled: a pull down scrolls the list back
 });
 
 // Device report D7: the web puts the ✕ on the title line, at the right; the same composition does it here, the title's

@@ -215,18 +215,15 @@ const SheetContent = ({
 		return () => animation.stop();
 	}, [open, shown, still, fade, y]);
 
-	// The zones hold no control (handle, title, description): they take the touch on the way down. Claimed only on a
-	// move, the drag never reached the sheet on an Android phone (device report D6); taken at the down, React Native also
-	// blocks the native scroll view around the title from stealing it.
-	const drag = useDrag({
-		press: () => true,
-		claim: ({ dx, dy }) => Math.abs(dy) > TAP_SLOP && Math.abs(dy) > Math.abs(dx),
-		move: ({ dy }) => {
+	// The scroll view's offset: the title and the description (inside it) drag the sheet only while the list is at its top.
+	const top = useRef(true);
+	const gesture = {
+		move: ({ dy }: { dy: number }) => {
 			const distance = Math.max(0, dy);
 			y.setValue(distance);
 			fade.setValue(size.current > 0 ? Math.max(0, 1 - distance / size.current) : 1);
 		},
-		release: ({ dy, vy }) => {
+		release: ({ dy, vy }: { dy: number; vy: number }) => {
 			if (shouldDismiss(Math.max(0, dy), size.current, vy)) {
 				setOpen(false);
 				return;
@@ -234,6 +231,15 @@ const SheetContent = ({
 			snapBack(y, fade, still);
 		},
 		cancel: () => snapBack(y, fade, still),
+	};
+	// The handle holds no control and sits outside the scroll view: it takes the touch at the down. Claimed only on a move,
+	// the drag never reached the sheet on an Android phone (device report D6, not yet re-checked on the phone).
+	const handle = useDrag({ ...gesture, press: () => true, claim: () => true });
+	// The title and the description sit inside the scroll view: they claim only a downward move past the tap slop while
+	// the list is at its top, so a swipe up from them still scrolls a long sheet.
+	const zones = useDrag({
+		...gesture,
+		claim: ({ dx, dy }) => top.current && dy > TAP_SLOP && dy > Math.abs(dx),
 	});
 
 	return (
@@ -276,15 +282,23 @@ const SheetContent = ({
 						style={{ maxHeight: toMaxHeight(maxHeight), opacity: still ? fade : 1, transform: [{ translateY: y }] }}
 					>
 						<View className={cn(sheetNativeSurface, className)}>
-							<PartsContext value={{ handlers: drag, title, close }}>
-								<View {...drag} className={sheetNativeGrab}>
+							<PartsContext value={{ handlers: zones, title, close }}>
+								<View {...handle} className={sheetNativeGrab}>
 									<View
 										accessibilityElementsHidden
 										importantForAccessibility="no-hide-descendants"
 										className={sheetHandle}
 									/>
 								</View>
-								<ScrollView className={sheetNativeScroll}>{children}</ScrollView>
+								<ScrollView
+									scrollEventThrottle={16}
+									onScroll={(event) => {
+										top.current = event.nativeEvent.contentOffset.y <= 0;
+									}}
+									className={sheetNativeScroll}
+								>
+									{children}
+								</ScrollView>
 							</PartsContext>
 						</View>
 					</Animated.View>
