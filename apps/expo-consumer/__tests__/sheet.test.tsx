@@ -297,6 +297,33 @@ test('the title and the description: swipe zones for a downward move at the list
 	expect(on.onMoveShouldSetResponder?.(touch(0, 30, 120))).toBe(false); // scrolled: a pull down scrolls the list back
 });
 
+// Review round 2: the list-top guard outlived a close; the reopened scroll view starts at its top, so must the guard.
+test('scrolled, closed, reopened: a downward swipe on the title drags the sheet again (and a long one closes it)', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	await layout(400);
+	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
+	let scroll = screen.getByText('Body') as unknown as Host;
+	while (!scroll.props.onScroll && scroll.parent) {
+		scroll = scroll.parent;
+	}
+	await act(async () =>
+		(scroll.props.onScroll as (e: unknown) => void)({ nativeEvent: { contentOffset: { x: 0, y: 120 } } }),
+	);
+	await fireEvent.press(screen.getByRole('button', { name: 'Close it' }));
+	await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+	onOpenChange.mockClear();
+	const on = (screen.getByText('Filters').parent as unknown as Host).props as Record<
+		string,
+		(event?: unknown) => unknown
+	>;
+	on.onStartShouldSetResponder?.(touch(0, 0, 0));
+	expect(on.onMoveShouldSetResponder?.(touch(0, 12, 10))).toBe(true);
+	await act(async () => on.onResponderMove?.(touch(0, 200, 100)));
+	await act(async () => on.onResponderRelease?.(touch(0, 200, 400)));
+	expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
 // Device report D7: the web puts the ✕ on the title line, at the right; the same composition does it here, the title's
 // zone giving way to the 44 px button.
 test('Sheet.Close beside the title in a row: the title zone shrinks, the ✕ keeps its 44 px', async () => {

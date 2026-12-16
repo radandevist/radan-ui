@@ -168,6 +168,8 @@ const SheetContent = ({
 	const [y] = useState(() => new Animated.Value(OFFSCREEN));
 	const [fade] = useState(() => new Animated.Value(0));
 	const size = useRef(0);
+	// The scroll view's offset: the title and the description (inside it) drag the sheet only while the list is at its top.
+	const top = useRef(true);
 	// The enter waits for the first layout (it slides the surface's own height).
 	const entering = useRef(false);
 
@@ -175,6 +177,8 @@ const SheetContent = ({
 		if (!open) {
 			return;
 		}
+		// A reopened sheet's scroll view starts back at its top (its contents remount): so does the swipe zones' guard.
+		top.current = true;
 		// oxlint-disable-next-line react/set-state-in-effect -- the Modal mounts, then the enter plays on its layout
 		setShown(true);
 		// The Modal is up and was laid out before (a reopen, even during the exit): the surface goes up from where it is.
@@ -215,8 +219,6 @@ const SheetContent = ({
 		return () => animation.stop();
 	}, [open, shown, still, fade, y]);
 
-	// The scroll view's offset: the title and the description (inside it) drag the sheet only while the list is at its top.
-	const top = useRef(true);
 	const gesture = {
 		move: ({ dy }: { dy: number }) => {
 			const distance = Math.max(0, dy);
