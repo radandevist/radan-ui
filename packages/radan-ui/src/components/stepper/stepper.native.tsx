@@ -3,6 +3,7 @@ import { AccessibilityInfo, Platform, Pressable, Text, TextInput, View } from 'r
 
 import { cn } from '../../lib/cn';
 import { buttonVariants } from '../button/button.variants';
+import { inputNativeNoPadding, inputNativeText } from '../input/input.variants';
 import { FrameContext, StepperContext, useStepper } from './stepper.context';
 import type { StepperButtonProps, StepperFrameProps, StepperProps, StepperUnitProps } from './stepper.contract';
 import { autoStep, clamp, formatNumber, parseNumber } from './stepper.math';
@@ -207,7 +208,7 @@ const StepperDecrement = (props: StepperButtonProps) => <StepperButton direction
 const StepperIncrement = (props: StepperButtonProps) => <StepperButton direction={1} {...props} />;
 
 // `tabular-nums` resolves to nothing in react-native-css: the figures' width comes from the style prop.
-const tabular = { fontVariant: ['tabular-nums' as const] };
+const tabular = { fontVariant: ['tabular-nums' as const], ...inputNativeText };
 
 /**
  * The typed value. While it has focus it shows what is typed, passed as typed (an emptied field counts as `min`); on
@@ -286,6 +287,7 @@ const StepperValue = ({
 			style={tabular}
 			className={cn(
 				framed ? stepperFrameValue : cn(stepperValue, 'focus:ring-3 focus:ring-ring/30'),
+				inputNativeNoPadding,
 				'placeholder:text-muted-foreground',
 				disabled && 'opacity-50',
 				className,

@@ -162,7 +162,11 @@ declare module 'react-native' {
 				enterKeyHint?: 'enter' | 'done' | 'next' | 'previous' | 'search' | 'send';
 				onFocus?: () => void;
 				onBlur?: () => void;
-				style?: { fontVariant?: 'tabular-nums'[] };
+				style?: {
+					fontVariant?: 'tabular-nums'[];
+					includeFontPadding?: boolean;
+					textAlignVertical?: 'auto' | 'top' | 'bottom' | 'center';
+				};
 				ref?: unknown;
 			}
 	>;

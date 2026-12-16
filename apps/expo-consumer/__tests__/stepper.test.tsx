@@ -192,6 +192,23 @@ test('Stepper.Frame: the Input frame, 44 px on a phone; 28 px buttons reaching 4
 	expect(styleOf(value())).toMatchObject({ flexGrow: 1, fontSize: 16 });
 });
 
+// Android fills every TextInput edge not set as padding / Left / Right / Top / Bottom… with the EditText theme padding
+// (AndroidTextInputComponentDescriptor.h): the value sat high and cut. Both values set the four edges to 0 and centre.
+test('Android: both values set every padding edge Android counts, no font padding, the text centred', async () => {
+	for (const framed of [false, true]) {
+		await render(<Qty framed={framed} />);
+		expect(styleOf(value())).toMatchObject({
+			paddingTop: 0,
+			paddingRight: 0,
+			paddingBottom: 0,
+			paddingLeft: 0,
+			includeFontPadding: false,
+			textAlignVertical: 'center',
+			fontVariant: ['tabular-nums'],
+		});
+	}
+});
+
 test('Stepper.Frame rings: focus (ring colour), invalid (destructive), from the value', async () => {
 	const ring = await resolved('border-ring');
 	const bad = await resolved('border-field-invalid');

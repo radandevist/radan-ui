@@ -4,7 +4,7 @@ import { TextInput } from 'react-native';
 import { cn } from '../../lib/cn';
 import type { InputFieldProps, InputType } from './input.contract';
 import { InputSkeleton } from './input.skeleton.native';
-import { inputField } from './input.variants';
+import { inputField, inputNativePadding, inputNativeText } from './input.variants';
 
 type TextInputProps = ComponentProps<typeof TextInput>;
 
@@ -69,8 +69,10 @@ const InputRoot = ({
 		editable={!disabled}
 		accessibilityState={{ disabled: Boolean(disabled) }}
 		onChangeText={onValueChange}
+		style={inputNativeText}
 		className={cn(
 			inputField,
+			inputNativePadding,
 			'placeholder:text-muted-foreground',
 			focusRing,
 			invalid && invalidRing,

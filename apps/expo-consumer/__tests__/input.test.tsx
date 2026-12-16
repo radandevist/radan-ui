@@ -28,6 +28,21 @@ test("ShopKartOS's field: 36 px, input border, field fill, the hairline ring, 16
 	expect(JSON.stringify(style().boxShadow)).toContain('#e3e3e3');
 });
 
+// Android fills every TextInput edge not set as padding / Left / Right / Top / Bottom… with the EditText theme padding
+// (AndroidTextInputComponentDescriptor.h); `px-3` / `py-1` are padding-inline / padding-block, which it does not count,
+// so the theme padding came back and cut the text at the top of the 36 px field (device report D2).
+test('Android: the text box sets the edges Android counts (12 px sides, no vertical padding), no font padding, centred', async () => {
+	await render(<Input accessibilityLabel="Name" />);
+	expect(style()).toMatchObject({
+		paddingTop: 0,
+		paddingRight: 12,
+		paddingBottom: 0,
+		paddingLeft: 12,
+		includeFontPadding: false,
+		textAlignVertical: 'center',
+	});
+});
+
 test('placeholder colour: the muted foreground token', async () => {
 	await render(
 		<View>
