@@ -41,11 +41,11 @@ Measured in `apps/expo-consumer`'s Jest suite; each has a test there.
 - **TextInput padding on Android.** Edges given as `padding-inline` / `padding-block` (`px-*`, `py-*`) are not seen by
   Android, which puts the EditText theme padding back and cuts the text: the library's fields go through
   `lib/text-input.native.tsx`, which makes every edge physical.
-- **No state-dependent `shadow-*` / `ring-*` on a TextInput.** On Android every boxShadow change rebuilds the view's
-  background drawable, and Android copies that drawable's padding (the EditText theme's) onto the view; Fabric sends
-  our padding again only when the layout insets change, so after a focus the text lost its start padding and was cut
-  (#150). Border, fill and outline colours are changed in place: a field's state ring is `stateRing` (a 3 px
-  transparent outline from the first render) plus an `outline-*` colour per state.
+- **No `shadow-*` / `ring-*` on a TextInput.** On Android every boxShadow change rebuilds the view's background
+  drawable, and Android copies that drawable's padding (the EditText theme's) onto the view; Fabric sends our padding
+  again only when the layout insets change, so after a focus the text lost its start padding and was cut (#150). An
+  outline is not drawn around an EditText either. A field is a box (a View: layout, hairline, rings) around the
+  TextInput (`fieldClasses` in `lib/text-input.native.tsx` splits an app className between them).
 - **No child selectors.** `*:`, `divide-y`, `space-y-*`, `not-first:` resolve to nothing: give each child its classes
   (through context) or draw the hairline as a View.
 - **Nothing for** `truncate`, `whitespace-nowrap`, `text-pretty`, `tabular-nums`: use `numberOfLines={1}`, and

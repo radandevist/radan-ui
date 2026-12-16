@@ -55,7 +55,7 @@ const plus = () => screen.getByRole('button', { name: 'Plus' });
 
 test('a group named like the web one; − and + are 40 px buttons with a 44 px touch target', async () => {
 	await render(<Qty />);
-	const group = value().parent as unknown as Host;
+	const group = value().parent!.parent as unknown as Host; // the value's box, then the group
 	expect(group.props.role).toBe('group');
 	expect(group.props.accessibilityLabel).toBe('Quantité');
 	expect(styleOf(group)).toMatchObject({ flexDirection: 'row', gap: 4 });
@@ -63,7 +63,8 @@ test('a group named like the web one; − and + are 40 px buttons with a 44 px t
 		expect(styleOf(button)).toMatchObject({ width: 40, height: 40 });
 		expect(button.props.hitSlop).toEqual({ top: 2, bottom: 2, left: 2, right: 2 });
 	}
-	expect(styleOf(value())).toMatchObject({ height: 40, width: 56, fontVariant: ['tabular-nums'] });
+	expect(styleOf(value())).toMatchObject({ height: 40, fontVariant: ['tabular-nums'] });
+	expect(styleOf(value().parent)).toMatchObject({ width: 56 }); // the value's box
 	// react-native-css gives `text-center` to TextInput as its `textAlign` prop.
 	expect(value().props.textAlign).toBe('center');
 });
@@ -168,7 +169,7 @@ test('disabled: no typing, the buttons off, dimmed', async () => {
 	await render(<Qty disabled />);
 	expect(value().props.editable).toBe(false);
 	expect(value().props.accessibilityState).toMatchObject({ disabled: true });
-	expect(styleOf(value()).opacity).toBe(0.5);
+	expect(styleOf(value().parent).opacity).toBe(0.5); // the value's box
 	expect(minus().props.accessibilityState).toMatchObject({ disabled: true });
 	expect(plus().props.accessibilityState).toMatchObject({ disabled: true });
 });
@@ -235,7 +236,7 @@ test('the glyphs: a 16 px slot, − one stroke, + two', async () => {
 
 test('skeletons: the real sizes (40 px squares, 56 × 40 value, 44 px frame) and gap, hidden bones', async () => {
 	await render(<Qty />);
-	const real = styleOf(value().parent);
+	const real = styleOf(value().parent!.parent);
 	await render(
 		<View testID="sk">
 			<Stepper.Skeleton />
@@ -315,17 +316,18 @@ test('a tablet width keeps the frame at 44 px (no md: 36 px field under the touc
 });
 
 // Issue #150: a boxShadow change rebuilds the Android TextInput's background, whose theme padding then replaces ours.
-// The unframed value's focus ring is an outline (recoloured in place): its boxShadow is one value, focused or not.
-test('#150: the unframed value keeps one boxShadow through focus and blur; the ring is a 3 px outline', async () => {
+// Unframed, the value is a box (a View: 56 px, hairline, focus ring) around a TextInput that keeps no boxShadow.
+test('#150: the unframed value draws its hairline and focus ring on a box; the TextInput has no boxShadow', async () => {
 	await render(<Qty />);
-	const shadow = () => JSON.stringify(styleOf(value()).boxShadow);
-	const outline = () => styleOf(value()).outlineColor;
-	const idle = shadow();
-	expect(outline()).toBe('#0000');
+	const box = () => styleOf(value().parent);
+	expect(box()).toMatchObject({ width: 56 });
+	expect(styleOf(value())).toMatchObject({ width: '100%', height: 40 });
+	const idle = JSON.stringify(box().boxShadow);
+	expect(idle).toContain('"spreadDistance":1');
+	expect(styleOf(value()).boxShadow).toBeUndefined();
 	await fireEvent(value(), 'focus');
-	expect(shadow()).toBe(idle);
-	expect(outline()).toBe('rgba(24, 24, 27, 0.3)');
+	expect(JSON.stringify(box().boxShadow)).toContain('"spreadDistance":3');
+	expect(styleOf(value()).boxShadow).toBeUndefined();
 	await fireEvent(value(), 'blur');
-	expect(shadow()).toBe(idle);
-	expect(outline()).toBe('#0000');
+	expect(JSON.stringify(box().boxShadow)).toBe(idle);
 });

@@ -52,8 +52,14 @@ export const TextInput = wrap(Physical, { className: { target: 'style', nativeSt
 // .setBoxShadow), and Android's View.setBackground copies the new drawable's padding onto the view. For a TextInput that
 // drawable stacks the EditText theme background, so a focus ring drawn as a boxShadow (`ring-*`) put the theme padding
 // back over ours: the start padding went and the text was cut, until the layout insets changed (Fabric sends padding
-// only then; issue #150). Border, fill and outline drawables are made once and recoloured in place: a field's state
-// ring is this outline, present from the first render and transparent, its colour set by the state classes.
-// ponytail: an app class that changes `shadow-*` / `ring-*` with a state hits the same Android rebuild.
-/** The field's 3 px state ring, as an outline: give its colour per state (`focus:outline-ring/30`, …). */
-export const stateRing = 'outline-3 outline-offset-0 outline-transparent';
+// only then; issue #150). An outline is not drawn around an EditText either. So a field's boxShadow (its hairline and
+// its state rings) lives on a View around the TextInput, where a rebuilt background costs nothing; the TextInput keeps
+// no boxShadow, its border and fill colours changing in place.
+// ponytail: prefix match on Tailwind names; add a prefix here when an app needs another layout class on the box.
+const outside =
+	/^(?:[\w-]+:)*!?-?(?:m[trblxyse]?|w|min-w|max-w|flex|grow|shrink|basis|self|order|absolute|relative|inset|top|right|bottom|left|start|end|z|shadow|ring)(?:-|$)/;
+/** An app className split for a field drawn as a box around a TextInput: [box: layout, shadow, ring; field: the rest]. */
+export const fieldClasses = (className = ''): [string, string] => {
+	const words = className.split(/\s+/).filter(Boolean);
+	return [words.filter((word) => outside.test(word)).join(' '), words.filter((word) => !outside.test(word)).join(' ')];
+};
