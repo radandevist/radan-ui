@@ -411,14 +411,15 @@ const SheetClose = ({ label, className, children }: SheetCloseProps) => (
  */
 const SheetHeader = ({ className, children }: SheetPartProps) => {
 	const placed = use(PlacedHeader);
-	const warned = useRef(false);
-	if (!placed) {
-		if (!warned.current) {
-			warned.current = true;
+	// Once per mount (an effect, not each render).
+	useEffect(() => {
+		if (!placed) {
 			warn(
 				'Sheet.Header is drawn on top only as the first direct child header of Sheet.Content; this one scrolls with the body.',
 			);
 		}
+	}, [placed]);
+	if (!placed) {
 		return <View className={className}>{children}</View>;
 	}
 	return (
