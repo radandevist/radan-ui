@@ -108,7 +108,7 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 	const { value, step, disabled, set, commit, accessibilityLabelledBy } = useMoving();
 	const width = useRef(0);
 	// Where the finger went down (in the track and on the page), whether its drag is ours, the last value sent.
-	const touch = useRef({ x: 0, pageX: 0, pageY: 0, claimed: false });
+	const touch = useRef({ x: 0, pageX: 0, pageY: 0, claimed: false, asked: false });
 	const last = useRef<number | undefined>(undefined);
 	const at = (x: number) => snap(min + (x / (width.current || 1)) * (max - min), min, max, step);
 	// Two moves inside the same step send nothing: compared with the last value sent, not the render's (a fast finger
@@ -120,6 +120,12 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 		}
 	};
 	const drag = useDrag({
+		// Asked whether it wants the press: the touch reached the track (a parent that captured it, a scroll view
+		// dismissing the keyboard, never asks), so its end may be a tap. It never takes the press itself.
+		press: () => {
+			touch.current.asked = true;
+			return false;
+		},
 		claim: ({ dx, dy }) => {
 			const ours = !disabled && Math.abs(dx) > TAP_SLOP && Math.abs(dx) > Math.abs(dy);
 			touch.current.claimed = touch.current.claimed || ours;
@@ -154,16 +160,28 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 		<View
 			{...drag}
 			onTouchStart={({ nativeEvent: t }: Touch) => {
-				touch.current = { x: t.locationX, pageX: t.pageX, pageY: t.pageY, claimed: false };
+				// `asked` is kept: the responder question may come before or after this raw event; it is cleared when the
+				// touch ends or is cancelled.
+				touch.current = { ...touch.current, x: t.locationX, pageX: t.pageX, pageY: t.pageY, claimed: false };
 				last.current = value;
 			}}
 			// Android: `true` keeps a native scroll view from taking the claimed drag back.
 			onResponderGrant={() => true}
-			// A tap (no drag claimed, the finger still): jump there and commit. A swipe the scroll view took ends in
+			onTouchCancel={() => {
+				touch.current.asked = false;
+			}}
+			// A tap (asked for the press, no drag claimed, the finger still): jump there and commit. A swipe the scroll view took ends in
 			// `onTouchCancel` (or moved past the slop): nothing changes.
 			onTouchEnd={({ nativeEvent: t }: Touch) => {
-				const { x, pageX, pageY, claimed } = touch.current;
-				if (!disabled && !claimed && Math.abs(t.pageX - pageX) <= TAP_SLOP && Math.abs(t.pageY - pageY) <= TAP_SLOP) {
+				const { x, pageX, pageY, claimed, asked } = touch.current;
+				touch.current.asked = false;
+				if (
+					!disabled &&
+					asked &&
+					!claimed &&
+					Math.abs(t.pageX - pageX) <= TAP_SLOP &&
+					Math.abs(t.pageY - pageY) <= TAP_SLOP
+				) {
 					const next = at(x);
 					emit(next);
 					commit(next);

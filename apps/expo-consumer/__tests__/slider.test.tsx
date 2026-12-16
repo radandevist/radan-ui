@@ -129,6 +129,25 @@ test('a tap (finger still, no drag claimed) jumps to that value on lift, on the 
 	expect(styleOf(thumb())).toMatchObject({ left: '20%' });
 });
 
+test('a tap a parent took (a scroll view dismissing the keyboard captures it) does not jump: the track was never asked', async () => {
+	const onValueChange = jest.fn();
+	const onValueCommitted = jest.fn();
+	await render(<Margin onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
+	await measure();
+	const on = handlers();
+	// The raw touch events still reach the track; the responder question never does.
+	await act(async () => on.onTouchStart?.(at(62, 0)));
+	await act(async () => on.onTouchEnd?.(at(62, 80)));
+	expect(onValueChange).not.toHaveBeenCalled();
+	expect(onValueCommitted).not.toHaveBeenCalled();
+	// The next tap that does reach it jumps again (the flag does not leak from one touch to the next either way).
+	await finger(62).lift(62, 200);
+	expect(onValueCommitted.mock.calls).toEqual([[30]]);
+	await act(async () => on.onTouchStart?.(at(150, 300)));
+	await act(async () => on.onTouchEnd?.(at(150, 380)));
+	expect(onValueCommitted.mock.calls).toEqual([[30]]);
+});
+
 test('a vertical swipe starting on the track is not claimed: the scroll view takes it, nothing changes or commits', async () => {
 	const onValueChange = jest.fn();
 	const onValueCommitted = jest.fn();

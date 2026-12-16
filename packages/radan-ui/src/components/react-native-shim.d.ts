@@ -50,6 +50,7 @@ declare module 'react-native' {
 				onResponderGrant?: () => boolean;
 				onTouchStart?: (event: { nativeEvent: { locationX: number; pageX: number; pageY: number } }) => void;
 				onTouchEnd?: (event: { nativeEvent: { locationX: number; pageX: number; pageY: number } }) => void;
+				onTouchCancel?: () => void;
 			}
 	>;
 	export const Text: ComponentType<
