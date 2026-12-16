@@ -9,6 +9,8 @@ import { bone } from './bone.variants';
 // ponytail: the subscription is never removed (an app-lifetime setting, a single listener).
 let reduced = false;
 let started = false;
+// A change event is newer than the first query: once one arrived, the query's late answer is dropped.
+let heard = false;
 const listeners = new Set<() => void>();
 const set = (value: boolean) => {
 	reduced = value;
@@ -20,8 +22,15 @@ const subscribe = (listener: () => void) => {
 	listeners.add(listener);
 	if (!started) {
 		started = true;
-		void AccessibilityInfo.isReduceMotionEnabled().then(set);
-		AccessibilityInfo.addEventListener('reduceMotionChanged', set);
+		void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
+			if (!heard) {
+				set(value);
+			}
+		});
+		AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => {
+			heard = true;
+			set(value);
+		});
 	}
 	return () => {
 		listeners.delete(listener);
