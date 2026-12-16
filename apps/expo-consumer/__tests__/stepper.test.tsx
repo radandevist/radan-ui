@@ -313,3 +313,19 @@ test('a tablet width keeps the frame at 44 px (no md: 36 px field under the touc
 		Dimensions.set({ window: phone, screen: phone });
 	}
 });
+
+// Issue #150: a boxShadow change rebuilds the Android TextInput's background, whose theme padding then replaces ours.
+// The unframed value's focus ring is an outline (recoloured in place): its boxShadow is one value, focused or not.
+test('#150: the unframed value keeps one boxShadow through focus and blur; the ring is a 3 px outline', async () => {
+	await render(<Qty />);
+	const shadow = () => JSON.stringify(styleOf(value()).boxShadow);
+	const outline = () => styleOf(value()).outlineColor;
+	const idle = shadow();
+	expect(outline()).toBe('#0000');
+	await fireEvent(value(), 'focus');
+	expect(shadow()).toBe(idle);
+	expect(outline()).toBe('rgba(24, 24, 27, 0.3)');
+	await fireEvent(value(), 'blur');
+	expect(shadow()).toBe(idle);
+	expect(outline()).toBe('#0000');
+});

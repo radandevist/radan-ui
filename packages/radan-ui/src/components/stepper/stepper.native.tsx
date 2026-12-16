@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ComponentRef, type
 import { AccessibilityInfo, Platform, Pressable, Text, View, type TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
-import { TextInput } from '../../lib/text-input.native';
+import { stateRing, TextInput } from '../../lib/text-input.native';
 import { buttonVariants } from '../button/button.variants';
 import { inputNativeText } from '../input/input.variants';
 import { FrameContext, StepperContext, useStepper } from './stepper.context';
@@ -287,7 +287,7 @@ const StepperValue = ({
 			}}
 			style={tabular}
 			className={cn(
-				framed ? stepperFrameValue : cn(stepperValue, 'focus:ring-3 focus:ring-ring/30'),
+				framed ? stepperFrameValue : cn(stepperValue, stateRing, 'focus:outline-ring/30'),
 				'placeholder:text-muted-foreground',
 				disabled && 'opacity-50',
 				className,

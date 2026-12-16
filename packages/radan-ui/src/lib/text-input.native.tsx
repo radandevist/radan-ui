@@ -47,3 +47,13 @@ type Mapping = { className: { target: 'style'; nativeStyleMapping: { textAlign: 
 // for tsc ("union type too complex") when called: it is used through this plainer, compatible signature.
 const wrap: <P extends object>(component: ComponentType<P>, mapping: Mapping) => ComponentType<P> = styled;
 export const TextInput = wrap(Physical, { className: { target: 'style', nativeStyleMapping: { textAlign: true } } });
+
+// React Native Android rebuilds a view's background drawable on every boxShadow change (BackgroundStyleApplicator
+// .setBoxShadow), and Android's View.setBackground copies the new drawable's padding onto the view. For a TextInput that
+// drawable stacks the EditText theme background, so a focus ring drawn as a boxShadow (`ring-*`) put the theme padding
+// back over ours: the start padding went and the text was cut, until the layout insets changed (Fabric sends padding
+// only then; issue #150). Border, fill and outline drawables are made once and recoloured in place: a field's state
+// ring is this outline, present from the first render and transparent, its colour set by the state classes.
+// ponytail: an app class that changes `shadow-*` / `ring-*` with a state hits the same Android rebuild.
+/** The field's 3 px state ring, as an outline: give its colour per state (`focus:outline-ring/30`, …). */
+export const stateRing = 'outline-3 outline-offset-0 outline-transparent';

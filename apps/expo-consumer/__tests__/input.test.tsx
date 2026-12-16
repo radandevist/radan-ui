@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { Input } from '@radandevist/radan-ui/input';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
 import { Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
@@ -81,14 +82,15 @@ test('value / onValueChange: called with the text', async () => {
 	expect(field().props.value).toBe('A');
 });
 
-test('focus ring: ring border, background fill, a 3 px ring while focused', async () => {
+test('focus ring: ring border, background fill, a 3 px outline ring while focused', async () => {
 	await render(<Input accessibilityLabel="Name" />);
 	const before = style();
 	await fireEvent(field(), 'focus');
 	const focused = style();
 	expect(focused.borderColor).not.toBe(before.borderColor);
 	expect(focused.backgroundColor).toBe('#f7f7f7'); // bg-background (bg-field is the same in light)
-	expect(JSON.stringify(focused.boxShadow)).toContain('"spreadDistance":3');
+	expect(focused).toMatchObject({ outlineWidth: 3, outlineColor: 'rgba(24, 24, 27, 0.3)' }); // ring/30
+	expect(before).toMatchObject({ outlineWidth: 3, outlineColor: '#0000' }); // there, transparent
 	await fireEvent(field(), 'blur');
 	expect(style()).toEqual(before);
 });
@@ -96,11 +98,10 @@ test('focus ring: ring border, background fill, a 3 px ring while focused', asyn
 test('invalid: destructive border and 20 % ring; focused, the full destructive ring', async () => {
 	await render(<Input accessibilityLabel="Name" invalid />);
 	expect(style()).toMatchObject({ borderColor: '#b91c1c' });
-	expect(JSON.stringify(style().boxShadow)).toContain('"spreadDistance":3');
-	expect(JSON.stringify(style().boxShadow)).toContain('#b91c1c33'); // field-invalid-ring, 20 %
+	expect(style()).toMatchObject({ outlineWidth: 3, outlineColor: '#b91c1c33' }); // field-invalid-ring, 20 %
 	await fireEvent(field(), 'focus');
 	expect(style().borderColor).toBe('#b91c1c'); // destructive
-	expect(JSON.stringify(style().boxShadow)).toContain('"color":"#b91c1c"}'); // the full destructive ring
+	expect(style().outlineColor).toBe('#b91c1c'); // the full destructive ring
 });
 
 test('disabled: not editable, announced disabled, 50 % opacity', async () => {
@@ -164,8 +165,66 @@ test("the consumer's onFocus / onBlur run and the focus ring still shows", async
 	await fireEvent(field(), 'focus');
 	expect(onFocus).toHaveBeenCalledTimes(1);
 	expect(style().borderColor).not.toBe(before.borderColor);
-	expect(JSON.stringify(style().boxShadow)).toContain('"spreadDistance":3');
+	expect(style().outlineColor).toBe('rgba(24, 24, 27, 0.3)');
 	await fireEvent(field(), 'blur');
 	expect(onBlur).toHaveBeenCalledTimes(1);
 	expect(style()).toEqual(before);
+});
+
+// Issue #150 (device): after a tap the field lost its start padding and its text was cut, and stayed so after blur.
+// React Native Android replaces the view's background drawable on every boxShadow change
+// (BackgroundStyleApplicator.setBoxShadow → `view.background = …withNewShadows`), and Android's View.setBackground
+// copies that drawable's padding onto the view: the CompositeBackgroundDrawable stacks the EditText's theme background,
+// so the theme padding replaced ours. Fabric sends padding again only when the layout insets change, which a focus
+// does not. Border, fill and outline colours are changed in place, so the state ring is an outline and the boxShadow
+// (the hairline) is one value in every state; padding, line height and height stay too.
+test('#150: every state keeps one boxShadow (the Android background is never replaced), the padding, line height and height', async () => {
+	const kept = ({
+		boxShadow,
+		paddingTop,
+		paddingRight,
+		paddingBottom,
+		paddingLeft,
+		lineHeight,
+		height,
+	}: Record<string, unknown>) => ({
+		boxShadow,
+		paddingTop,
+		paddingRight,
+		paddingBottom,
+		paddingLeft,
+		lineHeight,
+		height,
+	});
+	const states: Record<string, unknown>[] = [];
+	const visit = async (element: ReactElement) => {
+		const { unmount } = await render(element);
+		states.push(kept(style()));
+		await fireEvent(field(), 'focus');
+		states.push(kept(style()));
+		await fireEvent(field(), 'blur');
+		states.push(kept(style()));
+		await unmount();
+	};
+	await visit(<Input accessibilityLabel="Name" value="radan@example" />);
+	await visit(<Input accessibilityLabel="Name" />);
+	await visit(<Input accessibilityLabel="Name" value="034 12" invalid />);
+	await visit(<Input accessibilityLabel="Name" value="034 12" disabled />);
+	for (const state of states) {
+		expect(state).toEqual(states[0]);
+	}
+	expect(states[0]).toMatchObject({ paddingTop: 4, paddingRight: 12, paddingBottom: 4, paddingLeft: 12, height: 36 });
+
+	// The app's px-4 py-2: its own padding, kept the same way.
+	const own: Record<string, unknown>[] = [];
+	await render(<Input accessibilityLabel="Name" value="radan@example" className="px-4 py-2" />);
+	own.push(kept(style()));
+	await fireEvent(field(), 'focus');
+	own.push(kept(style()));
+	await fireEvent(field(), 'blur');
+	own.push(kept(style()));
+	for (const state of own) {
+		expect(state).toEqual(own[0]);
+	}
+	expect(own[0]).toMatchObject({ paddingTop: 8, paddingRight: 16, paddingBottom: 8, paddingLeft: 16 });
 });

@@ -2,7 +2,7 @@ import type { ComponentProps, ComponentRef, Ref } from 'react';
 import type { TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
-import { TextInput } from '../../lib/text-input.native';
+import { stateRing, TextInput } from '../../lib/text-input.native';
 import type { InputFieldProps, InputType } from './input.contract';
 import { InputSkeleton } from './input.skeleton.native';
 import { inputField, inputNativeText } from './input.variants';
@@ -50,9 +50,12 @@ const keyboard = (type: InputType): Partial<TextInputProps> => {
 
 // Platform states (web: focus-visible:, aria-invalid:, disabled:): react-native-css applies `focus:` while the field
 // has focus and `placeholder:` as placeholderTextColor; invalid and disabled are props, so their classes are chosen here.
-const focusRing = 'focus:border-ring focus:bg-background focus:ring-3 focus:ring-ring/30';
+// The 3 px state ring is an outline, there from the first render (transparent), only its colour changing: on Android a
+// boxShadow change replaces the TextInput's background drawable, which puts the EditText theme padding back over ours
+// (issue #150; see `stateRing` in lib/text-input.native.tsx). Border, fill and outline colours change in place.
+const focusRing = cn(stateRing, 'focus:border-ring focus:bg-background focus:outline-ring/30');
 const invalidRing =
-	'border-field-invalid ring-3 ring-field-invalid-ring focus:border-destructive focus:ring-destructive';
+	'border-field-invalid outline-field-invalid-ring focus:border-destructive focus:outline-destructive';
 
 const InputRoot = ({
 	type = 'text',
