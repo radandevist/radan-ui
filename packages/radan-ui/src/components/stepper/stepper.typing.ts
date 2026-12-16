@@ -11,11 +11,13 @@ export const stepFrom = (n: number, direction: 1 | -1, { step, min, max, snap }:
 	return clamp(snap ? snapToGrid(from + direction * step, step, min) : stepFree(from, direction * step), min, max);
 };
 
-/** A press of − / +, an arrow key or a screen reader's adjust: what is typed gives way to the stepped value. */
+/** An arrow key or a screen reader's adjust: what is typed gives way to the stepped value, which is returned. */
 export const stepBy = (direction: 1 | -1, state: StepperState) => {
 	const { value, min, max } = state;
+	const next = stepFrom(Number.isNaN(value) ? value : clamp(value, min, max), direction, state);
 	state.setTyping(undefined);
-	state.set(stepFrom(Number.isNaN(value) ? value : clamp(value, min, max), direction, state));
+	state.set(next);
+	return next;
 };
 
 /** The text changed: shown as typed; passed as typed (an emptied field counts as `min`, unless `onEmpty`). */

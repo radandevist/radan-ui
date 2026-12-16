@@ -30,6 +30,8 @@ export const stepperUnitText = 'ml-1 shrink-0 pr-1.5 text-xs text-muted-foregrou
 /** Native: the − / + glyph's strokes, 1.5 px over 9.5 px (the 16 px Tabler glyph's), in the outline button's colour. */
 export const stepperNativeGlyphBar = 'absolute h-[1.5px] w-[9.5px] rounded-full bg-foreground';
 export const stepperNativeGlyphPost = 'absolute h-[9.5px] w-[1.5px] rounded-full bg-foreground';
+/** Native: the frame (and its bone) at the phone's 44 px on every width: the web's `md:` desktop 36 px is under a touch target. */
+export const stepperNativeFrameHeight = 'md:h-11 md:gap-1';
 /** Native: the in-frame − / + (the web's 24 px, 28 px below md; native is the phone size). */
 export const stepperNativeFrameButton = 'size-7 rounded-[6px]';
 /** Native: the focus ring (the web's `focus-visible:` on the value, `focus-within:` on the frame). */

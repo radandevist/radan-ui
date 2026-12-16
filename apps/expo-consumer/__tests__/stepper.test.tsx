@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Stepper } from '@radandevist/radan-ui/stepper';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -68,7 +68,7 @@ test('a group named like the web one; − and + are 40 px buttons with a 44 px t
 	expect(value().props.textAlign).toBe('center');
 });
 
-test('the value is an adjustable with min / max / now, and a screen reader steps it with increment / decrement', async () => {
+test('iOS: the value is an adjustable with min / max / now, VoiceOver steps it (increment / decrement) and reads it itself', async () => {
 	const onValueChange = jest.fn();
 	await render(<Qty min={1} max={5} onValueChange={onValueChange} />);
 	expect(value().props.accessibilityRole).toBe('adjustable');
@@ -187,7 +187,7 @@ test('Stepper.Frame: the Input frame, 44 px on a phone; 28 px buttons reaching 4
 	expect(minus().props.hitSlop).toEqual({ top: 8, bottom: 8, left: 2, right: 2 });
 	expect(value().props.accessibilityValue).toMatchObject({ text: '3 Ar' });
 	const unit = screen.getByText('Ar', { includeHiddenElements: true });
-	expect(unit.props.accessibilityElementsHidden).toBe(true); // read once, inside the value
+	expect(unit.props.accessibilityElementsHidden).toBe(true); // iOS: read once, inside the value
 	expect(styleOf(unit)).toMatchObject({ fontSize: 12 });
 	expect(styleOf(value())).toMatchObject({ flexGrow: 1, fontSize: 16 });
 });
@@ -239,4 +239,60 @@ test('skeletons: the real sizes (40 px squares, 56 × 40 value, 44 px frame) and
 		</View>,
 	);
 	expect(styleOf(kids(kids(screen.getByTestId('sk'))[0])[0]).height).toBe(frameHeight);
+});
+
+// Jest runs as iOS by default; these switch the platform for one render.
+const onAndroid = async (run: () => Promise<void>) => {
+	const before = Platform.OS;
+	Platform.OS = 'android';
+	try {
+		await run();
+	} finally {
+		Platform.OS = before;
+	}
+};
+
+test('iOS: a step from VoiceOver is not announced again by the library (the adjustable reads its new value)', async () => {
+	const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+	await render(<Qty />);
+	await fireEvent(value(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+	expect(announce).not.toHaveBeenCalled();
+	announce.mockRestore();
+});
+
+test('Android: an edit box (no adjustable = SeekBar, no value text TalkBack would not announce); each step is announced with its unit', async () => {
+	const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+	const onValueChange = jest.fn();
+	await onAndroid(async () => {
+		await render(<Qty value={1.5} step={0.5} max={2} format={fr} unit="kg" onValueChange={onValueChange} />);
+		expect(value().props.accessibilityRole).toBeUndefined();
+		expect(value().props.accessibilityValue).toBeUndefined();
+		expect(value().props.accessibilityLabel).toBe('Quantité');
+		expect(value().props.accessibilityActions).toEqual([{ name: 'increment' }, { name: 'decrement' }]);
+		// The field's own text is read, then the unit, now audible.
+		expect(screen.getByText('kg').props.accessibilityElementsHidden).toBe(false);
+		await fireEvent(value(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+		expect(onValueChange).toHaveBeenLastCalledWith(2);
+		expect(announce).toHaveBeenLastCalledWith('2 kg');
+		await fireEvent(value(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+		expect(announce).toHaveBeenLastCalledWith('1,5 kg');
+	});
+	announce.mockRestore();
+});
+
+test('a tablet width keeps the frame at 44 px (no md: 36 px field under the touch target), bone included', async () => {
+	const phone = Dimensions.get('window');
+	Dimensions.set({ window: { ...phone, width: 1024 }, screen: { ...phone, width: 1024 } });
+	try {
+		await render(<Qty framed />);
+		expect(styleOf(value().parent).height).toBe(44);
+		await render(
+			<View testID="sk">
+				<Stepper.Skeleton.Frame />
+			</View>,
+		);
+		expect(styleOf(kids(kids(screen.getByTestId('sk'))[0])[0]).height).toBe(44);
+	} finally {
+		Dimensions.set({ window: phone, screen: phone });
+	}
 });

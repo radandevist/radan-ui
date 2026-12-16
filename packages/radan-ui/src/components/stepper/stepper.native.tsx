@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ComponentRef, type Ref } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
 import { buttonVariants } from '../button/button.variants';
@@ -13,6 +13,7 @@ import {
 	stepperFrameValue,
 	stepperNativeFocus,
 	stepperNativeFrameButton,
+	stepperNativeFrameHeight,
 	stepperNativeGlyphBar,
 	stepperNativeGlyphPost,
 	stepperNativeInvalid,
@@ -124,6 +125,7 @@ const StepperFrame = ({ className, children }: StepperFrameProps) => {
 				<View
 					className={cn(
 						stepperFrame,
+						stepperNativeFrameHeight,
 						'flex-row',
 						focused && stepperNativeFocus,
 						invalid && stepperNativeInvalid,
@@ -139,7 +141,10 @@ const StepperFrame = ({ className, children }: StepperFrameProps) => {
 	);
 };
 
-/** `Stepper.Unit`: the unit after the buttons ("Ar", "%"). Spoken with the value. */
+/**
+ * `Stepper.Unit`: the unit after the buttons ("Ar", "%"). iOS speaks it inside the value (`accessibilityValue`), so it is
+ * hidden there; Android reads the field's own text, so the unit is read next to it.
+ */
 const StepperUnit = ({ children }: StepperUnitProps) => {
 	const { setUnit } = useStepper();
 	useEffect(() => {
@@ -147,7 +152,11 @@ const StepperUnit = ({ children }: StepperUnitProps) => {
 		return () => setUnit(undefined);
 	}, [children, setUnit]);
 	return (
-		<Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className={stepperUnitText}>
+		<Text
+			accessibilityElementsHidden={Platform.OS === 'ios'}
+			importantForAccessibility={Platform.OS === 'ios' ? 'no-hide-descendants' : 'auto'}
+			className={stepperUnitText}
+		>
 			{children}
 		</Text>
 	);
@@ -223,6 +232,11 @@ const StepperValue = ({
 	const setInvalid = frame?.setInvalid;
 	useEffect(() => setInvalid?.(Boolean(invalid)), [invalid, setInvalid]);
 	const shown = format(value);
+	const spoken = (text: string) => (unit && text ? `${text} ${unit}` : text);
+	// iOS: an `adjustable` (swipe up / down steps it, VoiceOver reads the new value). Android maps `adjustable` to a SeekBar
+	// and does not announce a value given as text, so the field stays an edit box (its text is read) and each step is
+	// announced.
+	const ios = Platform.OS === 'ios';
 	const focus = (on: boolean) => {
 		setFocused(on);
 		frame?.setFocused(on);
@@ -230,23 +244,30 @@ const StepperValue = ({
 	return (
 		<TextInput
 			{...rest}
-			accessibilityRole="adjustable"
+			accessibilityRole={ios ? 'adjustable' : undefined}
 			accessibilityLabel={accessibilityLabel}
 			accessibilityState={{ disabled }}
-			// The value as shown ("1,5"), with its unit: the web's aria-valuetext. Android reads min / max / now as integers.
-			accessibilityValue={{
-				min: Number.isFinite(min) ? min : undefined,
-				max: Number.isFinite(max) ? max : undefined,
-				now: Number.isInteger(value) ? value : undefined,
-				text: unit && shown ? `${shown} ${unit}` : shown || undefined,
-			}}
+			// iOS: the value as shown ("1,5"), with its unit: the web's aria-valuetext.
+			accessibilityValue={
+				ios
+					? {
+							min: Number.isFinite(min) ? min : undefined,
+							max: Number.isFinite(max) ? max : undefined,
+							now: Number.isInteger(value) ? value : undefined,
+							text: spoken(shown) || undefined,
+						}
+					: undefined
+			}
 			accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
 			onAccessibilityAction={(event) => {
 				if (
 					!disabled &&
 					(event.nativeEvent.actionName === 'increment' || event.nativeEvent.actionName === 'decrement')
 				) {
-					stepBy(event.nativeEvent.actionName === 'increment' ? 1 : -1, state);
+					const next = stepBy(event.nativeEvent.actionName === 'increment' ? 1 : -1, state);
+					if (!ios) {
+						AccessibilityInfo.announceForAccessibility(spoken(format(next)));
+					}
 				}
 			}}
 			inputMode={inputMode ?? (Number.isInteger(step) && !auto ? 'numeric' : 'decimal')}
