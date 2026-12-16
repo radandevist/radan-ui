@@ -1,0 +1,242 @@
+import { readFileSync } from 'node:fs';
+
+import { Stepper } from '@radandevist/radan-ui/stepper';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { registerCSS } from 'react-native-css/jest';
+
+const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
+beforeEach(() => {
+	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
+});
+
+type Host = { props: Record<string, unknown>; children: (Host | string)[] };
+const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+const styleOf = (node: unknown) => flat((node as Host).props.style);
+const kids = (node: unknown) => (node as Host).children.filter((child): child is Host => typeof child !== 'string');
+const resolved = async (className: string) => {
+	await render(<View testID="ref" className={className} />);
+	return styleOf(screen.getByTestId('ref'));
+};
+
+// French figures: "1,5" both ways (the shared parse already reads a comma).
+const fr = (n: number) => (Number.isNaN(n) ? '' : String(n).replace('.', ','));
+
+type Props = Partial<Parameters<typeof Stepper>[0]> & { invalid?: boolean; framed?: boolean; unit?: string };
+const Qty = ({ invalid, framed, unit, value: start = 2, onValueChange, ...props }: Props) => {
+	const [value, setValue] = useState(start);
+	const parts = (
+		<>
+			<Stepper.Decrement accessibilityLabel="Moins" />
+			<Stepper.Value accessibilityLabel="Quantité" invalid={invalid} testID="value" />
+			<Stepper.Increment accessibilityLabel="Plus" />
+			{unit && <Stepper.Unit>{unit}</Stepper.Unit>}
+		</>
+	);
+	return (
+		<Stepper
+			accessibilityLabel="Quantité"
+			value={value}
+			onValueChange={(n) => {
+				setValue(n);
+				onValueChange?.(n);
+			}}
+			{...props}
+		>
+			{framed ? <Stepper.Frame>{parts}</Stepper.Frame> : parts}
+		</Stepper>
+	);
+};
+
+const value = () => screen.getByTestId('value');
+const minus = () => screen.getByRole('button', { name: 'Moins' });
+const plus = () => screen.getByRole('button', { name: 'Plus' });
+
+test('a group named like the web one; − and + are 40 px buttons with a 44 px touch target', async () => {
+	await render(<Qty />);
+	const group = value().parent as unknown as Host;
+	expect(group.props.role).toBe('group');
+	expect(group.props.accessibilityLabel).toBe('Quantité');
+	expect(styleOf(group)).toMatchObject({ flexDirection: 'row', gap: 4 });
+	for (const button of [minus(), plus()]) {
+		expect(styleOf(button)).toMatchObject({ width: 40, height: 40 });
+		expect(button.props.hitSlop).toEqual({ top: 2, bottom: 2, left: 2, right: 2 });
+	}
+	expect(styleOf(value())).toMatchObject({ height: 40, width: 56, fontVariant: ['tabular-nums'] });
+	// react-native-css gives `text-center` to TextInput as its `textAlign` prop.
+	expect(value().props.textAlign).toBe('center');
+});
+
+test('the value is an adjustable with min / max / now, and a screen reader steps it with increment / decrement', async () => {
+	const onValueChange = jest.fn();
+	await render(<Qty min={1} max={5} onValueChange={onValueChange} />);
+	expect(value().props.accessibilityRole).toBe('adjustable');
+	expect(value().props.accessibilityLabel).toBe('Quantité');
+	expect(value().props.accessibilityValue).toEqual({ min: 1, max: 5, now: 2, text: '2' });
+	expect(value().props.accessibilityActions).toEqual([{ name: 'increment' }, { name: 'decrement' }]);
+	await fireEvent(value(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+	expect(onValueChange).toHaveBeenLastCalledWith(3);
+	await fireEvent(value(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+	await fireEvent(value(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+	expect(onValueChange).toHaveBeenLastCalledWith(1);
+	expect(value().props.accessibilityValue).toMatchObject({ now: 1 });
+});
+
+test('− / + step within min..max; the button at its bound is disabled', async () => {
+	const onValueChange = jest.fn();
+	await render(<Qty min={1} max={3} value={2} onValueChange={onValueChange} />);
+	await fireEvent.press(plus());
+	expect(onValueChange).toHaveBeenLastCalledWith(3);
+	expect(plus().props.accessibilityState).toMatchObject({ disabled: true });
+	expect(styleOf(plus()).opacity).toBe(0.5);
+	await fireEvent.press(minus());
+	await fireEvent.press(minus());
+	expect(onValueChange).toHaveBeenLastCalledWith(1);
+	expect(minus().props.accessibilityState).toMatchObject({ disabled: true });
+	expect(plus().props.accessibilityState).toMatchObject({ disabled: false });
+});
+
+test('French decimal comma: shown "1,5", typed "2,25" passes 2.25, the step lands on the grid', async () => {
+	const onValueChange = jest.fn();
+	await render(<Qty value={1.5} step={0.5} format={fr} onValueChange={onValueChange} unit="kg" />);
+	expect(value().props.value).toBe('1,5');
+	expect(value().props.accessibilityValue).toMatchObject({ text: '1,5 kg', now: undefined });
+	expect(value().props.inputMode).toBe('decimal');
+	await fireEvent.press(plus());
+	expect(onValueChange).toHaveBeenLastCalledWith(2);
+	await fireEvent(value(), 'focus');
+	await fireEvent.changeText(value(), '2,25');
+	expect(onValueChange).toHaveBeenLastCalledWith(2.25);
+	expect(value().props.value).toBe('2,25'); // as typed while focused
+	await fireEvent(value(), 'blur');
+	expect(onValueChange).toHaveBeenLastCalledWith(2.5); // snapped once typing is over
+	expect(value().props.value).toBe('2,5');
+});
+
+test('an integer step opens the numeric keyboard; no step follows the value decimals (0.01 here) and does not snap', async () => {
+	await render(<Qty step={1} />);
+	expect(value().props.inputMode).toBe('numeric');
+	const onValueChange = jest.fn();
+	await render(<Qty value={2.95} onValueChange={onValueChange} />);
+	expect(value().props.inputMode).toBe('decimal');
+	await fireEvent.press(plus());
+	expect(onValueChange).toHaveBeenLastCalledWith(2.96);
+});
+
+test('typed above max: passed as typed, clamped on blur', async () => {
+	const onValueChange = jest.fn();
+	await render(<Qty max={10} onValueChange={onValueChange} />);
+	await fireEvent(value(), 'focus');
+	await fireEvent.changeText(value(), '500');
+	expect(onValueChange).toHaveBeenLastCalledWith(500);
+	await fireEvent(value(), 'blur');
+	expect(onValueChange).toHaveBeenLastCalledWith(10);
+	expect(value().props.value).toBe('10');
+});
+
+test('emptied: counts as min (or onEmpty); not a number: onInvalid, the value is left as it was', async () => {
+	const onValueChange = jest.fn();
+	const onInvalid = jest.fn();
+	await render(<Qty min={1} onValueChange={onValueChange} onInvalid={onInvalid} />);
+	await fireEvent.changeText(value(), '');
+	expect(onValueChange).toHaveBeenLastCalledWith(1);
+	onValueChange.mockClear();
+	await fireEvent.changeText(value(), 'abc');
+	expect(onInvalid).toHaveBeenCalledTimes(1);
+	expect(onValueChange).not.toHaveBeenCalled();
+	const onEmpty = jest.fn();
+	await render(<Qty onEmpty={onEmpty} />);
+	await fireEvent.changeText(value(), ' ');
+	expect(onEmpty).toHaveBeenCalledTimes(1);
+});
+
+test('invalid: the typed text stays after blur, no clamp; lifting it shows the value again', async () => {
+	const onValueChange = jest.fn();
+	const Form = ({ invalid }: { invalid: boolean }) => <Qty max={10} invalid={invalid} onValueChange={onValueChange} />;
+	await render(<Form invalid />);
+	await fireEvent(value(), 'focus');
+	await fireEvent.changeText(value(), '500');
+	await fireEvent(value(), 'blur');
+	expect(value().props.value).toBe('500');
+	expect(onValueChange).toHaveBeenLastCalledWith(500); // not clamped to 10
+	await screen.rerender(<Form invalid={false} />);
+	expect(value().props.value).toBe('500'); // the held value shows through (as a number)
+});
+
+test('disabled: no typing, the buttons off, dimmed', async () => {
+	await render(<Qty disabled />);
+	expect(value().props.editable).toBe(false);
+	expect(value().props.accessibilityState).toMatchObject({ disabled: true });
+	expect(styleOf(value()).opacity).toBe(0.5);
+	expect(minus().props.accessibilityState).toMatchObject({ disabled: true });
+	expect(plus().props.accessibilityState).toMatchObject({ disabled: true });
+});
+
+test('Stepper.Frame: the Input frame, 44 px on a phone; 28 px buttons reaching 44 px; the unit spoken with the value', async () => {
+	const field = await resolved('bg-field border-input');
+	await render(<Qty framed unit="Ar" value={3} />);
+	const frame = value().parent;
+	expect(styleOf(frame)).toMatchObject({
+		height: 44,
+		flexDirection: 'row',
+		backgroundColor: field.backgroundColor,
+		borderWidth: 1,
+	});
+	expect(styleOf(minus())).toMatchObject({ width: 28, height: 28, borderRadius: 6 });
+	expect(minus().props.hitSlop).toEqual({ top: 8, bottom: 8, left: 2, right: 2 });
+	expect(value().props.accessibilityValue).toMatchObject({ text: '3 Ar' });
+	const unit = screen.getByText('Ar', { includeHiddenElements: true });
+	expect(unit.props.accessibilityElementsHidden).toBe(true); // read once, inside the value
+	expect(styleOf(unit)).toMatchObject({ fontSize: 12 });
+	expect(styleOf(value())).toMatchObject({ flexGrow: 1, fontSize: 16 });
+});
+
+test('Stepper.Frame rings: focus (ring colour), invalid (destructive), from the value', async () => {
+	const ring = await resolved('border-ring');
+	const bad = await resolved('border-field-invalid');
+	await render(<Qty framed />);
+	const frame = () => styleOf(value().parent);
+	expect(frame().borderColor).not.toBe(ring.borderColor);
+	await fireEvent(value(), 'focus');
+	expect(frame().borderColor).toBe(ring.borderColor);
+	expect(frame().boxShadow).toBeDefined();
+	await fireEvent(value(), 'blur');
+	await render(<Qty framed invalid />);
+	expect(frame().borderColor).toBe(bad.borderColor);
+});
+
+test('the glyphs: a 16 px slot, − one stroke, + two', async () => {
+	await render(<Qty />);
+	const [minusGlyph] = kids(minus());
+	const [plusGlyph] = kids(plus());
+	expect(styleOf(minusGlyph)).toMatchObject({ width: 16, height: 16 });
+	expect(kids(minusGlyph)).toHaveLength(1);
+	expect(kids(plusGlyph)).toHaveLength(2);
+	expect(styleOf(kids(minusGlyph)[0])).toMatchObject({ height: 1.5, width: 9.5, position: 'absolute' });
+});
+
+test('skeletons: the real sizes (40 px squares, 56 × 40 value, 44 px frame) and gap, hidden bones', async () => {
+	await render(<Qty />);
+	const real = styleOf(value().parent);
+	await render(
+		<View testID="sk">
+			<Stepper.Skeleton />
+		</View>,
+	);
+	const root = kids(screen.getByTestId('sk'))[0];
+	expect(styleOf(root)).toMatchObject({ flexDirection: 'row', gap: real.gap });
+	const [a, v, b] = kids(root);
+	expect(styleOf(a)).toMatchObject({ width: 40, height: 40 });
+	expect(styleOf(v)).toMatchObject({ width: 56, height: 40 });
+	expect(styleOf(b)).toMatchObject({ width: 40, height: 40 });
+	expect(a?.props.accessibilityElementsHidden).toBe(true);
+	await render(<Qty framed />);
+	const frameHeight = styleOf(value().parent).height;
+	await render(
+		<View testID="sk">
+			<Stepper.Skeleton.Frame />
+		</View>,
+	);
+	expect(styleOf(kids(kids(screen.getByTestId('sk'))[0])[0]).height).toBe(frameHeight);
+});
