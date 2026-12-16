@@ -66,6 +66,8 @@ const config: ToasterConfig = { duration: 4000 };
 type Timer = { left: number; since: number; handle?: ReturnType<typeof setTimeout> };
 const timers = new Map<Id, Timer>();
 const entered = new Set<Id>();
+// Toasts fired before any Toaster told its labels and duration.
+const waiting = new Map<Id, Item>();
 const listeners = new Set<() => void>();
 const emit = (next: Item[]) => {
 	items = next;
@@ -90,6 +92,7 @@ const text = (node: ReactNode) =>
 const stop = (id: Id) => {
 	clearTimeout(timers.get(id)?.handle);
 	timers.delete(id);
+	waiting.delete(id);
 };
 const forget = (id: Id) => {
 	stop(id);
@@ -137,6 +140,37 @@ const resume = (id: Id) => {
 	}
 };
 
+const arm = (item: Item) => {
+	const ms = item.duration ?? (item.type === 'loading' ? Infinity : config.duration);
+	if (Number.isFinite(ms)) {
+		const timer: Timer = { left: ms, since: 0 };
+		timers.set(item.id, timer);
+		run(item.id, timer);
+	}
+};
+// Announced on arrival and when replaced in place (loading → success): the type's word, then the text.
+const announce = (item: Item) =>
+	AccessibilityInfo.announceForAccessibility(
+		[config.labels?.[item.type], text(item.title), text(item.description)].filter(Boolean).join('. '),
+	);
+
+/** The mounted Toaster's labels and default duration; the toasts fired before it get them now. */
+const configure = (duration: number, labels: ToasterBaseProps['labels']) => {
+	config.duration = duration;
+	config.labels = labels;
+	for (const item of waiting.values()) {
+		if (items.some((other) => other.id === item.id && !other.leaving)) {
+			arm(item);
+			announce(item);
+		}
+	}
+	waiting.clear();
+};
+/** The Toaster went: toasts fired from now wait for the next one. */
+const unconfigure = () => {
+	config.labels = undefined;
+};
+
 const show =
 	(type: ToastType) =>
 	(title: ReactNode, data: ToastData = {}) => {
@@ -149,16 +183,14 @@ const show =
 		);
 		// A new toast, or one replaced in place (even while it was leaving), gets its whole time.
 		stop(id);
-		const ms = data.duration ?? (type === 'loading' ? Infinity : config.duration);
-		if (Number.isFinite(ms)) {
-			const timer: Timer = { left: ms, since: 0 };
-			timers.set(id, timer);
-			run(id, timer);
+		// Fired before the Toaster's first effect (a toast on app start): its word and its default time come once the
+		// Toaster has told them (`configure`).
+		if (config.labels) {
+			arm(item);
+			announce(item);
+		} else {
+			waiting.set(id, item);
 		}
-		// Announced on arrival and when replaced in place (loading → success): the type's word, then the text.
-		AccessibilityInfo.announceForAccessibility(
-			[config.labels?.[type], text(title), text(data.description)].filter(Boolean).join('. '),
-		);
 		return id;
 	};
 const remove = (id: Id) => {
@@ -231,6 +263,10 @@ const StackedToast = ({ item, slot, hidden, frontHeight, onFrontHeight, labels, 
 	useEffect(() => {
 		latest.current = { still, id: item.id };
 	});
+
+	// A card that goes while a finger holds it (drawn again in another window, or its Toaster unmounted) never gets
+	// the release: its time goes on.
+	useEffect(() => () => resume(latest.current.id), []);
 
 	// Drop in from above the screen (a plain fade under reduced motion); again when fired anew during its exit.
 	const wasLeaving = useRef(item.leaving);
@@ -462,13 +498,18 @@ export const Toaster = ({
 		/>
 	);
 	useEffect(() => {
-		config.duration = duration;
-		config.labels = labels;
+		configure(duration, labels);
 	}, [duration, labels]);
 	useEffect(() => {
 		publishTopLayer(stack);
 	});
-	useEffect(() => () => publishTopLayer(null), []);
+	useEffect(
+		() => () => {
+			publishTopLayer(null);
+			unconfigure();
+		},
+		[],
+	);
 	return top ? stack : null;
 };
 

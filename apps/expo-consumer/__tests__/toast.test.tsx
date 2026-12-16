@@ -130,8 +130,10 @@ test("the tile: 40 px, the theme's rounded-xl, tinted at 15 % of its tone; hidde
 		warning: 'bg-status-warning/15',
 		info: 'bg-[color:var(--radan-ui-status-open-foreground)]/15',
 	} as const;
+	const tints = new Set<string>();
 	for (const [type, tint] of Object.entries(tones)) {
 		const expected = (await resolved(tint)).backgroundColor;
+		expect(expected).toBeDefined();
 		const radius = (await resolved('rounded-xl')).borderRadius;
 		// The references resolve to real values: an unresolved class would make both sides undefined.
 		expect(String(expected)).toMatch(/^rgba\(.+, 0\.15\)$/);
@@ -145,10 +147,13 @@ test("the tile: 40 px, the theme's rounded-xl, tinted at 15 % of its tone; hidde
 			</Toast>,
 		);
 		const tile = kids(card('T'))[0];
-		expect(styleOf(tile)).toMatchObject({ width: 40, height: 40, borderRadius: radius, backgroundColor: expected });
+		expect(styleOf(tile)).toMatchObject({ width: 40, height: 40, borderRadius: radius });
+		expect(styleOf(tile).backgroundColor).toBe(expected);
+		tints.add(String(styleOf(tile).backgroundColor));
 		expect(tile?.props.accessibilityElementsHidden).toBe(true);
 		expect(kids(tile).length).toBe(1); // the glyph
 	}
+	expect(tints.size).toBe(4); // one tint per tone, each its own
 });
 
 test('a plain card (no tile) keeps its text aligned with the typed ones: 52 px at the start of the column', async () => {
@@ -452,10 +457,15 @@ test('a toast fired while a Sheet is open shows over the sheet (in its window), 
 	};
 	const view = await render(<SheetHost open />);
 	await act(async () => {
-		toast.success('Saved from the sheet');
+		toast.success('Saved from the sheet', { action: { label: 'Undo', onClick: () => undefined } });
 	});
-	// Beside the sheet's surface, which is modal for VoiceOver: the card is announced, not reachable by swipe-to-read.
-	expect(screen.getAllByText('Saved from the sheet', { includeHiddenElements: true })).toHaveLength(1);
+	// Inside the sheet's VoiceOver-modal container: the card and its action are reachable (not hidden), once.
+	expect(screen.getAllByText('Saved from the sheet')).toHaveLength(1);
+	let node: Host | null = screen.getByRole('button', { name: 'Undo' }) as unknown as Host;
+	while (node && node.props.accessibilityViewIsModal !== true) {
+		node = node.parent;
+	}
+	expect(node).not.toBeNull();
 	expect(inModal('Saved from the sheet')).toBe(true);
 	expect(announce).toHaveBeenCalledTimes(1);
 	await view.rerender(<SheetHost open={false} />);
@@ -575,4 +585,41 @@ test('skeleton: a busy region on the real surface, one bone per part in the real
 	expect(styleOf(description).height).toBe(heights.description);
 	expect(styleOf(time)).toMatchObject({ height: heights.time, position: 'absolute', top: 14 });
 	expect(styleOf(action).height).toBe(chip);
+});
+
+test('a card that goes while pressed (drawn again in a Sheet window) does not keep its time frozen', async () => {
+	const onAutoClose = jest.fn();
+	const SheetHost = ({ open }: { open: boolean }) => (
+		<>
+			<App />
+			<Sheet open={open} onOpenChange={() => undefined}>
+				<Sheet.Content title="Estimation">
+					<Text>Sheet body</Text>
+				</Sheet.Content>
+			</Sheet>
+		</>
+	);
+	const view = await render(<SheetHost open={false} />);
+	await act(async () => {
+		toast('Pressed', { onAutoClose });
+	});
+	const on = slotOf('Pressed').props as Record<string, (event?: unknown) => unknown>;
+	await act(async () => {
+		on.onStartShouldSetResponder?.({ nativeEvent: { pageX: 0, pageY: 0, timestamp: 0 } }); // held
+	});
+	await view.rerender(<SheetHost open />); // the stack moves into the sheet: the pressed card unmounts
+	await act(async () => jest.advanceTimersByTime(4500));
+	expect(onAutoClose).toHaveBeenCalledTimes(1);
+});
+
+test("a toast fired before the Toaster's first effect gets its word and the Toaster's duration", async () => {
+	const onAutoClose = jest.fn();
+	await act(async () => {
+		toast.success('Early', { onAutoClose });
+	});
+	expect(announce).not.toHaveBeenCalled(); // waits for the labels
+	await render(<App duration={1000} />);
+	expect(announce).toHaveBeenCalledWith('Done. Early');
+	await act(async () => jest.advanceTimersByTime(1100));
+	expect(onAutoClose).toHaveBeenCalledTimes(1);
 });
