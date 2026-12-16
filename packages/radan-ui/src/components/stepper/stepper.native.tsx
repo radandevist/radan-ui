@@ -183,7 +183,6 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 	const { value, min, max, disabled, set, setTyping } = state;
 	const off = disabled || (direction === 1 ? value >= max : value <= min);
 	const held = useRef(value);
-	const touched = useRef(false);
 	const tick = () => {
 		const next = stepFrom(held.current, direction, state);
 		held.current = next;
@@ -191,7 +190,7 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 		set(next);
 		return direction === 1 ? next < max : next > min;
 	};
-	const { start, stop } = useHold(tick, off);
+	const { start, release, repeated } = useHold(tick, off);
 	return (
 		<Pressable
 			accessibilityRole="button"
@@ -199,21 +198,15 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 			accessibilityState={{ disabled: off }}
 			disabled={off}
 			hitSlop={framed ? frameTouch : touch}
-			// A touch steps at press and repeats while held; its `onPress` (after `onPressOut`) adds nothing. A screen
-			// reader's activation has no press-in: it steps once through `onPress`. A scroll takes the touch: `onPressOut`.
+			// A touch starts the 400 ms hold at press-in and steps once in `onPress` unless the hold repeated: a scroll that
+			// takes the touch (`onPressOut` without `onPress`) never steps. A screen reader's activation has no press-in.
 			onPressIn={() => {
-				touched.current = true;
 				held.current = value;
-				start();
+				start(false);
 			}}
-			onPressOut={() => {
-				stop();
-				setTimeout(() => {
-					touched.current = false;
-				}, 0);
-			}}
+			onPressOut={release}
 			onPress={() => {
-				if (!touched.current) {
+				if (!repeated()) {
 					held.current = value;
 					tick();
 				}

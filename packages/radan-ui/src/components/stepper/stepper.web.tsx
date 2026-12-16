@@ -146,34 +146,47 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 		set(next);
 		return direction === 1 ? next < max : next > min;
 	};
-	const { start, stop } = useHold(tick, off);
+	const { start, stop, repeated } = useHold(tick, off);
+	const pointer = useRef<string>(undefined);
 	return (
 		<Button
 			variant="outline"
 			size={framed ? 'icon-xs' : 'icon-lg'}
 			accessibilityLabel={accessibilityLabel}
 			disabled={off}
-			// A press (mouse, touch, pen) steps at once and repeats while held; its click (detail > 0) adds nothing. A key
+			// A mouse press steps at once and repeats while held; its click (detail > 0) adds nothing. A touch steps on its
+			// click, unless the hold already repeated: a swipe that becomes a scroll (pointercancel) never steps. A key
 			// press clicks with detail 0: one step per key repeat, and a button disabled at its bound hands its keyboard
 			// focus to the value. A pointer press never focuses the field (the phone's keyboard would open).
 			onPointerDown={(e) => {
 				if (e.button > 0) {
 					return;
 				}
+				pointer.current = e.pointerType;
 				held.current = value;
-				start();
+				start(e.pointerType !== 'touch');
 			}}
 			onPointerUp={stop}
 			onPointerCancel={stop}
 			onPointerLeave={stop}
 			onBlur={stop}
-			onContextMenu={(e) => e.preventDefault()}
+			// Only the touch long-press menu is blocked: the desktop right-click menu stays.
+			onContextMenu={(e) => {
+				if (pointer.current === 'touch') {
+					e.preventDefault();
+				}
+			}}
 			onClick={(e) => {
-				if (e.detail === 0 && !off) {
-					held.current = value;
+				if (off) {
+					return;
+				}
+				held.current = value;
+				if (e.detail === 0) {
 					if (!tick()) {
 						valueRef.current?.focus();
 					}
+				} else if (pointer.current === 'touch' && !repeated()) {
+					tick();
 				}
 			}}
 			className={cn(framed ? frameTouch : touch, className)}

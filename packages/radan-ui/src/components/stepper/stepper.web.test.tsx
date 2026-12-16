@@ -16,10 +16,22 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-const Demo = ({ start = 3, min = 1, max = 5, step }: { start?: number; min?: number; max?: number; step?: number }) => {
+const Demo = ({
+	start = 3,
+	min = 1,
+	max = 5,
+	step,
+	disabled,
+}: {
+	start?: number;
+	min?: number;
+	max?: number;
+	step?: number;
+	disabled?: boolean;
+}) => {
 	const [n, setN] = useState(start);
 	return (
-		<Stepper value={n} onValueChange={setN} min={min} max={max} step={step}>
+		<Stepper value={n} onValueChange={setN} min={min} max={max} step={step} disabled={disabled}>
 			<Stepper.Decrement accessibilityLabel="Less" />
 			<Stepper.Value accessibilityLabel="Quantity" />
 			<Stepper.Increment accessibilityLabel="More" />
@@ -392,4 +404,73 @@ test('a tap is exactly one step; a hold repeats with shrinking gaps, stops on re
 	} finally {
 		vi.useRealTimers();
 	}
+});
+
+const touchDown = (name: string) =>
+	fireEvent.pointerDown(screen.getByRole('button', { name }), { button: 0, pointerType: 'touch' });
+const btn = (name: string) => screen.getByRole('button', { name });
+const timed = (run: () => void) => {
+	vi.useFakeTimers();
+	try {
+		run();
+	} finally {
+		vi.useRealTimers();
+	}
+};
+
+test('touch: a press cancelled by a scroll never steps; a tap steps once on its click; a touch hold repeats without a step on click', () => {
+	timed(() => {
+		render(<Demo start={1} min={0} max={50} />);
+		touchDown('More');
+		act(() => vi.advanceTimersByTime(100));
+		fireEvent.pointerCancel(btn('More'));
+		act(() => vi.advanceTimersByTime(2000));
+		expect(field().value).toBe('1');
+		touchDown('More');
+		fireEvent.pointerUp(btn('More'));
+		fireEvent.click(btn('More'), { detail: 1 });
+		expect(field().value).toBe('2');
+		touchDown('More');
+		expect(field().value).toBe('2');
+		act(() => vi.advanceTimersByTime(400));
+		expect(field().value).toBe('3');
+		fireEvent.pointerUp(btn('More'));
+		fireEvent.click(btn('More'), { detail: 1 });
+		expect(field().value).toBe('3');
+	});
+});
+
+test.each(['pointerCancel', 'pointerLeave', 'blur'] as const)('a hold stops on %s', (kind) => {
+	timed(() => {
+		render(<Demo start={1} min={0} max={50} />);
+		press('More');
+		act(() => vi.advanceTimersByTime(1000));
+		const at = field().value;
+		expect(Number(at)).toBeGreaterThan(3);
+		fireEvent[kind](btn('More'));
+		act(() => vi.advanceTimersByTime(3000));
+		expect(field().value).toBe(at);
+	});
+});
+
+test('a hold leaves no timer on unmount and stops when the stepper is disabled', () => {
+	timed(() => {
+		const { unmount } = render(<Demo start={1} min={0} max={50} />);
+		press('More');
+		expect(vi.getTimerCount()).toBe(1);
+		unmount();
+		expect(vi.getTimerCount()).toBe(0);
+		const { rerender } = render(<Demo start={1} min={0} max={50} />);
+		press('More');
+		act(() => vi.advanceTimersByTime(1000));
+		rerender(<Demo start={1} min={0} max={50} disabled />);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+});
+
+test('the context menu is blocked after a touch press only', () => {
+	render(<Demo />);
+	expect(fireEvent.contextMenu(btn('More'))).toBe(true);
+	touchDown('More');
+	expect(fireEvent.contextMenu(btn('More'))).toBe(false);
 });

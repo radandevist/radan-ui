@@ -70,7 +70,6 @@ declare module 'react-native' {
 				onPress?: () => void;
 				onPressIn?: () => void;
 				onPressOut?: () => void;
-				onPress?: () => void;
 				hitSlop?: { top?: number; bottom?: number; left?: number; right?: number };
 				onLayout?: (event: LayoutEvent) => void;
 			}

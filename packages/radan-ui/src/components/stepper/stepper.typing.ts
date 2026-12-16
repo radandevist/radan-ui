@@ -83,8 +83,10 @@ export const holdInterval = (repeats: number) => {
 
 /**
  * Press-and-hold for a step button, shared by web and native. `tick` makes one step and returns whether more room is
- * left (false at the bound); `start` ticks once, then repeats; `stop` is for the release, the leave, the blur. The
- * repeat also stops by itself when `off` turns true (disabled) and on unmount.
+ * left (false at the bound). `start(immediate)` ticks at once when `immediate`, then repeats after the delay; a touch
+ * starts without a step (a scroll may take it) and steps on its click / press unless `repeated()` says the hold did.
+ * `stop` is for the release, the leave, the blur; `release` (native) also forgets a repeat once `onPress` had its turn.
+ * The repeat also stops by itself when `off` turns true (disabled) and on unmount.
  */
 export const useHold = (tick: () => boolean, off: boolean) => {
 	const latest = useRef(tick);
@@ -92,30 +94,56 @@ export const useHold = (tick: () => boolean, off: boolean) => {
 		latest.current = tick;
 	});
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const forget = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const did = useRef(false);
 	const stop = useCallback(() => {
 		clearTimeout(timer.current);
 		timer.current = undefined;
 	}, []);
-	const start = useCallback(() => {
-		stop();
-		if (!latest.current()) {
-			return;
-		}
-		let repeats = 0;
-		const run = () => {
-			if (!latest.current()) {
-				timer.current = undefined;
+	const start = useCallback(
+		(immediate: boolean) => {
+			stop();
+			did.current = false;
+			if (immediate && !latest.current()) {
 				return;
 			}
-			timer.current = setTimeout(run, holdInterval(repeats++));
-		};
-		timer.current = setTimeout(run, HOLD_DELAY);
+			let repeats = 0;
+			const run = () => {
+				did.current = true;
+				if (!latest.current()) {
+					timer.current = undefined;
+					return;
+				}
+				timer.current = setTimeout(run, holdInterval(repeats++));
+			};
+			timer.current = setTimeout(run, HOLD_DELAY);
+		},
+		[stop],
+	);
+	/** Whether the last hold repeated (the tap's own step is then already done); read once. */
+	const repeated = useCallback(() => {
+		const r = did.current;
+		did.current = false;
+		return r;
+	}, []);
+	const release = useCallback(() => {
+		stop();
+		clearTimeout(forget.current);
+		forget.current = setTimeout(() => {
+			did.current = false;
+		}, 0);
 	}, [stop]);
 	useEffect(() => {
 		if (off) {
 			stop();
 		}
 	}, [off, stop]);
-	useEffect(() => stop, [stop]);
-	return { start, stop };
+	useEffect(
+		() => () => {
+			stop();
+			clearTimeout(forget.current);
+		},
+		[stop],
+	);
+	return { start, stop, release, repeated };
 };
