@@ -45,7 +45,11 @@ declare module 'react-native' {
 			}
 	>;
 	export const Platform: { OS: 'ios' | 'android' | 'web' };
-	export const AccessibilityInfo: { announceForAccessibility: (announcement: string) => void };
+	export const AccessibilityInfo: {
+		announceForAccessibility: (announcement: string) => void;
+		isReduceMotionEnabled: () => Promise<boolean>;
+		addEventListener: (event: 'reduceMotionChanged', handler: (enabled: boolean) => void) => { remove: () => void };
+	};
 	export const ActivityIndicator: ComponentType<Base & { size?: 'small' | 'large'; color?: string }>;
 }
 
