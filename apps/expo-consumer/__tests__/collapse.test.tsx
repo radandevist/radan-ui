@@ -54,7 +54,9 @@ test('closed (y): mounted but clipped to no height, the 16 px gap given back, hi
 	expect(screen.queryByText('Body')).toBeNull();
 });
 
-test('closed (x): no width, 8 px given back on the side it comes from', async () => {
+// No height either: Yoga measures the content at the 0 px width, its text wraps a word per line and a free height grew
+// the hidden room hundreds of dp tall, pushing everything after it off the screen (device report D1).
+test('closed (x): no width and no height, 8 px given back on the side it comes from', async () => {
 	await render(
 		<View testID="w">
 			<Collapse open={false}>
@@ -62,7 +64,7 @@ test('closed (x): no width, 8 px given back on the side it comes from', async ()
 			</Collapse>
 		</View>,
 	);
-	expect(flat(room().props.style)).toMatchObject({ width: 0, flexDirection: 'row', marginLeft: -8 });
+	expect(flat(room().props.style)).toMatchObject({ width: 0, height: 0, flexDirection: 'row', marginLeft: -8 });
 	await render(
 		<View testID="w">
 			<Collapse open={false} from="right">
@@ -70,7 +72,7 @@ test('closed (x): no width, 8 px given back on the side it comes from', async ()
 			</Collapse>
 		</View>,
 	);
-	expect(flat(room().props.style)).toMatchObject({ width: 0, justifyContent: 'flex-end', marginRight: -8 });
+	expect(flat(room().props.style)).toMatchObject({ width: 0, height: 0, justifyContent: 'flex-end', marginRight: -8 });
 });
 
 test('the gap given back follows --collapse-gap, as on the web', async () => {

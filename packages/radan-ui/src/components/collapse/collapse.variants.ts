@@ -67,7 +67,11 @@ export const collapseContent = (axis: CollapseAxis, from: CollapseFrom, open: bo
 // clipped, not faded. The gap given back is the same `--collapse-gap` variable, with one difference: react-native-css
 // reads a zero variable as unset (the 16 / 8 px fallback wins), so on native a zero gap is written `[--collapse-gap:0.01px]`.
 
-/** Native: the room, open (natural size) or closed (no size, the gap given back, clipped). */
+/**
+ * Native: the room, open (natural size) or closed (no size, the gap given back, clipped). Closed on `x` it is `h-0` too:
+ * Yoga measures the content at the room's 0 px width, so its text wraps a word per line and, height left free, the
+ * invisible room grew hundreds of dp tall and pushed everything after it off the screen.
+ */
 export const collapseNativeRoom = (axis: CollapseAxis, from: CollapseFrom, open: boolean) => {
 	if (axis === 'y') {
 		return open ? 'overflow-hidden' : 'h-0 overflow-hidden [margin-top:calc(var(--collapse-gap,16px)*-1)]';
@@ -76,7 +80,7 @@ export const collapseNativeRoom = (axis: CollapseAxis, from: CollapseFrom, open:
 		return from === 'right' ? 'flex-row justify-end overflow-hidden' : 'flex-row overflow-hidden';
 	}
 	if (from === 'right') {
-		return 'w-0 flex-row justify-end overflow-hidden [margin-right:calc(var(--collapse-gap,8px)*-1)]';
+		return 'h-0 w-0 flex-row justify-end overflow-hidden [margin-right:calc(var(--collapse-gap,8px)*-1)]';
 	}
-	return 'w-0 flex-row overflow-hidden [margin-left:calc(var(--collapse-gap,8px)*-1)]';
+	return 'h-0 w-0 flex-row overflow-hidden [margin-left:calc(var(--collapse-gap,8px)*-1)]';
 };
