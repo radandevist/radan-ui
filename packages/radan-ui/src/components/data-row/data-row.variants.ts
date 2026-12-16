@@ -12,6 +12,13 @@ import type { DataRowListVariant } from './data-row.contract';
 export const dataRowType = 'text-[15px] leading-5';
 /** Native: react-native-css multiplies the spacing-based `leading-5` by the font size (15 px text: 300), so the 20 px line is stated in px. */
 export const dataRowNativeLeading = 'leading-[20px]';
+/**
+ * Native: the hint's 16 px line (the web's `text-xs`). The list's `leading-5` sets `--tw-leading`, which every Text below
+ * inherits and react-native-css multiplies by the font size: `text-xs` alone gave the hint a 240 px line.
+ */
+export const dataRowNativeHintLeading = 'leading-[16px]';
+/** Native: the label's text gives way to its mark (a Text does not shrink by default on native): cut, mark kept beside it. */
+export const dataRowNativeTextShrink = 'shrink';
 
 /** The list: 15 px text on a 20 px line; rows 8 px apart vertically (`plain`), or 12 px with the library's hairline between them (`divided`). */
 export const dataRowList = cva(`flex flex-col ${dataRowType}`, {

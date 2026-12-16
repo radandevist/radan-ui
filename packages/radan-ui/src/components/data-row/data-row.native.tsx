@@ -24,7 +24,9 @@ import {
 	dataRowLabelColor,
 	dataRowLine,
 	dataRowList,
+	dataRowNativeHintLeading,
 	dataRowNativeLeading,
+	dataRowNativeTextShrink,
 	dataRowSecondary,
 	dataRowText,
 	dataRowType,
@@ -56,7 +58,7 @@ const DataRowIcon = ({ className, children }: DataRowPartProps) => (
 );
 /** A small line under the label's text ("paid on 12/03"). */
 const DataRowHint = ({ className, children }: DataRowPartProps) => (
-	<Text numberOfLines={1} className={cn(dataRowHint, className)}>
+	<Text numberOfLines={1} className={cn(dataRowHint, dataRowNativeHintLeading, className)}>
 		{children}
 	</Text>
 );
@@ -68,7 +70,7 @@ const DataRowLabel = ({ className, children }: DataRowLabelProps) => {
 			{slots.icon}
 			<View className={dataRowBody}>
 				<View className={cn(dataRowLine, 'flex-row')}>
-					<Text numberOfLines={1} className={cn(dataRowText, dataRowType, dataRowNativeLeading, dataRowLabelColor)}>
+					<Text numberOfLines={1} className={cn(dataRowText, dataRowNativeTextShrink, dataRowType, dataRowNativeLeading, dataRowLabelColor)}>
 						{slots.text}
 					</Text>
 					{slots.mark}

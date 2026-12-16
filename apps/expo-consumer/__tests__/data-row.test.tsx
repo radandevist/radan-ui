@@ -52,6 +52,15 @@ test('the sheet option values: 15 px text on a 20 px line, 13 px secondary, 12 p
 	expect(style(screen.getByText('16,8 ¥')).fontVariant).toEqual(['tabular-nums']);
 });
 
+// Device report D4 / D5. The list's `leading-5` sets `--tw-leading`, inherited by every Text below and multiplied by the
+// font size: a bare `text-xs` hint got a 240 px line and the row grew to ~300 dp. And a Text does not shrink by default
+// on native: a long label pushed its mark over the value instead of being cut.
+test('inside a list: the hint keeps its 16 px line; the label text shrinks (cut) so the mark stays beside it', async () => {
+	await render(<DataRow.List>{row}</DataRow.List>);
+	expect(style(screen.getByText('paid on 12/03'))).toMatchObject({ fontSize: 12, lineHeight: 16 });
+	expect(style(screen.getByText('Purchase'))).toMatchObject({ lineHeight: 20, flexShrink: 1, minWidth: 0 });
+});
+
 test('the icon: a 20 px muted slot hidden from the screen reader; the glyph fills it', async () => {
 	await render(row);
 	const glyph = screen.getByTestId('glyph', { includeHiddenElements: true });
