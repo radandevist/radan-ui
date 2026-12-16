@@ -23,10 +23,6 @@
 		"reason": "The list table is a web desktop layout (sticky header, sideways scroll, hover); the phone shows the caller's cards",
 		"issue": "https://github.com/radandevist/radan-ui/issues/96"
 	},
-	"responsive-menu": {
-		"reason": "A web layout: the phone sheet and the desktop dropdown switch by CSS media query; native has its own action sheets and menus",
-		"issue": "https://github.com/radandevist/radan-ui/issues/122"
-	},
 	"split-bar": {
 		"reason": "Web first: the one consumer is ShopKartOS's web estimation sheet; the native bar (Views with flexGrow) follows once an app needs it",
 		"issue": "https://github.com/radandevist/radan-ui/issues/123"
