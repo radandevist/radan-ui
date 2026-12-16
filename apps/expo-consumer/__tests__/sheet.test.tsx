@@ -429,7 +429,7 @@ test("a 30 px pull down that starts on the ✕ is the sheet's: the zone claims i
 
 // Review round 6: the header is drawn by Content in the same render, inside the app's tree: a context the app provides
 // around the Sheet reaches a consumer inside the Header (a form context; native used to hand the header up through state
-// and lose it). A Header nested deeper stays in place (it scrolls), with a dev warning; a second direct one is left out.
+// and lose it). A Header nested deeper stays in place (it scrolls), with a dev warning (once per mount); a second direct one scrolls in place too.
 const Form = createContext('none');
 const FieldName = () => <Text>{use(Form)}</Text>;
 test('a context around the Sheet reaches a consumer inside the Header, drawn on top in the first render', async () => {
@@ -454,9 +454,9 @@ test('a context around the Sheet reaches a consumer inside the Header, drawn on 
 	expect(node).toBeFalsy(); // out of the scroll view
 });
 
-test('a Header nested deeper stays in place (scrolls, its context reaches it) with a dev warning; two direct Headers: the first wins', async () => {
+test('a Header nested deeper stays in place (scrolls, its context reaches it) with a dev warning once per mount; two direct Headers: the first on top, the second scrolls', async () => {
 	const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-	await render(
+	const nested = (body: string) => (
 		<Sheet open onOpenChange={() => undefined}>
 			<Sheet.Content title="Filters" testID="surface">
 				<Form value="nested ok">
@@ -464,16 +464,18 @@ test('a Header nested deeper stays in place (scrolls, its context reaches it) wi
 						<FieldName />
 					</Sheet.Header>
 				</Form>
-				<Text>Body</Text>
+				<Text>{body}</Text>
 			</Sheet.Content>
-		</Sheet>,
+		</Sheet>
 	);
+	const { rerender } = await render(nested('Body'));
+	await rerender(nested('Body again'));
 	let node = screen.getByText('nested ok') as unknown as Host | null | undefined;
 	while (node && !node.props.onScroll) {
 		node = node.parent;
 	}
 	expect(node).toBeTruthy(); // in the scroll view
-	expect(warn.mock.calls.some(([message]) => String(message).includes('direct child'))).toBe(true);
+	expect(warn.mock.calls.filter(([message]) => String(message).includes('direct child'))).toHaveLength(1); // not per render
 	warn.mockClear();
 	await render(
 		<Sheet open onOpenChange={() => undefined}>
@@ -488,8 +490,12 @@ test('a Header nested deeper stays in place (scrolls, its context reaches it) wi
 		</Sheet>,
 	);
 	expect(screen.getByText('first')).toBeTruthy();
-	expect(screen.queryByText('second')).toBeNull();
-	expect(warn.mock.calls.some(([message]) => String(message).includes('more than one'))).toBe(true);
+	let second = screen.getByText('second') as unknown as Host | null | undefined;
+	while (second && !second.props.onScroll) {
+		second = second.parent;
+	}
+	expect(second).toBeTruthy(); // the second one scrolls with the body
+	expect(warn.mock.calls.filter(([message]) => String(message).includes('direct child'))).toHaveLength(1);
 	warn.mockRestore();
 });
 

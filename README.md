@@ -309,7 +309,8 @@ in it closes the sheet, and a `Sheet.Close` inside keeps its tap. `ResponsiveMen
 there itself.
 
 Make the header a **direct child** of `Sheet.Content`. On native, a header nested deeper stays where it is and scrolls,
-with a dev warning; only the first direct header is drawn. A provider the header's content needs (a form context)
+with a dev warning; so does a second direct header. The fill is the `--sheet-surface` variable (web): set it on
+`Sheet.Content` to change the sheet's surface and its header's. A provider the header's content needs (a form context)
 wraps the whole `Sheet`.
 
 ```tsx

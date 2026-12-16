@@ -266,13 +266,10 @@ const SheetContent = ({
 	});
 
 	// A direct `Sheet.Header` child is drawn in the fixed top, in this same render and in the app's tree (its contexts
-	// reach it); the rest scrolls. Only a direct child: a deeper one stays where it is (see `SheetHeader`).
+	// reach it); the rest scrolls. Only the first direct one: a second or deeper one stays where it is (see `SheetHeader`).
 	const items = Children.toArray(children);
-	const headers = items.filter((item) => isValidElement(item) && item.type === SheetHeader);
-	if (headers.length > 1) {
-		warn('more than one Sheet.Header in Content: the first one is drawn on top, the others are left out.');
-	}
-	const body = items.filter((item) => !headers.includes(item));
+	const header = items.find((item) => isValidElement(item) && item.type === SheetHeader);
+	const body = items.filter((item) => item !== header);
 
 	return (
 		<Modal
@@ -326,7 +323,7 @@ const SheetContent = ({
 											className={sheetHandle}
 										/>
 									</View>
-									<PlacedHeader value>{headers[0]}</PlacedHeader>
+									<PlacedHeader value>{header}</PlacedHeader>
 								</View>
 								<ScrollView
 									scrollEventThrottle={16}
@@ -409,13 +406,19 @@ const SheetClose = ({ label, className, children }: SheetCloseProps) => (
  * The sheet's header: the title row (`Title`, a `Close` beside it) and the `Description`. Put it as a DIRECT child of
  * `Sheet.Content`: it is drawn above the scrolling body, with the handle, and one drag zone with it (a pull down
  * anywhere in it closes the sheet; its ✕ keeps its tap). A provider the header's content needs (a form context) wraps
- * the whole `Sheet`. Nested deeper, it stays where it is and scrolls (a dev warning says so). `Title` / `Description`
+ * the whole `Sheet`. Nested deeper, or a second one, it stays where it is and scrolls (a dev warning, once per mount). `Title` / `Description`
  * outside a `Header` still work: they scroll with the body, each its own swipe zone.
  */
 const SheetHeader = ({ className, children }: SheetPartProps) => {
 	const placed = use(PlacedHeader);
+	const warned = useRef(false);
 	if (!placed) {
-		warn('Sheet.Header is drawn on top only as a direct child of Sheet.Content; this one scrolls with the body.');
+		if (!warned.current) {
+			warned.current = true;
+			warn(
+				'Sheet.Header is drawn on top only as the first direct child header of Sheet.Content; this one scrolls with the body.',
+			);
+		}
 		return <View className={className}>{children}</View>;
 	}
 	return (
