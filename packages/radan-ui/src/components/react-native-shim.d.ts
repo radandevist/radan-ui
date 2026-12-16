@@ -47,7 +47,9 @@ declare module 'react-native' {
 				pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only';
 				onLayout?: (event: LayoutEvent) => void;
 				style?: { left?: `${number}%`; width?: `${number}%` };
-				onResponderGrant?: (event: { nativeEvent: { locationX: number } }) => void;
+				onResponderGrant?: () => boolean;
+				onTouchStart?: (event: { nativeEvent: { locationX: number; pageX: number; pageY: number } }) => void;
+				onTouchEnd?: (event: { nativeEvent: { locationX: number; pageX: number; pageY: number } }) => void;
 			}
 	>;
 	export const Text: ComponentType<

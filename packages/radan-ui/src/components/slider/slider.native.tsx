@@ -68,11 +68,7 @@ const SliderRoot = ({
 }: SliderNativeProps) => {
 	const [inner, setInner] = useState(() => snap(defaultValue ?? min, min, max, step));
 	const current = value ?? inner;
-	// Two moves inside the same step change nothing.
 	const set = (next: number) => {
-		if (next === current) {
-			return;
-		}
 		if (value === undefined) {
 			setInner(next);
 		}
@@ -96,36 +92,59 @@ const SliderRoot = ({
 	);
 };
 
-type Grant = { nativeEvent: { locationX: number } };
+type Touch = { nativeEvent: { locationX: number; pageX: number; pageY: number } };
+
+// A finger that moves less than this is a tap; a drag is claimed once it leaves it mostly sideways (the sheet's
+// TAP_SLOP, rotated): a vertical swipe that starts on the track stays the scroll view's.
+const TAP_SLOP = 4;
 
 /**
- * `Slider.Track`: the 44 px touch area and the bar. It takes the touch at once: a tap jumps there, a drag moves the
- * value by step under the finger (not given up to a scroll view). It is the screen reader's `adjustable`: swipe up /
- * down steps it.
+ * `Slider.Track`: the 44 px touch area and the bar. A tap jumps to that value; a sideways drag moves it by step under
+ * the finger and, once claimed, is never given up to a scroll view; a vertical swipe is left to the scroll view and
+ * changes nothing. It is the screen reader's `adjustable`: swipe up / down steps it.
  */
 const SliderTrack = ({ className, children }: SliderTrackProps) => {
 	const { min, max, format, accessibilityLabel } = useSlider();
 	const { value, step, disabled, set, commit, accessibilityLabelledBy } = useMoving();
 	const width = useRef(0);
-	const start = useRef(0);
+	// Where the finger went down (in the track and on the page), whether its drag is ours, the last value sent.
+	const touch = useRef({ x: 0, pageX: 0, pageY: 0, claimed: false });
+	const last = useRef<number | undefined>(undefined);
 	const at = (x: number) => snap(min + (x / (width.current || 1)) * (max - min), min, max, step);
-	const drag = useDrag({
-		press: () => !disabled,
-		claim: () => !disabled,
-		move: ({ dx }) => set(at(start.current + dx)),
-		release: ({ dx }) => {
-			const next = at(start.current + dx);
+	// Two moves inside the same step send nothing: compared with the last value sent, not the render's (a fast finger
+	// moves twice before the next render).
+	const emit = (next: number) => {
+		if (next !== last.current) {
+			last.current = next;
 			set(next);
+		}
+	};
+	const drag = useDrag({
+		claim: ({ dx, dy }) => {
+			const ours = !disabled && Math.abs(dx) > TAP_SLOP && Math.abs(dx) > Math.abs(dy);
+			touch.current.claimed = touch.current.claimed || ours;
+			return ours;
+		},
+		move: ({ dx }) => emit(at(touch.current.x + dx)),
+		release: ({ dx }) => {
+			const next = at(touch.current.x + dx);
+			emit(next);
 			commit(next);
 		},
-		cancel: () => commit(value),
+		// The OS took a claimed drag away (a system gesture): the value it reached stays, and is committed.
+		cancel: () => {
+			if (touch.current.claimed && last.current !== undefined) {
+				commit(last.current);
+			}
+		},
 	});
 	// iOS: VoiceOver reads an adjustable's new value itself. Android maps `adjustable` to a SeekBar and skips the
 	// announcement when the value comes as text (React Native sends no event then), so each step is announced; the text
 	// stays, so the value is read as formatted ("100 %") rather than as a percent of the range.
 	const stepBy = (direction: 1 | -1) => {
 		const next = snap(value + direction * step, min, max, step);
-		set(next);
+		last.current = value;
+		emit(next);
 		commit(next);
 		if (Platform.OS !== 'ios') {
 			AccessibilityInfo.announceForAccessibility(format(next));
@@ -134,9 +153,21 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 	return (
 		<View
 			{...drag}
-			onResponderGrant={({ nativeEvent }: Grant) => {
-				start.current = nativeEvent.locationX;
-				set(at(nativeEvent.locationX));
+			onTouchStart={({ nativeEvent: t }: Touch) => {
+				touch.current = { x: t.locationX, pageX: t.pageX, pageY: t.pageY, claimed: false };
+				last.current = value;
+			}}
+			// Android: `true` keeps a native scroll view from taking the claimed drag back.
+			onResponderGrant={() => true}
+			// A tap (no drag claimed, the finger still): jump there and commit. A swipe the scroll view took ends in
+			// `onTouchCancel` (or moved past the slop): nothing changes.
+			onTouchEnd={({ nativeEvent: t }: Touch) => {
+				const { x, pageX, pageY, claimed } = touch.current;
+				if (!disabled && !claimed && Math.abs(t.pageX - pageX) <= TAP_SLOP && Math.abs(t.pageY - pageY) <= TAP_SLOP) {
+					const next = at(x);
+					emit(next);
+					commit(next);
+				}
 			}}
 			onLayout={(event) => {
 				width.current = event.nativeEvent.layout.width;
@@ -149,7 +180,12 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 			accessibilityLabelledBy={accessibilityLabelledBy}
 			accessibilityState={{ disabled }}
 			// Android reads min / max / now as whole numbers (its RangeInfo); the text is what is spoken.
-			accessibilityValue={{ min: Math.round(min), max: Math.round(max), now: Math.round(value), text: format(value) }}
+			accessibilityValue={{
+				min: Math.round(min),
+				max: Math.round(max),
+				now: Math.round(Math.min(max, Math.max(min, value))),
+				text: format(value),
+			}}
 			accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
 			onAccessibilityAction={(event) => {
 				const name = event.nativeEvent.actionName;

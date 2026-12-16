@@ -64,7 +64,42 @@ const measure = async () => {
 const step = async (actionName: string) => {
 	await act(async () => handlers().onAccessibilityAction?.({ nativeEvent: { actionName } }));
 };
-const at = (x: number, t: number) => ({ nativeEvent: { pageX: x, pageY: 0, timestamp: t, locationX: x } });
+const at = (x: number, t: number, y = 0) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t, locationX: x } });
+
+// A finger on the track, delivered as React Native's responder system does: raw touch events always; the move asks
+// `onMoveShouldSetResponder` until the track claims, then it is granted and gets `onResponderMove`.
+const finger = (x: number) => {
+	const on = handlers();
+	let ours = false;
+	on.onTouchStart?.(at(x, 0));
+	const taken = on.onStartShouldSetResponder?.(at(x, 0));
+	return {
+		taken,
+		claimed: () => ours,
+		move: async (mx: number, t: number, y = 0) => {
+			if (!ours && on.onMoveShouldSetResponder?.(at(mx, t, y))) {
+				ours = true;
+				expect(on.onResponderGrant?.()).toBe(true); // Android: no native scroll view takes it back
+			}
+			if (ours) {
+				await act(async () => on.onResponderMove?.(at(mx, t, y)));
+			}
+		},
+		lift: async (mx: number, t: number, y = 0) => {
+			if (ours) {
+				await act(async () => on.onResponderRelease?.(at(mx, t, y)));
+			}
+			await act(async () => on.onTouchEnd?.(at(mx, t, y)));
+		},
+		// The scroll view took the touch: React Native ends it with a cancel (and a terminate, if it was ours).
+		stolen: async () => {
+			if (ours) {
+				await act(async () => on.onResponderTerminate?.());
+			}
+			await act(async () => on.onTouchCancel?.());
+		},
+	};
+};
 
 test('a 44 pt touch area around the 6 pt bar; the range and the 24 pt thumb sit at the value; the root keeps 16 pt each side', async () => {
 	await render(<Margin value={75} />);
@@ -76,19 +111,40 @@ test('a 44 pt touch area around the 6 pt bar; the range and the 24 pt thumb sit 
 	expect(styleOf(track().parent)).toMatchObject({ paddingInline: 16 });
 });
 
-test('a tap on the track jumps to that value (on the step grid) and commits it on lift', async () => {
+test('a tap (finger still, no drag claimed) jumps to that value on lift, on the step grid, and commits once', async () => {
 	const onValueChange = jest.fn();
 	const onValueCommitted = jest.fn();
 	await render(<Margin onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
 	await measure();
-	const on = handlers();
-	expect(on.onStartShouldSetResponder?.(at(62, 0))).toBe(true);
-	await act(async () => on.onResponderGrant?.(at(62, 0))); // 62 pt = 31 % -> 30 on the 5-grid
+	const tap = finger(62); // 62 pt = 31 % -> 30 on the 5-grid
+	expect(tap.taken).toBe(false); // the press is not taken: a scroll view may still get the swipe
+	expect(onValueChange).not.toHaveBeenCalled(); // nothing on touch down
+	await tap.move(64, 10, 3); // inside the slop: still a tap
+	expect(tap.claimed()).toBe(false);
+	await tap.lift(64, 80, 3);
+	expect(onValueChange).toHaveBeenCalledTimes(1);
 	expect(onValueChange).toHaveBeenLastCalledWith(30);
-	await act(async () => on.onResponderRelease?.(at(62, 80)));
 	expect(onValueCommitted).toHaveBeenCalledTimes(1);
 	expect(onValueCommitted).toHaveBeenLastCalledWith(30);
 	expect(styleOf(thumb())).toMatchObject({ left: '20%' });
+});
+
+test('a vertical swipe starting on the track is not claimed: the scroll view takes it, nothing changes or commits', async () => {
+	const onValueChange = jest.fn();
+	const onValueCommitted = jest.fn();
+	await render(<Margin onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
+	await measure();
+	const swipe = finger(62);
+	await swipe.move(63, 10, 8);
+	await swipe.move(66, 20, 30);
+	expect(swipe.claimed()).toBe(false);
+	await swipe.stolen();
+	// Lifted without a cancel (moved past the slop): still not a tap.
+	const other = finger(62);
+	await other.move(62, 10, 30);
+	await other.lift(62, 20, 30);
+	expect(onValueChange).not.toHaveBeenCalled();
+	expect(onValueCommitted).not.toHaveBeenCalled();
 });
 
 test('a drag moves the value step by step under the finger (never off the grid, clamped), commits once on lift', async () => {
@@ -96,24 +152,48 @@ test('a drag moves the value step by step under the finger (never off the grid, 
 	const onValueCommitted = jest.fn();
 	await render(<Margin value={50} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
 	await measure();
-	const on = handlers();
-	on.onStartShouldSetResponder?.(at(100, 0));
-	await act(async () => on.onResponderGrant?.(at(100, 0)));
-	expect(onValueChange).not.toHaveBeenCalled(); // pressed on the value itself: no change
-	await act(async () => on.onResponderMove?.(at(104, 10))); // +4 pt: still 50
-	expect(onValueChange).not.toHaveBeenCalled();
-	await act(async () => on.onResponderMove?.(at(106, 20))); // +6 pt: 53 -> 55
+	const drag = finger(100);
+	await drag.move(104, 10); // +4 pt: inside the slop, not claimed
+	expect(drag.claimed()).toBe(false);
+	await drag.move(106, 20); // +6 pt sideways: claimed; 53 -> 55
+	expect(drag.claimed()).toBe(true);
 	expect(onValueChange).toHaveBeenLastCalledWith(55);
-	await act(async () => on.onResponderMove?.(at(147, 30))); // 73.5 -> 75
+	await drag.move(147, 30); // 73.5 -> 75
 	expect(onValueChange).toHaveBeenLastCalledWith(75);
-	expect(onValueChange.mock.calls.every(([n]) => n % 5 === 0)).toBe(true);
-	await act(async () => on.onResponderMove?.(at(900, 40))); // past the end: max
+	await drag.move(900, 40); // past the end: max
 	expect(onValueChange).toHaveBeenLastCalledWith(150);
+	expect(onValueChange.mock.calls.every(([n]) => n % 5 === 0)).toBe(true);
 	expect(onValueCommitted).not.toHaveBeenCalled();
-	await act(async () => on.onResponderRelease?.(at(900, 50)));
-	expect(onValueCommitted).toHaveBeenCalledTimes(1);
+	await drag.lift(900, 50);
+	expect(onValueCommitted).toHaveBeenCalledTimes(1); // the release, not the touch end as well
 	expect(onValueCommitted).toHaveBeenLastCalledWith(150);
-	expect(on.onResponderTerminationRequest?.()).toBe(false);
+	expect(handlers().onResponderTerminationRequest?.()).toBe(false);
+});
+
+test('a claimed drag drifting vertically keeps control; two moves inside one step send one change', async () => {
+	const onValueChange = jest.fn();
+	await render(<Margin value={50} onValueChange={onValueChange} />);
+	await measure();
+	const drag = finger(100);
+	await drag.move(110, 10); // sideways: claimed, 55
+	await drag.move(111, 12); // 55.5 -> 55 again, before any re-render: not sent twice
+	expect(onValueChange.mock.calls).toEqual([[55]]);
+	await drag.move(130, 20, 60); // now mostly vertical: still ours
+	expect(onValueChange).toHaveBeenLastCalledWith(65);
+	expect(handlers().onResponderTerminationRequest?.()).toBe(false); // the scroll view is refused
+	await drag.lift(130, 30, 60);
+});
+
+test('a claimed drag taken away by the OS keeps the value it reached and commits it once; no tap follows', async () => {
+	const onValueChange = jest.fn();
+	const onValueCommitted = jest.fn();
+	await render(<Margin value={50} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
+	await measure();
+	const drag = finger(100);
+	await drag.move(120, 10);
+	await drag.stolen();
+	expect(onValueChange.mock.calls).toEqual([[60]]);
+	expect(onValueCommitted.mock.calls).toEqual([[60]]);
 });
 
 test('uncontrolled: defaultValue, then the slider keeps its own value', async () => {
@@ -133,7 +213,12 @@ test('uncontrolled: defaultValue, then the slider keeps its own value', async ()
 test('disabled: no touch taken, steps ignored, dimmed, said disabled', async () => {
 	const onValueChange = jest.fn();
 	await render(<Margin disabled onValueChange={onValueChange} />);
-	expect(handlers().onStartShouldSetResponder?.(at(10, 0))).toBe(false);
+	const tap = finger(10);
+	await tap.move(40, 10); // sideways, past the slop: still not claimed
+	expect(tap.claimed()).toBe(false);
+	await tap.lift(40, 20);
+	const still = finger(30);
+	await still.lift(30, 10);
 	await step('increment');
 	expect(onValueChange).not.toHaveBeenCalled();
 	expect(track().props.accessibilityState).toEqual({ disabled: true });
@@ -173,6 +258,11 @@ test('Android: the same adjustable (a SeekBar), each step announced as formatted
 	}
 });
 
+test('a value outside min..max (controlled) reads a now clamped to the range (Android drops RangeInfo otherwise)', async () => {
+	await render(<Margin value={180} />);
+	expect(track().props.accessibilityValue).toEqual({ min: 0, max: 150, now: 150, text: '180 %' });
+});
+
 test('labelled by a visible Text (accessibilityLabelledBy), as the web aria-labelledby', async () => {
 	await render(<Margin accessibilityLabel={undefined} accessibilityLabelledBy="lbl" />);
 	expect(track().props.accessibilityLabelledBy).toBe('lbl');
@@ -184,9 +274,7 @@ test('reduced motion: nothing animates, the thumb lands under the finger at once
 		jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduced);
 		await render(<Margin value={0} />);
 		await measure();
-		const on = handlers();
-		on.onStartShouldSetResponder?.(at(150, 0));
-		await act(async () => on.onResponderGrant?.(at(150, 0)));
+		await finger(150).lift(150, 10);
 		expect(styleOf(thumb())).toMatchObject({ left: '50%' });
 		expect(typeof styleOf(thumb()).left).toBe('string'); // a plain style, no Animated value
 	}
