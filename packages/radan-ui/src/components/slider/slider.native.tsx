@@ -126,12 +126,15 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 	// device report D6). Until it leaves the tap slop it changes nothing. Elsewhere on the track, a tap or a sideways
 	// drag (claimed on the move); a vertical swipe stays the scroll view's.
 	const grabbed = useRef(false);
+	// A grab whose first move past the slop is mostly vertical: a scroll, handed back to the scroll view.
+	const dropped = useRef(false);
 	const drag = useDrag({
 		// Asked whether it wants the press: the touch reached the track (a parent that captured it, a scroll view
 		// dismissing the keyboard, never asks), so its end may be a tap.
 		press: ({ nativeEvent: t }) => {
 			touch.current.asked = true;
 			const fraction = max > min ? (Math.min(max, Math.max(min, value)) - min) / (max - min) : 0;
+			dropped.current = false;
 			grabbed.current =
 				!disabled && t.locationX !== undefined && Math.abs(t.locationX - fraction * width.current) <= THUMB_REACH;
 			if (grabbed.current) {
@@ -144,17 +147,29 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 			touch.current.claimed = touch.current.claimed || ours;
 			return ours;
 		},
-		move: ({ dx }) => {
-			// A grabbed thumb follows only once the finger left the slop (a still press moves nothing).
-			if (grabbed.current && Math.abs(dx) <= TAP_SLOP) {
+		move: ({ dx, dy }) => {
+			if (dropped.current) {
 				return;
 			}
-			grabbed.current = false;
+			if (grabbed.current) {
+				// A grabbed thumb follows only once the finger left the slop (a still press moves nothing); a first move
+				// that is mostly vertical is a scroll: the grab is dropped and the scroll view may take the touch.
+				if (Math.max(Math.abs(dx), Math.abs(dy)) <= TAP_SLOP) {
+					return;
+				}
+				grabbed.current = false;
+				if (Math.abs(dy) > Math.abs(dx)) {
+					dropped.current = true;
+					touch.current.claimed = false;
+					return;
+				}
+			}
 			emit(at(touch.current.x + dx));
 		},
 		release: ({ dx }) => {
-			if (grabbed.current && Math.abs(dx) <= TAP_SLOP) {
+			if (dropped.current || (grabbed.current && Math.abs(dx) <= TAP_SLOP)) {
 				grabbed.current = false;
+				dropped.current = false;
 				return;
 			}
 			grabbed.current = false;
@@ -163,8 +178,10 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 			commit(next);
 		},
 		// The OS took a claimed drag away (a system gesture): the value it reached stays, and is committed.
+		yieldTouch: () => dropped.current,
 		cancel: () => {
 			grabbed.current = false;
+			dropped.current = false;
 			if (touch.current.claimed && last.current !== undefined) {
 				commit(last.current);
 			}
@@ -191,8 +208,9 @@ const SliderTrack = ({ className, children }: SliderTrackProps) => {
 				touch.current = { ...touch.current, x: t.locationX, pageX: t.pageX, pageY: t.pageY, claimed: grabbed.current };
 				last.current = value;
 			}}
-			// Android: `true` keeps a native scroll view from taking the claimed drag back.
-			onResponderGrant={() => true}
+			// Android: `true` keeps a native scroll view from taking a claimed drag back. A thumb grabbed at the down leaves
+			// it free, so a vertical swipe that starts on the thumb still scrolls.
+			onResponderGrant={() => !grabbed.current}
 			onTouchCancel={() => {
 				touch.current.asked = false;
 			}}

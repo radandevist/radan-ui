@@ -169,8 +169,9 @@ test('a vertical swipe starting on the track is not claimed: the scroll view tak
 test('a drag moves the value step by step under the finger (never off the grid, clamped), commits once on lift', async () => {
 	const onValueChange = jest.fn();
 	const onValueCommitted = jest.fn();
-	await render(<Margin value={50} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
+	await render(<Margin value={120} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
 	await measure();
+	// A track drag: the finger lands away from the thumb (120 of 0..150 sits at 240 pt).
 	const drag = finger(100);
 	await drag.move(104, 10); // +4 pt: inside the slop, not claimed
 	expect(drag.claimed()).toBe(false);
@@ -191,8 +192,9 @@ test('a drag moves the value step by step under the finger (never off the grid, 
 
 test('a claimed drag drifting vertically keeps control; two moves inside one step send one change', async () => {
 	const onValueChange = jest.fn();
-	await render(<Margin value={50} onValueChange={onValueChange} />);
+	await render(<Margin value={120} onValueChange={onValueChange} />);
 	await measure();
+	// A track drag: the finger lands away from the thumb (120 of 0..150 sits at 240 pt).
 	const drag = finger(100);
 	await drag.move(110, 10); // sideways: claimed, 55
 	await drag.move(111, 12); // 55.5 -> 55 again, before any re-render: not sent twice
@@ -206,8 +208,9 @@ test('a claimed drag drifting vertically keeps control; two moves inside one ste
 test('a claimed drag taken away by the OS keeps the value it reached and commits it once; no tap follows', async () => {
 	const onValueChange = jest.fn();
 	const onValueCommitted = jest.fn();
-	await render(<Margin value={50} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
+	await render(<Margin value={120} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
 	await measure();
+	// A track drag: the finger lands away from the thumb (120 of 0..150 sits at 240 pt).
 	const drag = finger(100);
 	await drag.move(120, 10);
 	await drag.stolen();
@@ -366,4 +369,29 @@ test('a finger on the thumb grabs it at the down: a still press changes nothing,
 	expect(onValueChange).toHaveBeenLastCalledWith(65);
 	expect(onValueCommitted).toHaveBeenCalledTimes(1);
 	expect(onValueCommitted).toHaveBeenCalledWith(65);
+});
+
+// Review round 2: a vertical swipe that starts on the thumb is a scroll. The grab is dropped on a mostly vertical first move
+// past the slop, the touch is yielded, and a thumb grab never blocks the native scroll view in the first place.
+test('a vertical swipe starting on the thumb is left to the scroll view: no change, no commit, the touch yielded', async () => {
+	const onValueChange = jest.fn();
+	const onValueCommitted = jest.fn();
+	await render(<Margin value={50} onValueChange={onValueChange} onValueCommitted={onValueCommitted} />);
+	await measure();
+	const on = handlers();
+	on.onTouchStart?.(at(100, 0));
+	expect(on.onStartShouldSetResponder?.(at(100, 0))).toBe(true);
+	expect(on.onResponderGrant?.()).toBe(false); // the native scroll view is not blocked
+	expect(on.onResponderTerminationRequest?.()).toBe(false); // not yet decided
+	await act(async () => on.onResponderMove?.(at(103, 10, 20))); // mostly vertical, past the slop
+	expect(on.onResponderTerminationRequest?.()).toBe(true);
+	await act(async () => on.onResponderMove?.(at(140, 20, 60))); // dropped: nothing follows
+	await act(async () => on.onResponderTerminate?.());
+	await act(async () => on.onTouchCancel?.());
+	expect(onValueChange).not.toHaveBeenCalled();
+	expect(onValueCommitted).not.toHaveBeenCalled();
+	// A track drag (move-claimed) still blocks the scroll view once granted.
+	on.onTouchStart?.(at(200, 100));
+	expect(on.onStartShouldSetResponder?.(at(200, 100))).toBe(false);
+	expect(on.onResponderGrant?.()).toBe(true);
 });

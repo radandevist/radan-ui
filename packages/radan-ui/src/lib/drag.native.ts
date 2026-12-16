@@ -15,6 +15,8 @@ type Options = {
 	release: (drag: Drag) => void;
 	/** The OS took the touch away (a scroll, a system gesture). */
 	cancel: () => void;
+	/** Whether the drag lets another responder (a scroll view) take the touch now. Default: never. */
+	yieldTouch?: () => boolean;
 };
 
 /**
@@ -64,7 +66,7 @@ export const useDrag = (options: Options) => {
 			return latest.current.press?.(event) ?? false;
 		},
 		onMoveShouldSetResponder: (event: Touch) => latest.current.claim(follow(event)),
-		onResponderTerminationRequest: () => false,
+		onResponderTerminationRequest: () => latest.current.yieldTouch?.() ?? false,
 		onResponderMove: (event: Touch) => latest.current.move(follow(event)),
 		// The lift repeats the last move's position: it updates the distance only and keeps the speed of the last moves
 		// (the web's sheet drag does the same), else every flick would end at speed 0.
