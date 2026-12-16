@@ -14,6 +14,7 @@ import { Animated, Easing, Modal, Pressable, ScrollView, Text, View } from 'reac
 import { cn } from '../../lib/cn';
 import { useDrag } from '../../lib/drag.native';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
+import { TopLayer } from '../../lib/top-layer.native';
 import type { SheetContentProps, SheetPartProps, SheetProps } from './sheet.contract';
 import { shouldDismiss } from './sheet.drag';
 import {
@@ -101,7 +102,7 @@ const SheetRoot = ({ open, onOpenChange, children }: SheetProps) => (
 
 export type SheetTriggerNativeProps = {
 	/** The element that opens the sheet (`<Button …>`): it gets the press. Without it, `children` in a Pressable. */
-	render?: ReactElement<{ onPress?: () => void }>;
+	render?: ReactElement<{ onPress?: () => void; children?: ReactNode }>;
 	/** The accessible name when `children` is not text. */
 	accessibilityLabel?: string;
 	className?: string;
@@ -111,8 +112,15 @@ export type SheetTriggerNativeProps = {
 /** Opens the sheet. `render={<Button … />}` is the button (the web's `render`); without it a plain Pressable. */
 const SheetTrigger = ({ render, accessibilityLabel, className, children }: SheetTriggerNativeProps) => {
 	const { setOpen } = use(SheetContext);
+	// The element keeps its own press (run first) and its label: `children`, when given, replace it (the web's `render`).
 	if (isValidElement(render)) {
-		return cloneElement(render, { onPress: () => setOpen(true) });
+		return cloneElement(render, {
+			onPress: () => {
+				render.props.onPress?.();
+				setOpen(true);
+			},
+			children: children ?? render.props.children,
+		});
 	}
 	return (
 		<Pressable
@@ -176,6 +184,12 @@ const SheetContent = ({
 			return;
 		}
 		entering.current = false;
+		// Closed before its first layout: it never rose (it is still parked off-screen), so it just goes.
+		if (size.current === 0) {
+			// oxlint-disable-next-line react/set-state-in-effect -- nothing to play: the Modal goes at once
+			setShown(false);
+			return;
+		}
 		const animation = still
 			? Animated.timing(fade, { toValue: 0, duration: FADE_OUT_MS, useNativeDriver: true })
 			: Animated.parallel([
@@ -255,6 +269,8 @@ const SheetContent = ({
 						</PartsContext>
 					</View>
 				</Animated.View>
+				{/* The Modal is a window over the app's: the toast stack is drawn here while this sheet is the topmost. */}
+				<TopLayer />
 			</View>
 		</Modal>
 	);

@@ -7,6 +7,8 @@ type Touch = { nativeEvent: { pageX: number; pageY: number; timestamp: number } 
 type Track = { x: number; y: number; lastX: number; lastY: number; lastT: number; vx: number; vy: number };
 
 type Options = {
+	/** A finger went down here: `true` takes the touch at once (a still press is ours too). Default: only a drag is. */
+	press?: () => boolean;
 	/** Whether this move makes the drag ours (past a tap slop, in the right direction): a tap keeps its press. */
 	claim: (drag: Drag) => boolean;
 	move: (drag: Drag) => void;
@@ -56,18 +58,31 @@ export const useDrag = (options: Options) => {
 	};
 
 	return {
-		// Asked on every touch down: it only notes where the touch started, and leaves the press to the controls.
+		// Asked on every touch down: it notes where the touch started; the press stays the controls' unless `press` takes it.
 		onStartShouldSetResponder: (event: Touch) => {
 			start(event);
-			return false;
+			return latest.current.press?.() ?? false;
 		},
 		onMoveShouldSetResponder: (event: Touch) => latest.current.claim(follow(event)),
 		onResponderTerminationRequest: () => false,
 		onResponderMove: (event: Touch) => latest.current.move(follow(event)),
-		onResponderRelease: (event: Touch) => {
-			const drag = follow(event);
+		// The lift repeats the last move's position: it updates the distance only and keeps the speed of the last moves
+		// (the web's sheet drag does the same), else every flick would end at speed 0.
+		onResponderRelease: ({ nativeEvent: t }: Touch) => {
+			const d = track.current;
 			track.current = null;
-			latest.current.release(drag);
+			if (!d) {
+				latest.current.release({ dx: 0, dy: 0, vx: 0, vy: 0 });
+				return;
+			}
+			// Held still for 100 ms before the lift: no fling.
+			const stale = t.timestamp - d.lastT > 100;
+			latest.current.release({
+				dx: t.pageX - d.x,
+				dy: t.pageY - d.y,
+				vx: stale ? 0 : d.vx,
+				vy: stale ? 0 : d.vy,
+			});
 		},
 		onResponderTerminate: () => {
 			track.current = null;

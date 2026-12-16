@@ -25,15 +25,16 @@ export const sheetSubtitle = 'shrink-0 touch-none px-4 pt-0.5 pb-2 text-sm text-
 /** Native: the backdrop, filling the Modal (a Pressable inside the fading Animated.View). */
 export const sheetNativeBackdrop = 'flex-1 bg-black/35';
 /**
- * Native: the surface. The bottom inset comes from the app's `SafeAreaProvider` (react-native-css's); without one the
+ * Native: the surface. It gives way (`shrink min-h-0`) to the Animated.View's `maxHeight`, so the scroll view inside
+ * gets the room left and scrolls. The bottom inset comes from the app's `SafeAreaProvider` (react-native-css's); without one the
  * `calc()` does not resolve and `p-3` leaves the 12 px.
  */
 export const sheetNativeSurface =
-	'flex-col rounded-t-[22px] bg-background p-3 px-2 pt-1.5 pb-[calc(12px+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_40px_-12px_rgb(0_0_0/30%)]';
+	'min-h-0 shrink flex-col rounded-t-[22px] bg-background p-3 px-2 pt-1.5 pb-[calc(12px+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_40px_-12px_rgb(0_0_0/30%)]';
 /** Native: the grab zone (the web's `sheetGrab` without `touch-none` / `select-none`). */
 export const sheetNativeGrab = '-mx-2 -mt-1.5 shrink-0 pt-2.5 pb-1.5';
 /** Native: the scroll view gives way to `maxHeight` (the web's `min-h-0 overflow-y-auto`). */
-export const sheetNativeScroll = 'shrink grow-0';
+export const sheetNativeScroll = 'min-h-0 shrink grow-0';
 /** Native: the title's Text (the web's `sheetTitle` type on the Text itself). */
 export const sheetNativeTitle = 'px-4 pt-1 text-lg font-semibold text-foreground';
 /** Native: the description's Text. */

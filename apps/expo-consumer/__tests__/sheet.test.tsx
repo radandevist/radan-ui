@@ -268,3 +268,87 @@ test('the title and the description are swipe zones too', async () => {
 	expect(screen.getByText('Filters').parent?.props.onMoveShouldSetResponder).toEqual(expect.any(Function));
 	expect(screen.getByText('Narrow the list.').parent?.props.onMoveShouldSetResponder).toEqual(expect.any(Function));
 });
+
+test('maxHeight limits a long sheet: the surface gives way inside the 80 % box and the scroll view gets the rest (30 options)', async () => {
+	await render(
+		<Sheet open onOpenChange={() => undefined}>
+			<Sheet.Content title="Long" testID="surface">
+				{Array.from({ length: 30 }, (_, index) => (
+					<Text key={index}>Option {index}</Text>
+				))}
+			</Sheet.Content>
+		</Sheet>,
+	);
+	const box = screen.getByTestId('surface');
+	expect(styleOf(box).maxHeight).toBe('80%');
+	const surface = box.children[0] as unknown as Host;
+	expect(styleOf(surface)).toMatchObject({ flexShrink: 1, minHeight: 0 });
+	const scroll = surface.children[1] as Host;
+	expect(styleOf(scroll)).toMatchObject({ flexShrink: 1, flexGrow: 0, minHeight: 0 });
+	expect(screen.getByText('Option 29')).toBeTruthy();
+	// ponytail: Jest has no layout engine; that the list really scrolls is checked on a device.
+});
+
+test('a release that repeats the last move keeps its speed: a flick of 50 px still closes', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	await layout(400);
+	const grab = (screen.getByTestId('surface').children[0] as unknown as Host).children[0] as Host;
+	const on = grab.props as Record<string, (event?: unknown) => unknown>;
+	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
+	on.onStartShouldSetResponder?.(touch(0, 0, 0));
+	on.onMoveShouldSetResponder?.(touch(0, 25, 25));
+	await act(async () => on.onResponderMove?.(touch(0, 50, 50)));
+	await act(async () => on.onResponderRelease?.(touch(0, 50, 52))); // the lift: same place, 2 ms later
+	expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+test('held still for a moment before the lift is not a fling: it snaps back', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	await layout(400);
+	const grab = (screen.getByTestId('surface').children[0] as unknown as Host).children[0] as Host;
+	const on = grab.props as Record<string, (event?: unknown) => unknown>;
+	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
+	on.onStartShouldSetResponder?.(touch(0, 0, 0));
+	on.onMoveShouldSetResponder?.(touch(0, 25, 25));
+	await act(async () => on.onResponderMove?.(touch(0, 50, 50)));
+	await act(async () => on.onResponderRelease?.(touch(0, 50, 400)));
+	expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+test('closed before its first layout: the Modal goes at once, nothing slides from off-screen', async () => {
+	const timing = jest.spyOn(Animated, 'timing');
+	try {
+		await render(<Host />);
+		await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+		await fireEvent.press(screen.getByRole('button', { name: 'Close it' }));
+		expect(timing).not.toHaveBeenCalled();
+		expect(modalUp()).toBe(false);
+	} finally {
+		timing.mockRestore();
+	}
+});
+
+test('`render`: the element keeps its own press (run first) and its label; children given to the Trigger replace it', async () => {
+	const own = jest.fn();
+	const Rendered = ({ label }: { label?: string }) => {
+		const [open, setOpen] = useState(false);
+		return (
+			<Sheet open={open} onOpenChange={setOpen}>
+				<Sheet.Trigger render={<Button onPress={own}>Filtrer</Button>}>{label}</Sheet.Trigger>
+				<Sheet.Content title="Filters">
+					<Text>Body</Text>
+				</Sheet.Content>
+			</Sheet>
+		);
+	};
+	await render(<Rendered />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Filtrer' }));
+	expect(own).toHaveBeenCalledTimes(1);
+	expect(screen.getByText('Body')).toBeTruthy();
+	await render(<Rendered label="Trier" />);
+	expect(screen.queryByText('Filtrer')).toBeNull();
+	await fireEvent.press(screen.getByRole('button', { name: 'Trier' }));
+	expect(screen.getByText('Body')).toBeTruthy();
+});
