@@ -42,7 +42,13 @@ declare module 'react-native' {
 		onAccessibilityEscape?: () => void;
 	};
 	export const View: ComponentType<
-		Base & A11y & { pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only'; onLayout?: (event: LayoutEvent) => void }
+		Base &
+			A11y & {
+				pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only';
+				onLayout?: (event: LayoutEvent) => void;
+				style?: { left?: `${number}%`; width?: `${number}%` };
+				onResponderGrant?: (event: { nativeEvent: { locationX: number } }) => void;
+			}
 	>;
 	export const Text: ComponentType<
 		Base & A11y & { numberOfLines?: number; selectable?: boolean; style?: { fontVariant?: 'tabular-nums'[] } }
