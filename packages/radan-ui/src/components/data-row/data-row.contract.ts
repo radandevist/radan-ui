@@ -2,6 +2,12 @@ import type { ReactNode } from 'react';
 
 import type { BoneTextLineSize } from '../bone-text-line/bone-text-line.contract';
 
+/**
+ * A part's props. `DataRow.Icon`'s child is the glyph: it fills the 20 px slot in the muted colour. Native: the glyph
+ * receives that as a `className`; an svg icon needs NativeWind's `styled(Icon, { className: { target: false,
+ * nativeStyleMapping: { color: 'color', width: 'width', height: 'height' } } })` (or explicit `color` / `size`):
+ * docs/rules/mobile-native.md.
+ */
 export type DataRowPartProps = { className?: string; children?: ReactNode };
 
 /** How the rows of a list are spaced: `divided` (default) puts a hairline between rows, `plain` stacks them tighter. */

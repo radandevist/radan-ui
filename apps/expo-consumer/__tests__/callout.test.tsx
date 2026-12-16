@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { Callout } from '@radandevist/radan-ui/callout';
 import { render, screen } from '@testing-library/react-native';
+import { styled } from 'nativewind';
 import { View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
@@ -74,4 +75,29 @@ test('the skeleton: the same line frame, a 20 px icon bone, a 20 px text line bo
 	expect(style(icon)).toMatchObject({ width: 20, height: 20 });
 	expect(icon.props.accessibilityElementsHidden).toBe(true);
 	expect(style(text.children[0])).toMatchObject({ height: 20 }); // = the real text's lineHeight
+});
+
+// The documented recipe for a real svg icon (lucide-react-native, react-native-svg): it takes `color` / `width` /
+// `height` props, not a className, so the app wraps it once with NativeWind's `styled` and the slot's classes reach it.
+const Svg = (props: { color?: string; width?: number | string; height?: number | string }) => (
+	<View testID="svg" accessibilityHint={JSON.stringify(props)} />
+);
+const Icon = styled(Svg, {
+	className: { target: false, nativeStyleMapping: { color: 'color', width: 'width', height: 'height' } },
+});
+
+test('an icon wrapped with styled() gets the tone colour and the slot size as props', async () => {
+	await render(
+		<Callout tone="warning">
+			<Callout.Icon label="Warning">
+				<Icon />
+			</Callout.Icon>
+			<Callout.Text>t</Callout.Text>
+		</Callout>,
+	);
+	expect(JSON.parse(String(screen.getByTestId('svg').props.accessibilityHint))).toEqual({
+		color: '#b35309',
+		width: '100%',
+		height: '100%',
+	});
 });
