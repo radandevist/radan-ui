@@ -114,7 +114,8 @@ test('native output adds the system dark media block with the same dark values, 
 test('native output re-emits the alpha colour utilities with both color-mix weights (react-native-css drops a lone one)', () => {
 	expect(generateThemeCss()).not.toContain('@utility');
 	const css = generateThemeCss({ native: true });
-	for (const root of ['bg', 'text', 'border', 'border-x', 'border-t', 'outline', 'fill', 'stroke', 'shadow']) {
+	const roots = ['bg', 'text', 'border', 'border-x', 'border-t', 'outline', 'fill', 'stroke', 'shadow'];
+	for (const root of [...roots, 'ring', 'inset-ring', 'inset-shadow', 'ring-offset']) {
 		expect(css).toContain(`@utility ${root}-* {`);
 	}
 	expect(css).toContain(

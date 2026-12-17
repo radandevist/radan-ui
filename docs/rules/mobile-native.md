@@ -34,7 +34,8 @@ Measured in `apps/expo-consumer`'s Jest suite; each has a test there.
 - **Alpha colours** (Tailwind's `color-mix(…, transparent)` with one weight) paint nothing on a device: react-native-css
   drops the colour once Metro's JSON hand-off turns the missing weight into `null` (Jest's `registerCSS` hides it).
   `theme.native.css` re-emits them with both weights. Covered: `bg-`, `text-`, `border-`, `border-x/y/t/r/b/l-`,
-  `outline-`, `fill-`, `stroke-`, `shadow-` colours with `/10`, `/12.5`, `/[0.35]`, `/[35%]`; `ring-*/NN` already worked.
+  `outline-`, `fill-`, `stroke-`, `shadow-`, `ring-`, `inset-ring-`, `inset-shadow-`, `ring-offset-` colours with `/10`,
+  `/12.5`, `/[0.35]`, `/[35%]`.
   Not covered: `/(--var)`, `bg-current/*` (no `currentColor` on native: give the tone's class), `border-s/e-*/NN`
   (use `border-l/r`), `divide-*` (no child selectors). `apps/expo-consumer/__tests__/metro-alpha-colors.test.tsx`
   checks each form through the JSON round trip.
