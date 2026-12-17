@@ -1,5 +1,17 @@
 # @radandevist/radan-ui
 
+## 0.24.1
+
+### Patch Changes
+
+- [#151](https://github.com/radandevist/radan-ui/pull/151) [`4756072`](https://github.com/radandevist/radan-ui/commit/47560725b0a931d5cc9a5fd138827bafdf1f9808) Thanks [@radandevist](https://github.com/radandevist)! - Native `Input` and unframed `Stepper` value: the field is now a box (a View) around the TextInput, and the hairline and the focus / invalid rings are drawn on the box. On Android, a box-shadow change on the TextInput rebuilt its background and put the EditText theme padding back. After a tap, the text lost its start padding and was cut, and it stayed that way after blur ([#150](https://github.com/radandevist/radan-ui/issues/150)).
+  
+  The app's layout classes (`w-*`, `m-*`, `flex-*`, `self-*`, …), its visibility classes (`hidden`, `invisible`, `opacity-*`) and its `shadow-*` / `ring-*` now go to the box. `rounded-*`, `size-*` and `aspect-*` go to both; the rest stays on the TextInput. An app's `focus:ring-*` is ignored: the library draws the focus ring.
+  
+  `cn` now knows the `rounded-input` radius: an app's `rounded-*` on an `Input` replaces it instead of both being kept.
+  
+  The native theme now re-emits `ring-*`, `inset-ring-*`, `inset-shadow-*` and `ring-offset-*` alpha colours too (`ring-ring/30` was dropped to the label colour, so the focus ring of `Input` and `Stepper` was not drawn).
+
 ## 0.24.0
 
 ### Minor Changes
