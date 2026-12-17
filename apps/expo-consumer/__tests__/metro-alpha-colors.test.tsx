@@ -91,3 +91,10 @@ test('fill / stroke (svg props) and the shadow colour resolve too', async () => 
 	const shadows = flat(screen.getByTestId('shadow').props.style).boxShadow as { color: string }[];
 	expect(shadows.map((shadow) => shadow.color)).toEqual(['rgba(24, 24, 27, 0.2)', 'rgba(24, 24, 27, 0.2)']);
 });
+
+// Focus ring (issue #150): `ring-ring/30` has to keep its colour on the device path, like the other alpha utilities.
+test('ring alpha colours resolve to a real rgba box shadow', async () => {
+	await render(<View testID="ring" className="ring-3 ring-ring/30" />);
+	const shadows = flat(screen.getByTestId('ring').props.style).boxShadow as { color: string }[];
+	expect(shadows.map((shadow) => shadow.color)).toContain('rgba(24, 24, 27, 0.3)');
+});

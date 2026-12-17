@@ -76,6 +76,10 @@ export const generateThemeCss = ({
 		['fill', ['fill']],
 		['stroke', ['stroke']],
 		['shadow', ['--tw-shadow-color']],
+		['ring', ['--tw-ring-color']],
+		['inset-ring', ['--tw-inset-ring-color']],
+		['inset-shadow', ['--tw-inset-shadow-color']],
+		['ring-offset', ['--tw-ring-offset-color']],
 	];
 	const alpha = alphaRoots.map(([root, properties]) => {
 		const lines = properties.flatMap((property) =>

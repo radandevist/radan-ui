@@ -4,11 +4,17 @@ import { Stepper } from '@radandevist/radan-ui/stepper';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Dimensions, Platform, View } from 'react-native';
-import { registerCSS } from 'react-native-css/jest';
+import { compile } from 'react-native-css/compiler';
+import { StyleCollection } from 'react-native-css/native-internal';
+// For its beforeEach: clears the style registry between tests.
+import 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
 beforeEach(() => {
-	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
+	// The device path: Metro hands the sheet over as JSON (an `undefined` becomes `null`), as metro-alpha-colors.test.tsx.
+	StyleCollection.inject(
+		JSON.parse(JSON.stringify(compile(css, { inlineVariables: false, inlineRem: 16 }).stylesheet())),
+	);
 });
 
 type Host = { props: Record<string, unknown>; children: (Host | string)[] };
@@ -55,7 +61,7 @@ const plus = () => screen.getByRole('button', { name: 'Plus' });
 
 test('a group named like the web one; − and + are 40 px buttons with a 44 px touch target', async () => {
 	await render(<Qty />);
-	const group = value().parent as unknown as Host;
+	const group = value().parent!.parent as unknown as Host; // the value's box, then the group
 	expect(group.props.role).toBe('group');
 	expect(group.props.accessibilityLabel).toBe('Quantité');
 	expect(styleOf(group)).toMatchObject({ flexDirection: 'row', gap: 4 });
@@ -63,7 +69,8 @@ test('a group named like the web one; − and + are 40 px buttons with a 44 px t
 		expect(styleOf(button)).toMatchObject({ width: 40, height: 40 });
 		expect(button.props.hitSlop).toEqual({ top: 2, bottom: 2, left: 2, right: 2 });
 	}
-	expect(styleOf(value())).toMatchObject({ height: 40, width: 56, fontVariant: ['tabular-nums'] });
+	expect(styleOf(value())).toMatchObject({ height: 40, fontVariant: ['tabular-nums'] });
+	expect(styleOf(value().parent)).toMatchObject({ width: 56 }); // the value's box
 	// react-native-css gives `text-center` to TextInput as its `textAlign` prop.
 	expect(value().props.textAlign).toBe('center');
 });
@@ -168,7 +175,7 @@ test('disabled: no typing, the buttons off, dimmed', async () => {
 	await render(<Qty disabled />);
 	expect(value().props.editable).toBe(false);
 	expect(value().props.accessibilityState).toMatchObject({ disabled: true });
-	expect(styleOf(value()).opacity).toBe(0.5);
+	expect(styleOf(value().parent).opacity).toBe(0.5); // the value's box
 	expect(minus().props.accessibilityState).toMatchObject({ disabled: true });
 	expect(plus().props.accessibilityState).toMatchObject({ disabled: true });
 });
@@ -217,7 +224,7 @@ test('Stepper.Frame rings: focus (ring colour), invalid (destructive), from the 
 	expect(frame().borderColor).not.toBe(ring.borderColor);
 	await fireEvent(value(), 'focus');
 	expect(frame().borderColor).toBe(ring.borderColor);
-	expect(frame().boxShadow).toBeDefined();
+	expect(JSON.stringify(frame().boxShadow)).toContain('rgba(24, 24, 27, 0.3)'); // ring/30, a real colour
 	await fireEvent(value(), 'blur');
 	await render(<Qty framed invalid />);
 	expect(frame().borderColor).toBe(bad.borderColor);
@@ -235,7 +242,7 @@ test('the glyphs: a 16 px slot, − one stroke, + two', async () => {
 
 test('skeletons: the real sizes (40 px squares, 56 × 40 value, 44 px frame) and gap, hidden bones', async () => {
 	await render(<Qty />);
-	const real = styleOf(value().parent);
+	const real = styleOf(value().parent!.parent);
 	await render(
 		<View testID="sk">
 			<Stepper.Skeleton />
@@ -312,6 +319,24 @@ test('a tablet width keeps the frame at 44 px (no md: 36 px field under the touc
 	} finally {
 		Dimensions.set({ window: phone, screen: phone });
 	}
+});
+
+// Issue #150: a boxShadow change rebuilds the Android TextInput's background, whose theme padding then replaces ours.
+// Unframed, the value is a box (a View: 56 px, hairline, focus ring) around a TextInput that keeps no boxShadow.
+test('#150: the unframed value draws its hairline and focus ring on a box; the TextInput has no boxShadow', async () => {
+	await render(<Qty />);
+	const box = () => styleOf(value().parent);
+	expect(box()).toMatchObject({ width: 56 });
+	expect(styleOf(value())).toMatchObject({ width: '100%', height: 40 });
+	const idle = JSON.stringify(box().boxShadow);
+	expect(idle).toContain('"spreadDistance":1');
+	expect(styleOf(value()).boxShadow).toBeUndefined();
+	await fireEvent(value(), 'focus');
+	expect(JSON.stringify(box().boxShadow)).toContain('"spreadDistance":3');
+	expect(JSON.stringify(box().boxShadow)).toContain('rgba(24, 24, 27, 0.3)'); // ring/30, a real colour
+	expect(styleOf(value()).boxShadow).toBeUndefined();
+	await fireEvent(value(), 'blur');
+	expect(JSON.stringify(box().boxShadow)).toBe(idle);
 });
 
 test('a tap is one step; a scroll-cancelled press none; a screen reader press (no pressIn) one; a hold repeats and accelerates', async () => {

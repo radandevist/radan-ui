@@ -1,11 +1,18 @@
-import type { ComponentProps, ComponentRef, Ref } from 'react';
-import type { TextInput as RNTextInput } from 'react-native';
+import { useState, type ComponentProps, type ComponentRef, type Ref } from 'react';
+import { View, type TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
-import { TextInput } from '../../lib/text-input.native';
+import { fieldClasses, TextInput } from '../../lib/text-input.native';
 import type { InputFieldProps, InputType } from './input.contract';
 import { InputSkeleton } from './input.skeleton.native';
-import { inputField, inputNativeText } from './input.variants';
+import {
+	inputNativeBox,
+	inputNativeField,
+	inputNativeFocusRing,
+	inputNativeInvalidFocusRing,
+	inputNativeInvalidRing,
+	inputNativeText,
+} from './input.variants';
 
 type TextInputProps = ComponentProps<typeof TextInput>;
 
@@ -49,11 +56,8 @@ const keyboard = (type: InputType): Partial<TextInputProps> => {
 };
 
 // Platform states (web: focus-visible:, aria-invalid:, disabled:): react-native-css applies `focus:` while the field
-// has focus and `placeholder:` as placeholderTextColor; invalid and disabled are props, so their classes are chosen here.
-const focusRing = 'focus:border-ring focus:bg-background focus:ring-3 focus:ring-ring/30';
-const invalidRing =
-	'border-field-invalid ring-3 ring-field-invalid-ring focus:border-destructive focus:ring-destructive';
-
+// has focus and `placeholder:` as placeholderTextColor; the rings sit on the box around it (see `fieldClasses`), which
+// follows the focus through state; invalid and disabled are props, so their classes are chosen here.
 const InputRoot = ({
 	type = 'text',
 	onValueChange,
@@ -61,26 +65,49 @@ const InputRoot = ({
 	disabled,
 	inputMode,
 	className,
+	onFocus,
+	onBlur,
 	...rest
-}: InputNativeProps) => (
-	<TextInput
-		{...keyboard(type)}
-		{...(inputMode && { inputMode })}
-		{...rest}
-		editable={!disabled}
-		accessibilityState={{ disabled: Boolean(disabled) }}
-		onChangeText={onValueChange}
-		style={inputNativeText}
-		className={cn(
-			inputField,
-			'placeholder:text-muted-foreground',
-			focusRing,
-			invalid && invalidRing,
-			disabled && 'opacity-50',
-			className,
-		)}
-	/>
-);
+}: InputNativeProps) => {
+	const [focused, setFocused] = useState(false);
+	const [box, field] = fieldClasses(className);
+	return (
+		<View
+			className={cn(
+				inputNativeBox,
+				focused && inputNativeFocusRing,
+				invalid && inputNativeInvalidRing,
+				invalid && focused && inputNativeInvalidFocusRing,
+				disabled && 'opacity-50',
+				box,
+			)}
+		>
+			<TextInput
+				{...keyboard(type)}
+				{...(inputMode && { inputMode })}
+				{...rest}
+				editable={!disabled}
+				accessibilityState={{ disabled: Boolean(disabled) }}
+				onChangeText={onValueChange}
+				onFocus={() => {
+					setFocused(true);
+					onFocus?.();
+				}}
+				onBlur={() => {
+					setFocused(false);
+					onBlur?.();
+				}}
+				style={inputNativeText}
+				className={cn(
+					inputNativeField,
+					'placeholder:text-muted-foreground focus:border-ring focus:bg-background',
+					invalid && 'border-field-invalid focus:border-destructive',
+					field,
+				)}
+			/>
+		</View>
+	);
+};
 
 /** `Input.Skeleton`: the field's silhouette, one hidden bone. */
 export const Input = Object.assign(InputRoot, { Skeleton: InputSkeleton });

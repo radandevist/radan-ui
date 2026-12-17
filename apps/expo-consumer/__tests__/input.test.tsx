@@ -2,17 +2,26 @@ import { readFileSync } from 'node:fs';
 
 import { Input } from '@radandevist/radan-ui/input';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
 import { Text, View } from 'react-native';
-import { registerCSS } from 'react-native-css/jest';
+import { compile } from 'react-native-css/compiler';
+import { StyleCollection } from 'react-native-css/native-internal';
+// For its beforeEach: clears the style registry between tests.
+import 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
 beforeEach(() => {
-	registerCSS(css, { inlineVariables: false, inlineRem: 16 });
+	// The device path: Metro hands the sheet over as JSON (an `undefined` becomes `null`), as metro-alpha-colors.test.tsx.
+	StyleCollection.inject(
+		JSON.parse(JSON.stringify(compile(css, { inlineVariables: false, inlineRem: 16 }).stylesheet())),
+	);
 });
 
 const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 const field = (name = 'Name') => screen.getByLabelText(name);
 const style = (name?: string) => flat(field(name).props.style);
+// The box around the TextInput (issue #150): width, hairline, state rings, opacity.
+const box = (name?: string) => flat((field(name).parent as unknown as { props: { style: unknown } }).props.style);
 
 test("ShopKartOS's field: 36 px, input border, field fill, the hairline ring, 16 px text, the input radius", async () => {
 	await render(<Input accessibilityLabel="Name" />);
@@ -25,7 +34,7 @@ test("ShopKartOS's field: 36 px, input border, field fill, the hairline ring, 16
 	});
 	expect(String(style().backgroundColor)).toMatch(/^#/);
 	expect(typeof style().borderRadius).toBe('number');
-	expect(JSON.stringify(style().boxShadow)).toContain('#e3e3e3');
+	expect(JSON.stringify(box().boxShadow)).toContain('#e3e3e3'); // the hairline, on the box
 });
 
 // Android fills every TextInput edge not set as padding / Left / Right / Top / Bottom… with the EditText theme padding
@@ -81,33 +90,36 @@ test('value / onValueChange: called with the text', async () => {
 	expect(field().props.value).toBe('A');
 });
 
-test('focus ring: ring border, background fill, a 3 px ring while focused', async () => {
+test('focus ring: ring border, background fill, a 3 px ring on the box while focused', async () => {
 	await render(<Input accessibilityLabel="Name" />);
 	const before = style();
+	const boxBefore = box();
 	await fireEvent(field(), 'focus');
 	const focused = style();
 	expect(focused.borderColor).not.toBe(before.borderColor);
 	expect(focused.backgroundColor).toBe('#f7f7f7'); // bg-background (bg-field is the same in light)
-	expect(JSON.stringify(focused.boxShadow)).toContain('"spreadDistance":3');
+	expect(JSON.stringify(box().boxShadow)).toContain('"spreadDistance":3');
+	expect(JSON.stringify(box().boxShadow)).toContain('rgba(24, 24, 27, 0.3)'); // ring/30
 	await fireEvent(field(), 'blur');
 	expect(style()).toEqual(before);
+	expect(box()).toEqual(boxBefore);
 });
 
 test('invalid: destructive border and 20 % ring; focused, the full destructive ring', async () => {
 	await render(<Input accessibilityLabel="Name" invalid />);
 	expect(style()).toMatchObject({ borderColor: '#b91c1c' });
-	expect(JSON.stringify(style().boxShadow)).toContain('"spreadDistance":3');
-	expect(JSON.stringify(style().boxShadow)).toContain('#b91c1c33'); // field-invalid-ring, 20 %
+	expect(JSON.stringify(box().boxShadow)).toContain('"spreadDistance":3');
+	expect(JSON.stringify(box().boxShadow)).toContain('#b91c1c33'); // field-invalid-ring, 20 %
 	await fireEvent(field(), 'focus');
 	expect(style().borderColor).toBe('#b91c1c'); // destructive
-	expect(JSON.stringify(style().boxShadow)).toContain('"color":"#b91c1c"}'); // the full destructive ring
+	expect(JSON.stringify(box().boxShadow)).toContain('"color":"#b91c1c"}'); // the full destructive ring
 });
 
 test('disabled: not editable, announced disabled, 50 % opacity', async () => {
 	await render(<Input accessibilityLabel="Name" disabled />);
 	expect(field().props.editable).toBe(false);
 	expect(field().props.accessibilityState).toMatchObject({ disabled: true });
-	expect(style().opacity).toBe(0.5);
+	expect(box().opacity).toBe(0.5);
 });
 
 test('type maps to the keyboard: email, password, tel, url, number, search; inputMode wins', async () => {
@@ -164,8 +176,101 @@ test("the consumer's onFocus / onBlur run and the focus ring still shows", async
 	await fireEvent(field(), 'focus');
 	expect(onFocus).toHaveBeenCalledTimes(1);
 	expect(style().borderColor).not.toBe(before.borderColor);
-	expect(JSON.stringify(style().boxShadow)).toContain('"spreadDistance":3');
+	expect(JSON.stringify(box().boxShadow)).toContain('"spreadDistance":3');
 	await fireEvent(field(), 'blur');
 	expect(onBlur).toHaveBeenCalledTimes(1);
 	expect(style()).toEqual(before);
+});
+
+// Issue #150 (device): after a tap the field lost its start padding and its text was cut, and stayed so after blur.
+// React Native Android replaces the view's background drawable on every boxShadow change
+// (BackgroundStyleApplicator.setBoxShadow → `view.background = …withNewShadows`), and Android's View.setBackground
+// copies that drawable's padding onto the view: the CompositeBackgroundDrawable stacks the EditText's theme background,
+// so the theme padding replaced ours. Fabric sends padding again only when the layout insets change, which a focus
+// does not (an outline is not drawn around an EditText either). The hairline and the rings live on a View around the
+// TextInput, which keeps no boxShadow; its border and fill colours change in place; padding, line height, height stay.
+test('#150: the TextInput has no boxShadow in any state (its Android background is never replaced), and keeps its padding, line height and height', async () => {
+	const kept = ({
+		boxShadow,
+		paddingTop,
+		paddingRight,
+		paddingBottom,
+		paddingLeft,
+		lineHeight,
+		height,
+	}: Record<string, unknown>) => ({
+		boxShadow,
+		paddingTop,
+		paddingRight,
+		paddingBottom,
+		paddingLeft,
+		lineHeight,
+		height,
+	});
+	const states: Record<string, unknown>[] = [];
+	const visit = async (element: ReactElement) => {
+		const { unmount } = await render(element);
+		states.push(kept(style()));
+		await fireEvent(field(), 'focus');
+		states.push(kept(style()));
+		await fireEvent(field(), 'blur');
+		states.push(kept(style()));
+		await unmount();
+	};
+	await visit(<Input accessibilityLabel="Name" value="radan@example" />);
+	await visit(<Input accessibilityLabel="Name" />);
+	await visit(<Input accessibilityLabel="Name" value="034 12" invalid />);
+	await visit(<Input accessibilityLabel="Name" value="034 12" disabled />);
+	for (const state of states) {
+		expect(state).toEqual(states[0]);
+	}
+	expect(states[0]).toMatchObject({ paddingTop: 4, paddingRight: 12, paddingBottom: 4, paddingLeft: 12, height: 36 });
+	expect(states[0]!.boxShadow).toBeUndefined(); // the hairline and the rings are on the box
+
+	// The app's px-4 py-2: its own padding, kept the same way.
+	const own: Record<string, unknown>[] = [];
+	await render(<Input accessibilityLabel="Name" value="radan@example" className="px-4 py-2" />);
+	own.push(kept(style()));
+	await fireEvent(field(), 'focus');
+	own.push(kept(style()));
+	await fireEvent(field(), 'blur');
+	own.push(kept(style()));
+	for (const state of own) {
+		expect(state).toEqual(own[0]);
+	}
+	expect(own[0]).toMatchObject({ paddingTop: 8, paddingRight: 16, paddingBottom: 8, paddingLeft: 16 });
+});
+
+test("#150: the app's layout classes go to the box, the rest to the TextInput; the box adds no size of its own", async () => {
+	await render(<Input accessibilityLabel="Name" className="mt-2 w-40 shrink px-4 text-sm shadow-none" />);
+	expect(box()).toMatchObject({ marginTop: 8, width: 160, flexShrink: 1 });
+	expect(style()).toMatchObject({ width: '100%', height: 36, paddingLeft: 16, fontSize: 14 });
+	expect(style()).not.toHaveProperty('marginTop');
+	expect(box()).not.toHaveProperty('height');
+	expect(box()).not.toHaveProperty('paddingLeft');
+	expect(box()).not.toHaveProperty('borderWidth');
+});
+
+// #151 review: the ring follows the field's corners (rounded-* on both), and hiding or fading the field hides the box
+// with its hairline (hidden / invisible / opacity-*, variants included, on the box).
+test('#150: rounded-* on both box and field; hidden / opacity-* on the box, variants included', async () => {
+	await render(<Input accessibilityLabel="Name" className="rounded-full opacity-60" />);
+	expect(box().borderRadius).toBe(style().borderRadius);
+	expect(box().borderRadius).toBeGreaterThan(100); // rounded-full, not the input's 12 px
+	expect(box().opacity).toBe(0.6);
+	expect(style()).not.toHaveProperty('opacity');
+	await render(<Input accessibilityLabel="Name" className="max-md:hidden" />);
+	// Hidden: the query has to look at hidden elements. Jest's window is 750 pt wide, below md.
+	const hidden = screen.getByLabelText('Name', { includeHiddenElements: true });
+	expect(flat((hidden.parent as unknown as { props: { style: unknown } }).props.style)).toMatchObject({
+		display: 'none',
+	});
+	expect(flat(hidden.props.style)).not.toHaveProperty('display');
+});
+
+test('#150: size-* / aspect-* on both, arbitrary margins on the box', async () => {
+	await render(<Input accessibilityLabel="Name" className="size-10 [margin-top:6px]" />);
+	expect(box()).toMatchObject({ width: 40, height: 40, marginTop: 6 });
+	expect(style()).toMatchObject({ width: 40, height: 40 });
+	expect(style()).not.toHaveProperty('marginTop');
 });

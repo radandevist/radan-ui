@@ -2,9 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState, type ComponentR
 import { AccessibilityInfo, Platform, Pressable, Text, View, type TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
-import { TextInput } from '../../lib/text-input.native';
+import { fieldClasses, TextInput } from '../../lib/text-input.native';
 import { buttonVariants } from '../button/button.variants';
-import { inputNativeText } from '../input/input.variants';
+import { inputNativeFocusRing, inputNativeText } from '../input/input.variants';
 import { FrameContext, StepperContext, useStepper } from './stepper.context';
 import type { StepperButtonProps, StepperFrameProps, StepperProps, StepperUnitProps } from './stepper.contract';
 import { autoStep, clamp, formatNumber, parseNumber } from './stepper.math';
@@ -16,13 +16,14 @@ import {
 	stepperNativeFocus,
 	stepperNativeFrameButton,
 	stepperNativeFrameHeight,
+	stepperNativeValue,
+	stepperNativeValueBox,
 	stepperNativeGlyphBar,
 	stepperNativeGlyphPost,
 	stepperNativeInvalid,
 	stepperNativeInvalidFocus,
 	stepperRoot,
 	stepperUnitText,
-	stepperValue,
 } from './stepper.variants';
 
 /** The shared props; `aria-labelledby` (DOM) is `accessibilityLabelledBy` here, the `nativeID` of a visible label Text (Android). */
@@ -261,7 +262,9 @@ const StepperValue = ({
 		setFocused(on);
 		frame?.setFocused(on);
 	};
-	return (
+	// Unframed, the value is a box around the TextInput: the hairline and the focus ring on the box (see `fieldClasses`).
+	const [box, field] = framed ? ['', className] : fieldClasses(className);
+	const input = (
 		<TextInput
 			{...rest}
 			accessibilityRole={ios ? 'adjustable' : undefined}
@@ -305,12 +308,20 @@ const StepperValue = ({
 			}}
 			style={tabular}
 			className={cn(
-				framed ? stepperFrameValue : cn(stepperValue, 'focus:ring-3 focus:ring-ring/30'),
+				framed ? stepperFrameValue : stepperNativeValue,
 				'placeholder:text-muted-foreground',
-				disabled && 'opacity-50',
-				className,
+				framed && disabled && 'opacity-50',
+				field,
 			)}
 		/>
+	);
+	if (framed) {
+		return input;
+	}
+	return (
+		<View className={cn(stepperNativeValueBox, focused && inputNativeFocusRing, disabled && 'opacity-50', box)}>
+			{input}
+		</View>
 	);
 };
 
