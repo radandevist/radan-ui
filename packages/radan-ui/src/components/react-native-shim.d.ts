@@ -68,6 +68,8 @@ declare module 'react-native' {
 			A11y & {
 				disabled?: boolean;
 				onPress?: () => void;
+				onPressIn?: () => void;
+				onPressOut?: () => void;
 				hitSlop?: { top?: number; bottom?: number; left?: number; right?: number };
 				onLayout?: (event: LayoutEvent) => void;
 			}
