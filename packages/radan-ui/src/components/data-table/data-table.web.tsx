@@ -60,7 +60,7 @@ const DataTableRoot = ({
 	);
 };
 
-/** What shows below md instead of the table, supplied by the caller. Hidden from md. */
+/** Below md, instead of the table: the caller's cards, or a `RecordList`. Hidden from md. */
 const DataTableCards = ({ className, children, ...props }: DataTableCardsProps) => {
 	const { view } = useTableState();
 	if (view === 'table') {
