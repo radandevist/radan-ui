@@ -182,7 +182,8 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 	const state = useStepper();
 	const framed = useContext(FrameContext);
 	const { value, min, max, disabled, set, setTyping } = state;
-	const off = disabled || (direction === 1 ? value >= max : value <= min);
+	// An empty field (NaN) has nothing to take from; « + » starts it.
+	const off = disabled || (direction === 1 ? value >= max : !(value > min));
 	const held = useRef(value);
 	const tick = () => {
 		const next = stepFrom(held.current, direction, state);

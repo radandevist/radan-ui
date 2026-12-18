@@ -37,8 +37,9 @@ export const stepperNativeGlyphBar = 'absolute h-[1.5px] w-[9.5px] rounded-full 
 export const stepperNativeGlyphPost = 'absolute h-[9.5px] w-[1.5px] rounded-full bg-foreground';
 /** Native: the frame (and its bone) at the phone's 44 px on every width: the web's `md:` desktop 36 px is under a touch target. */
 export const stepperNativeFrameHeight = 'md:h-11 md:gap-1';
-/** Native: the in-frame − / + (the web's 24 px, 28 px below md; native is the phone size). */
-export const stepperNativeFrameButton = 'size-7 rounded-[6px]';
+/** Native: the in-frame − / + (the web's 24 px, 28 px below md; native is the phone size). `ring-0`: the frame's focus
+ * ring would pass to their own shadow (issue #155, docs/rules/mobile-native.md). */
+export const stepperNativeFrameButton = 'size-7 rounded-[6px] ring-0';
 /** Native: the focus ring (the web's `focus-visible:` on the value, `focus-within:` on the frame). */
 export const stepperNativeFocus = 'border-ring bg-background ring-3 ring-ring/30';
 /** Native: the invalid ring (the web's `aria-invalid`, read by `has-[…]` on the frame). */

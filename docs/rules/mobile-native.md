@@ -28,6 +28,9 @@ Measured in `apps/expo-consumer`'s Jest suite; each has a test there.
 - **Line height in px.** A spacing-based `leading-<n>` (`leading-5`) is multiplied by the font size on native (15 px text
   gets a 300 px line). Text-size tokens (`text-xs`, `text-sm`, `text-base`) carry correct line heights; any other line
   height on a native Text is written `leading-[20px]`.
+- **A ring on a View passes to the shadows inside it.** Tailwind's `--tw-ring-*` variables do not inherit on the web;
+  react-native-css hands them to the children, so a child with a `shadow-*` gets the parent's ring the next time its own
+  style changes (a press, a disabled state; #155). Give such a child `ring-0`.
 - **No inheritance from a View**, with one exception that hurts: a `leading-<n>` on a View sets `--tw-leading`, which
   every Text below inherits; a bare `text-xs` there gets `--tw-leading` × its font size (240 px). Font size, line
   height and colour go on each `Text`, never on the View around it, and a container View carries no type classes.
