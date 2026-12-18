@@ -135,7 +135,8 @@ const StepperButton = ({ direction, accessibilityLabel, className }: StepperButt
 	const state = useStepper();
 	const framed = useContext(FrameContext);
 	const { value, min, max, disabled, valueRef, set, setTyping } = state;
-	const atBound = direction === 1 ? value >= max : value <= min;
+	// An empty field (NaN) has nothing to take from; « + » starts it.
+	const atBound = direction === 1 ? value >= max : !(value > min);
 	const off = disabled || atBound;
 	// A hold steps from the value it just set: renders may lag behind the timer.
 	const held = useRef(value);

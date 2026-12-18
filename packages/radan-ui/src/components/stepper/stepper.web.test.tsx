@@ -310,6 +310,15 @@ test('snap=false keeps the typed precision (2,95 + 0,1 = 3,05); NaN is an empty 
 	expect(field().value).toBe('0.1');
 });
 
+test('an empty value (NaN) disables the decrement; the increment starts it at the minimum (#133)', () => {
+	render(<Demo start={Number.NaN} />);
+	expect(off('Less')).toBe(true);
+	fireEvent.click(screen.getByRole('button', { name: 'Less' }));
+	expect(field().value).toBe('');
+	fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	expect(field().value).toBe('1');
+});
+
 test('the frame skeleton is one aria-hidden bone', () => {
 	const { container } = render(<Stepper.Skeleton.Frame />);
 	expect(container.querySelectorAll('[aria-hidden]').length).toBe(1);

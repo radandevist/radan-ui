@@ -339,6 +339,34 @@ test('#150: the unframed value draws its hairline and focus ring on a box; the T
 	expect(JSON.stringify(box().boxShadow)).toBe(idle);
 });
 
+// Issue #155: react-native-css passes the frame's ring variables to the buttons, which drew them once their style changed.
+test('#155: the frame ring stays on the frame when a focused field is emptied and refilled, or a button pressed', async () => {
+	await render(<Qty framed value={5} min={1} />);
+	await fireEvent(value(), 'focus');
+	const ringed = () =>
+		[minus(), plus()].map((b) => JSON.stringify(styleOf(b).boxShadow).includes('"spreadDistance":3'));
+	await fireEvent.changeText(value(), ''); // min: « − » turns disabled
+	expect(minus().props.accessibilityState).toMatchObject({ disabled: true });
+	expect(ringed()).toEqual([false, false]);
+	await fireEvent.changeText(value(), '7');
+	expect(ringed()).toEqual([false, false]);
+	await fireEvent(plus(), 'pressIn');
+	expect(ringed()).toEqual([false, false]);
+	await fireEvent(plus(), 'pressOut');
+	expect(ringed()).toEqual([false, false]);
+});
+
+test('#133: on an empty value (NaN) « − » is disabled and « + » starts it', async () => {
+	const onValueChange = jest.fn();
+	await render(<Qty value={Number.NaN} min={1} format={fr} onValueChange={onValueChange} />);
+	expect(minus().props.accessibilityState).toMatchObject({ disabled: true });
+	await fireEvent.press(minus());
+	expect(onValueChange).not.toHaveBeenCalled();
+	await fireEvent.press(plus());
+	expect(onValueChange).toHaveBeenCalledWith(1);
+	expect(minus().props.accessibilityState).toMatchObject({ disabled: true }); // 1 is the minimum
+});
+
 test('a tap is one step; a scroll-cancelled press none; a screen reader press (no pressIn) one; a hold repeats and accelerates', async () => {
 	const onValueChange = jest.fn();
 	await render(<Qty value={1} max={50} onValueChange={onValueChange} />);
