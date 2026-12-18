@@ -1,5 +1,21 @@
 # @radandevist/radan-ui
 
+## 0.25.0
+
+### Minor Changes
+
+- [#160](https://github.com/radandevist/radan-ui/pull/160) [`ff0067a`](https://github.com/radandevist/radan-ui/commit/ff0067a1ef970d9f1f876e8aa9c15404cebd1d21) Thanks [@radandevist](https://github.com/radandevist)! - New `RecordList`, the ready-made phone list for table data, on web and native. One bordered frame with a hairline
+  between rows; each `RecordList.Item` holds a `RecordList.Title` (one line, cut with an ellipsis), a `RecordList.Status`
+  (a pill, never cut) and `RecordList.Details` (muted, two lines at most). Give an item `onPress` and the whole row is one
+  button (at least 44 px tall, visible keyboard focus, hover on web, pressed feedback on native). Every part has its
+  skeleton. Use it inside `DataTable.Cards` for a table's phone view, or on its own; `DataTable.Cards` still takes your own
+  cards too.
+
+### Patch Changes
+
+- [#157](https://github.com/radandevist/radan-ui/pull/157) [`eb8fe2e`](https://github.com/radandevist/radan-ui/commit/eb8fe2ea73237d8bf702bc1ac842660e584ce8ce) Thanks [@radandevist](https://github.com/radandevist)! - `Stepper`: « − » is disabled while the value is empty (`NaN`); it used to set the minimum. « + » still starts it. Native:
+  in a `Stepper.Frame`, the focus ring no longer shows around « − » and « + » after an edit or a press.
+
 ## 0.24.1
 
 ### Patch Changes
