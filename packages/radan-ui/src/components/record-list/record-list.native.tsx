@@ -1,3 +1,4 @@
+import { Children, isValidElement } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -18,6 +19,7 @@ import {
 	recordListNativePressed,
 	recordListNativeTitleLeading,
 	recordListStatus,
+	recordListStatusText,
 	recordListTitle,
 } from './record-list.variants';
 
@@ -48,7 +50,14 @@ const RecordListTitle = ({ className, children }: RecordListPartProps) => (
 	</Text>
 );
 const RecordListStatus = ({ className, children }: RecordListPartProps) => (
-	<View className={cn(recordListStatus, className)}>{children}</View>
+	<View className={cn(recordListStatus, className)}>
+		{/* Bare text (a string, or pieces as in `{n} %`) crashes in a View. */}
+		{Children.toArray(children).some((child) => isValidElement(child)) ? (
+			children
+		) : (
+			<Text className={cn(recordListStatusText, recordListNativeDetailsLeading)}>{children}</Text>
+		)}
+	</View>
 );
 const RecordListDetails = ({ className, children }: RecordListPartProps) => (
 	<Text numberOfLines={2} className={cn(recordListDetails, recordListNativeDetailsLeading, className)}>

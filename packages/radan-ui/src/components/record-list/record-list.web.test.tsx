@@ -49,7 +49,7 @@ test('accessibilityLabel names a pressable row', () => {
 test('layout: the title takes the room and is cut, the status never shrinks, the details fill a line, two lines at most', () => {
 	render(row());
 	const title = screen.getByText('V-118 · Dancing cactus');
-	for (const cls of ['flex-1', 'min-w-0', 'truncate']) {
+	for (const cls of ['flex-1', 'min-w-32', 'truncate']) {
 		expect(title.className).toContain(cls);
 	}
 	expect(screen.getByText('Paid').className).toContain('shrink-0');

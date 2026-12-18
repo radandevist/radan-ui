@@ -14,6 +14,7 @@ import {
 	recordListDivided,
 	recordListItem,
 	recordListStatus,
+	recordListStatusText,
 	recordListTitle,
 	recordListTitleLeading,
 } from './record-list.variants';
@@ -47,7 +48,9 @@ const RecordListTitle = ({ className, children }: RecordListPartProps) => (
 	<span className={cn(recordListTitle, recordListTitleLeading, 'truncate', className)}>{children}</span>
 );
 const RecordListStatus = ({ className, children }: RecordListPartProps) => (
-	<span className={cn('flex', recordListStatus, className)}>{children}</span>
+	<span className={cn('flex', recordListStatus, recordListStatusText, recordListDetailsLeading, className)}>
+		{children}
+	</span>
 );
 const RecordListDetails = ({ className, children }: RecordListPartProps) => (
 	<span className={cn(recordListDetails, recordListDetailsLeading, 'line-clamp-2 break-words', className)}>

@@ -63,9 +63,48 @@ test('the title: 15 px semibold on a 20 px line, one line, taking the room; the 
 	await render(row({ title: long }));
 	const title = screen.getByText(long);
 	expect(title.props.numberOfLines).toBe(1);
-	expect(style(title)).toMatchObject({ fontSize: 15, lineHeight: 20, fontWeight: 600, flexGrow: 1, minWidth: 0 });
+	expect(style(title)).toMatchObject({ fontSize: 15, lineHeight: 20, fontWeight: 600, flexGrow: 1, minWidth: 128 });
 	const status = screen.getByText('Paid').parent as unknown as Node;
 	expect(style(status)).toMatchObject({ flexShrink: 0 });
+});
+
+test('a status given as plain text renders, like on the web', async () => {
+	await render(
+		<RecordList>
+			<RecordList.Item>
+				<RecordList.Title>A</RecordList.Title>
+				<RecordList.Status>{7} %</RecordList.Status>
+			</RecordList.Item>
+		</RecordList>,
+	);
+	const status = screen.getByText('7 %');
+	expect(status.type).toBe('Text');
+	expect(style(status)).toMatchObject({ fontSize: 13, lineHeight: 20 });
+});
+
+test('null, false and fragments: hairlines between the rows really there, none for an empty list', async () => {
+	const item = (t: string) => (
+		<RecordList.Item key={t}>
+			<RecordList.Title>{t}</RecordList.Title>
+		</RecordList.Item>
+	);
+	await render(
+		<View testID="wrap">
+			<RecordList>
+				{null}
+				<>
+					{item('A')}
+					{item('B')}
+				</>
+				{false}
+			</RecordList>
+			<RecordList>{[]}</RecordList>
+		</View>,
+	);
+	const [two, none] = (screen.getByTestId('wrap') as unknown as Node).children as Node[];
+	expect(two!.children).toHaveLength(3);
+	expect(style(two!.children[1])).toMatchObject({ height: 1 });
+	expect(none!.children).toHaveLength(0);
 });
 
 test('the details: a full line, 13 px muted on a 20 px line, two lines at most', async () => {
