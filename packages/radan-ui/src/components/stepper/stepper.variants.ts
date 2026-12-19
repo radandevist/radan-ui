@@ -14,11 +14,11 @@ export const stepperNativeValue =
 export const stepperSkeletonButton = 'size-10 rounded-control';
 export const stepperSkeletonValue = 'h-10 w-14 rounded-control';
 /** The in-frame field's bone: as tall and wide as the frame. */
-export const stepperSkeletonFrame = 'h-9 w-full rounded-input max-md:h-11';
+export const stepperSkeletonFrame = 'h-11 w-full rounded-input md:h-10';
 
 /** The in-frame field (`Stepper.Frame`): the Input's frame around value · − · + · unit; platform states in the web file. */
 export const stepperFrame =
-	'flex h-9 w-full min-w-0 items-center gap-0.5 rounded-input border border-input bg-field pr-1.5 pl-3 shadow-raised-control max-md:h-11 max-md:gap-1';
+	'flex h-11 w-full min-w-0 items-center gap-0.5 rounded-input border border-input bg-field pr-1.5 pl-3 shadow-raised-control max-md:gap-1 md:h-10';
 
 /** The value inside the frame: it carries no frame of its own. */
 export const stepperFrameValue =
@@ -35,7 +35,7 @@ export const stepperUnitText = 'ml-1 shrink-0 pr-1.5 text-xs text-muted-foregrou
 /** Native: the − / + glyph's strokes, 1.5 px over 9.5 px (the 16 px Tabler glyph's), in the outline button's colour. */
 export const stepperNativeGlyphBar = 'absolute h-[1.5px] w-[9.5px] rounded-full bg-foreground';
 export const stepperNativeGlyphPost = 'absolute h-[9.5px] w-[1.5px] rounded-full bg-foreground';
-/** Native: the frame (and its bone) at the phone's 44 px on every width: the web's `md:` desktop 36 px is under a touch target. */
+/** Native: the frame (and its bone) at the phone's 44 px on every width: the web's `md:` desktop 40 px is under a touch target. */
 export const stepperNativeFrameHeight = 'md:h-11 md:gap-1';
 /** Native: the in-frame − / + (the web's 24 px, 28 px below md; native is the phone size). `ring-0`: the frame's focus
  * ring would pass to their own shadow (issue #155, docs/rules/mobile-native.md). */

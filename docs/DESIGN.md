@@ -173,7 +173,7 @@ no `bg-status-open-background` utility — read them through arbitrary values on
 - **Radius scales with control height** — a small control must not look pill-ish. The base radius is
   `--radan-ui-radius` (`0.625rem`); controls sit at `--radan-ui-control-radius`, cards at `--radan-ui-card-radius`.
 - Button heights: `xs` 24, `sm` 32, `default` 36, `lg` 40; square icon buttons `icon-xs` 24 (12 px glyph), `icon-sm` 32,
-  `icon` 36, `icon-lg` 40. Fields (`Input`) are 36 high, `rounded-input` (`--radan-ui-input-radius`, 12 px), a 1 px `input` border
+  `icon` 36, `icon-lg` 40. Fields (`Input`, framed `Stepper`) are 44 high on a phone, 40 from md (native 44), `rounded-input` (`--radan-ui-input-radius`, 12 px), a 1 px `input` border
   plus the `shadow-raised-control` hairline (the one deliberate exception to "ring or border", the owner's field look, 19/11), the `field`
   fill; focus swaps the fill to `background`, the border to `ring` and adds a 3 px `ring/30` halo; invalid uses `field-invalid` / `field-invalid-ring`.
 - Button label (web): the text colour, size and weight sit on the button, so a `text-*` / `font-*` in `className` (a red
