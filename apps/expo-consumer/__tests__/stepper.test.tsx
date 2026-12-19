@@ -304,7 +304,7 @@ test('Android: an edit box (no adjustable = SeekBar, no value text TalkBack woul
 	announce.mockRestore();
 });
 
-test('a tablet width keeps the frame at 44 px (no md: 36 px field under the touch target), bone included', async () => {
+test('a tablet width keeps the frame at 44 px (no md: 40 px field under the touch target), bone included', async () => {
 	const phone = Dimensions.get('window');
 	Dimensions.set({ window: { ...phone, width: 1024 }, screen: { ...phone, width: 1024 } });
 	try {

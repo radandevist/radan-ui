@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Input } from '@radandevist/radan-ui/input';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { Text, View } from 'react-native';
+import { Dimensions, Text, View } from 'react-native';
 import { compile } from 'react-native-css/compiler';
 import { StyleCollection } from 'react-native-css/native-internal';
 // For its beforeEach: clears the style registry between tests.
@@ -23,10 +23,10 @@ const style = (name?: string) => flat(field(name).props.style);
 // The box around the TextInput (issue #150): width, hairline, state rings, opacity.
 const box = (name?: string) => flat((field(name).parent as unknown as { props: { style: unknown } }).props.style);
 
-test("ShopKartOS's field: 36 px, input border, field fill, the hairline ring, 16 px text, the input radius", async () => {
+test("ShopKartOS's field: 44 px, input border, field fill, the hairline ring, 16 px text, the input radius", async () => {
 	await render(<Input accessibilityLabel="Name" />);
 	expect(style()).toMatchObject({
-		height: 36,
+		height: 44,
 		borderWidth: 1,
 		borderColor: '#e4e4e7',
 		fontSize: 16,
@@ -39,7 +39,7 @@ test("ShopKartOS's field: 36 px, input border, field fill, the hairline ring, 16
 
 // Android fills every TextInput edge not set as padding / Left / Right / Top / Bottom… with the EditText theme padding
 // (AndroidTextInputComponentDescriptor.h); `px-*` / `py-*` are padding-inline / padding-block, which it does not count,
-// so the theme padding came back and cut the text at the top of the 36 px field (device report D2). Every edge is made
+// so the theme padding came back and cut the text at the top of the 44 px field (device report D2). Every edge is made
 // physical after the className resolves, the app's own `px-*` / `py-*` included (tailwind-merge drops ours for them).
 const logical = [
 	'paddingInline',
@@ -159,7 +159,7 @@ test('the skeleton: one hidden bone, the field height and radius', async () => {
 	const bone = (screen.getByTestId('wrap') as unknown as { children: { props: Record<string, unknown> }[] })
 		.children[1];
 	const bs = flat(bone.props.style);
-	expect(bs).toMatchObject({ height: 36, width: '100%', borderRadius: style().borderRadius });
+	expect(bs).toMatchObject({ height: 44, width: '100%', borderRadius: style().borderRadius });
 	expect(bone.props.importantForAccessibility).toBe('no-hide-descendants');
 });
 
@@ -224,7 +224,7 @@ test('#150: the TextInput has no boxShadow in any state (its Android background 
 	for (const state of states) {
 		expect(state).toEqual(states[0]);
 	}
-	expect(states[0]).toMatchObject({ paddingTop: 4, paddingRight: 12, paddingBottom: 4, paddingLeft: 12, height: 36 });
+	expect(states[0]).toMatchObject({ paddingTop: 4, paddingRight: 12, paddingBottom: 4, paddingLeft: 12, height: 44 });
 	expect(states[0]!.boxShadow).toBeUndefined(); // the hairline and the rings are on the box
 
 	// The app's px-4 py-2: its own padding, kept the same way.
@@ -244,7 +244,7 @@ test('#150: the TextInput has no boxShadow in any state (its Android background 
 test("#150: the app's layout classes go to the box, the rest to the TextInput; the box adds no size of its own", async () => {
 	await render(<Input accessibilityLabel="Name" className="mt-2 w-40 shrink px-4 text-sm shadow-none" />);
 	expect(box()).toMatchObject({ marginTop: 8, width: 160, flexShrink: 1 });
-	expect(style()).toMatchObject({ width: '100%', height: 36, paddingLeft: 16, fontSize: 14 });
+	expect(style()).toMatchObject({ width: '100%', height: 44, paddingLeft: 16, fontSize: 14 });
 	expect(style()).not.toHaveProperty('marginTop');
 	expect(box()).not.toHaveProperty('height');
 	expect(box()).not.toHaveProperty('paddingLeft');
@@ -273,4 +273,23 @@ test('#150: size-* / aspect-* on both, arbitrary margins on the box', async () =
 	expect(box()).toMatchObject({ width: 40, height: 40, marginTop: 6 });
 	expect(style()).toMatchObject({ width: 40, height: 40 });
 	expect(style()).not.toHaveProperty('marginTop');
+});
+
+test('a tablet width keeps the field and its bone at 44 px (no md: 40 px under the touch target)', async () => {
+	const phone = Dimensions.get('window');
+	Dimensions.set({ window: { ...phone, width: 1024 }, screen: { ...phone, width: 1024 } });
+	try {
+		await render(<Input accessibilityLabel="Name" />);
+		expect(style().height).toBe(44);
+		await render(
+			<View testID="wrap">
+				<Input.Skeleton />
+			</View>,
+		);
+		const bone = (screen.getByTestId('wrap') as unknown as { children: { props: Record<string, unknown> }[] })
+			.children[0];
+		expect(flat(bone.props.style).height).toBe(44);
+	} finally {
+		Dimensions.set({ window: phone, screen: phone });
+	}
 });

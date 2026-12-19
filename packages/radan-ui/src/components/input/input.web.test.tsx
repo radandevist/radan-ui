@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { cn } from '../../lib/cn';
 import { inputField, inputSkeletonBone } from './input.variants';
 import { Input } from './input.web';
 
@@ -50,7 +51,7 @@ test('the skeleton renders the field height and radius', () => {
 	for (const token of inputField.split(' ').filter((t) => /^(h-|rounded-)/.test(t))) {
 		expect(bone).toContain(token);
 	}
-	expect(inputSkeletonBone.split(' ')).toEqual(expect.arrayContaining(['h-9', 'rounded-input']));
+	expect(inputSkeletonBone.split(' ')).toEqual(expect.arrayContaining(['h-11', 'md:h-10', 'rounded-input']));
 });
 
 test('native and ARIA props pass through: describedby, required, maxLength, ref, onBlur, aria-label', () => {
@@ -99,4 +100,16 @@ test('type="date" renders a native date field in the same frame', () => {
 test('the field carries data-slot="input"', () => {
 	render(<Input accessibilityLabel="Name" />);
 	expect(screen.getByRole('textbox').getAttribute('data-slot')).toBe('input');
+});
+
+test('the field is 44 px on a phone, 40 px from md; an app height class on the field', () => {
+	const tokens = inputField.split(' ');
+	expect(tokens).toEqual(expect.arrayContaining(['h-11', 'md:h-10']));
+	expect(tokens).not.toContain('h-9');
+	// h-* replaces the base height only: `md:h-10` stays, so `h-9` alone is 36 px on a phone, 40 px from md.
+	expect(cn(inputField, 'h-9').split(' ')).toEqual(expect.arrayContaining(['h-9', 'md:h-10']));
+	expect(cn(inputField, 'h-9').split(' ')).not.toContain('h-11');
+	expect(cn(inputField, 'md:h-9').split(' ')).not.toContain('md:h-10');
+	expect(cn(inputField, 'max-md:h-9').split(' ')).toEqual(expect.arrayContaining(['h-11', 'md:h-10', 'max-md:h-9']));
+	expect(cn(inputField, 'h-9 md:h-9').split(' ')).toEqual(expect.arrayContaining(['h-9', 'md:h-9']));
 });

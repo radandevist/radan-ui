@@ -508,3 +508,12 @@ test('useHold: a hold that ends at the bound (off) forgets its repeat, so the ne
 		vi.useRealTimers();
 	}
 });
+
+test('the frame and its skeleton are 44 px on a phone, 40 px from md', () => {
+	const { container } = render(<Framed />);
+	const frame = container.querySelector('[data-slot="stepper-frame"]')!;
+	expect(frame.classList.contains('h-11') && frame.classList.contains('md:h-10')).toBe(true);
+	expect(frame.classList.contains('h-9') || frame.classList.contains('max-md:h-11')).toBe(false);
+	const bone = render(<Stepper.Skeleton.Frame />).container.firstElementChild!.firstElementChild!;
+	expect(bone.classList.contains('h-11') && bone.classList.contains('md:h-10')).toBe(true);
+});
