@@ -106,3 +106,25 @@ test('the consumer className comes last', () => {
 	);
 	expect(room(container).className).toContain('[--collapse-gap:4px]');
 });
+
+// The real hit test lives in apps/catalog/tests/collapse.spec.ts; jsdom has no layout, so this only pins the classes.
+test('the clip never takes a click; the content takes them back only while open', () => {
+	for (const axis of ['x', 'y'] as const) {
+		const { container, rerender } = render(
+			<Collapse open axis={axis}>
+				a
+			</Collapse>,
+		);
+		const clip = room(container).firstElementChild!;
+		expect(clip.className).toContain('pointer-events-none');
+		expect(contentOf(room(container)).className).toContain('pointer-events-auto');
+		rerender(
+			<Collapse open={false} axis={axis}>
+				a
+			</Collapse>,
+		);
+		expect(contentOf(room(container)).className).toContain('pointer-events-none');
+		expect(contentOf(room(container)).className).not.toContain('pointer-events-auto');
+		cleanup();
+	}
+});

@@ -34,6 +34,72 @@ const Toggle = () => {
 	);
 };
 
+// Fixtures for the browser tests (apps/catalog/tests/collapse.spec.ts): a control right before an open Collapse, a
+// nested pair, and a toggle that counts `onClosed`.
+const Hits = () => (
+	<div className="flex flex-col gap-4">
+		<div data-demo="hit-y">
+			<button type="button" data-hit="before" className="mb-1.5 h-10 w-40 border">
+				Above (6 px)
+			</button>
+			<Collapse open axis="y">
+				<Block>Open block</Block>
+			</Collapse>
+		</div>
+		<div data-demo="hit-x" className="flex">
+			<button type="button" data-hit="before" className="h-10 w-40 border">
+				Before (0 px)
+			</button>
+			<Collapse open>
+				<Button>Next</Button>
+			</Collapse>
+		</div>
+		<div data-demo="hit-nested">
+			<button type="button" data-hit="before" className="mb-1.5 h-10 w-40 border">
+				Above (6 px)
+			</button>
+			<Collapse open axis="y">
+				<Collapse open axis="y">
+					<button type="button" data-hit="inner" className="h-10 w-40 border">
+						Inner
+					</button>
+				</Collapse>
+			</Collapse>
+		</div>
+		<div data-demo="hit-closed" className="flex">
+			<Collapse open={false}>
+				<button type="button" data-hit="inner" className="h-10 w-40 border">
+					Closed x
+				</button>
+			</Collapse>
+			<button type="button" data-hit="after" className="h-10 w-40 border">
+				After
+			</button>
+		</div>
+	</div>
+);
+
+const Timed = () => {
+	const [open, setOpen] = useState(true);
+	const [closed, setClosed] = useState(0);
+	return (
+		<div data-demo="timed" data-closed={closed}>
+			<Button onClick={() => setOpen((v) => !v)}>Toggle</Button>
+			<div className="flex items-center">
+				<Collapse open={open} onClosed={() => setClosed((n) => n + 1)}>
+					<Button data-axis="x">X content</Button>
+				</Collapse>
+			</div>
+			<Collapse open={open} axis="y" onClosed={() => setClosed((n) => n + 1)}>
+				<div data-axis="y">
+					<Block>Y content</Block>
+				</div>
+			</Collapse>
+			<p>after</p>
+		</div>
+	);
+};
+
 const CollapsePage = () => (
 	<main className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
 		<Section title="Open (axis y)">
@@ -62,6 +128,17 @@ const CollapsePage = () => (
 		<Section title="Toggle">
 			<Toggle />
 		</Section>
+		{/* Only with ?fixtures: the visual baselines of this page stay as they are. */}
+		{new URLSearchParams(location.search).has('fixtures') && (
+			<>
+				<Section title="Clicks next to an open Collapse">
+					<Hits />
+				</Section>
+				<Section title="Timed toggle">
+					<Timed />
+				</Section>
+			</>
+		)}
 	</main>
 );
 
