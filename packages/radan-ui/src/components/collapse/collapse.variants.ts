@@ -1,9 +1,10 @@
 import type { CollapseAxis, CollapseFrom } from './collapse.contract';
 
 // Every class is a static literal: Tailwind (the catalog's `source()`, an app's `@source` on dist/) only generates
-// what it can read as a whole string, never one assembled with `${}`. Durations, delays and curve are ShopKartOS's
-// `collapse-motion.css`, verbatim. Reduced motion: no slide, no blur, and every transition lasts 1 ms.
-const ease = '[--collapse-ease:cubic-bezier(0.32,0.72,0,1)]';
+// what it can read as a whole string, never one assembled with `${}`. The room takes 240 ms, open and close, with no
+// wait (docs/rules/motion.md), on the library's `--ease-enter`; the content ends within 240 ms too. Reduced motion: no
+// slide, no blur, and every transition lasts 1 ms.
+const ease = '[--collapse-ease:var(--ease-enter,cubic-bezier(0.22,1,0.36,1))]';
 const instant = 'motion-reduce:[transition-duration:1ms] motion-reduce:[transition-delay:0ms]';
 const still = 'motion-reduce:[transform:none] motion-reduce:[filter:none]';
 
@@ -14,48 +15,51 @@ const roomY = `${ease} grid ${instant}`;
 export const collapseRoom = (axis: CollapseAxis, from: CollapseFrom, open: boolean) => {
 	if (axis === 'y') {
 		if (open) {
-			return `${roomY} grid-rows-[1fr] mt-0 visible [transition:grid-template-rows_420ms_var(--collapse-ease)_0ms,margin-top_420ms_var(--collapse-ease)_0ms,visibility_0s_linear_0ms]`;
+			return `${roomY} grid-rows-[1fr] mt-0 visible [transition:grid-template-rows_240ms_var(--collapse-ease)_0ms,margin-top_240ms_var(--collapse-ease)_0ms,visibility_0s_linear_0ms]`;
 		}
-		return `${roomY} grid-rows-[0fr] [margin-top:calc(var(--collapse-gap,16px)*-1)] invisible [transition:grid-template-rows_420ms_var(--collapse-ease)_140ms,margin-top_420ms_var(--collapse-ease)_140ms,visibility_0s_linear_560ms]`;
+		return `${roomY} grid-rows-[0fr] [margin-top:calc(var(--collapse-gap,16px)*-1)] invisible [transition:grid-template-rows_240ms_var(--collapse-ease)_0ms,margin-top_240ms_var(--collapse-ease)_0ms,visibility_0s_linear_240ms]`;
 	}
 	if (open) {
-		return `${roomX} grid-cols-[1fr] m-0 pointer-events-auto [transition:grid-template-columns_340ms_var(--collapse-ease)_0ms,margin_340ms_var(--collapse-ease)_0ms]`;
+		return `${roomX} grid-cols-[1fr] m-0 pointer-events-auto [transition:grid-template-columns_240ms_var(--collapse-ease)_0ms,margin_240ms_var(--collapse-ease)_0ms]`;
 	}
-	const closed = `${roomX} grid-cols-[0fr] pointer-events-none [transition:grid-template-columns_340ms_var(--collapse-ease)_120ms,margin_340ms_var(--collapse-ease)_120ms]`;
+	const closed = `${roomX} grid-cols-[0fr] pointer-events-none [transition:grid-template-columns_240ms_var(--collapse-ease)_0ms,margin_240ms_var(--collapse-ease)_0ms]`;
 	if (from === 'right') {
 		return `${closed} [margin-right:calc(var(--collapse-gap,8px)*-1)]`;
 	}
 	return `${closed} [margin-left:calc(var(--collapse-gap,8px)*-1)]`;
 };
 
-/** The clip: hides the content while the room is narrower; its padding and negative margin keep shadows uncut. */
+/**
+ * The clip: hides the content while the room is narrower; its padding and negative margin keep shadows uncut. It
+ * never takes a click (that margin can lie over the control before it): the content takes them back while open.
+ */
 export const collapseClip = (axis: CollapseAxis, from: CollapseFrom) => {
 	if (axis === 'y') {
-		return 'min-h-0 overflow-hidden m-[-12px_-6px_-6px] p-[12px_6px_6px]';
+		return 'pointer-events-none min-h-0 overflow-hidden m-[-12px_-6px_-6px] p-[12px_6px_6px]';
 	}
 	if (from === 'right') {
-		return 'flex min-w-0 overflow-hidden p-[3px] m-[-3px] justify-end';
+		return 'pointer-events-none flex min-w-0 overflow-hidden p-[3px] m-[-3px] justify-end';
 	}
-	return 'flex min-w-0 overflow-hidden p-[3px] m-[-3px]';
+	return 'pointer-events-none flex min-w-0 overflow-hidden p-[3px] m-[-3px]';
 };
 
-/** The content: fades, slides, shrinks and blurs; on an open it waits for the room (140 / 160 ms). */
+/** The content: fades, slides, shrinks and blurs; on an open it waits 40 ms for the room. */
 export const collapseContent = (axis: CollapseAxis, from: CollapseFrom, open: boolean) => {
 	if (axis === 'y') {
 		if (open) {
-			return `opacity-100 [transform:none] [transform-origin:top_center] [filter:none] [transition:opacity_260ms_ease_160ms,transform_380ms_var(--collapse-ease)_160ms,filter_260ms_ease_160ms] ${still} ${instant}`;
+			return `pointer-events-auto opacity-100 [transform:none] [transform-origin:top_center] [filter:none] [transition:opacity_120ms_ease_40ms,transform_200ms_var(--collapse-ease)_40ms,filter_120ms_ease_40ms] ${still} ${instant}`;
 		}
-		return `opacity-0 [transform:translateY(-10px)_scale(0.97)] [transform-origin:top_center] [filter:blur(6px)] [transition:opacity_260ms_ease_0ms,transform_380ms_var(--collapse-ease)_0ms,filter_260ms_ease_0ms] ${still} ${instant}`;
+		return `pointer-events-none opacity-0 [transform:translateY(-10px)_scale(0.97)] [transform-origin:top_center] [filter:blur(6px)] [transition:opacity_120ms_ease_0ms,transform_200ms_var(--collapse-ease)_0ms,filter_120ms_ease_0ms] ${still} ${instant}`;
 	}
 	if (open) {
-		const shown = `flex opacity-100 [transform:none] [filter:none] [transition:opacity_220ms_ease_140ms,transform_300ms_var(--collapse-ease)_140ms,filter_220ms_ease_140ms] ${still} ${instant}`;
+		const shown = `pointer-events-auto flex opacity-100 [transform:none] [filter:none] [transition:opacity_120ms_ease_40ms,transform_200ms_var(--collapse-ease)_40ms,filter_120ms_ease_40ms] ${still} ${instant}`;
 		// The origin stays set while open, as in ShopKartOS: the close scales toward the edge it came from.
 		if (from === 'right') {
 			return `${shown} [transform-origin:right_center]`;
 		}
 		return `${shown} [transform-origin:left_center]`;
 	}
-	const closed = `flex opacity-0 [filter:blur(4px)] [transition:opacity_220ms_ease_0ms,transform_300ms_var(--collapse-ease)_0ms,filter_220ms_ease_0ms] ${still} ${instant}`;
+	const closed = `pointer-events-none flex opacity-0 [filter:blur(4px)] [transition:opacity_120ms_ease_0ms,transform_200ms_var(--collapse-ease)_0ms,filter_120ms_ease_0ms] ${still} ${instant}`;
 	if (from === 'right') {
 		return `${closed} [transform:translateX(10px)_scale(0.94)] [transform-origin:right_center]`;
 	}

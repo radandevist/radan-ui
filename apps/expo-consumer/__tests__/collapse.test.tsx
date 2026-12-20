@@ -87,13 +87,13 @@ test('the gap given back follows --collapse-gap, as on the web', async () => {
 	expect(flat(room().props.style).marginTop).toBe(-4);
 });
 
-test('the height animates: LayoutAnimation 420 ms (y) / 340 ms (x) on a change, never on mount', async () => {
+test('the height animates: LayoutAnimation 240 ms (both axes) on a change, never on mount', async () => {
 	const next = jest.spyOn(LayoutAnimation, 'configureNext');
 	await render(<Y open={false} />);
 	expect(next).not.toHaveBeenCalled();
 	await screen.rerender(<Y open />);
 	expect(next).toHaveBeenCalledTimes(1);
-	expect(next.mock.calls[0]?.[0]).toMatchObject({ duration: 420 });
+	expect(next.mock.calls[0]?.[0]).toMatchObject({ duration: 240 });
 	next.mockClear();
 	await render(
 		<View testID="w">
@@ -109,11 +109,11 @@ test('the height animates: LayoutAnimation 420 ms (y) / 340 ms (x) on a change, 
 			</Collapse>
 		</View>,
 	);
-	expect(next.mock.calls[0]?.[0]).toMatchObject({ duration: 340 });
+	expect(next.mock.calls[0]?.[0]).toMatchObject({ duration: 240 });
 	next.mockRestore();
 });
 
-// `onClosed` runs on the component's own clock: the room's duration plus one frame (420 + 17 ms on `y`).
+// `onClosed` runs on the component's own clock: the room's duration plus one frame (240 + 17 ms).
 const settle = async (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 test('onClosed: once when a close has ended (duration + one frame); not for an open, not when a reopen or an unmount cuts the close', async () => {
@@ -121,7 +121,7 @@ test('onClosed: once when a close has ended (duration + one frame); not for an o
 	const onClosed = jest.fn();
 	await render(<Y open onClosed={onClosed} />);
 	await screen.rerender(<Y open={false} onClosed={onClosed} />);
-	await settle(436);
+	await settle(256);
 	expect(onClosed).not.toHaveBeenCalled();
 	await settle(1);
 	expect(onClosed).toHaveBeenCalledTimes(1);
@@ -209,7 +209,7 @@ test('x: only the width animates; the height drops once the close has landed and
 	expect(next).toHaveBeenCalledTimes(1);
 	expect(flat(room().props.style)).toMatchObject({ width: 0, overflow: 'scroll' });
 	expect(flat(room().props.style)).not.toHaveProperty('height');
-	await settle(340 + 17);
+	await settle(240 + 17);
 	expect(flat(room().props.style)).toMatchObject({ width: 0, height: 0 });
 	expect(next).toHaveBeenCalledTimes(1); // the height drop is not animated
 	await screen.rerender(<X open />);

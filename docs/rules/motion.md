@@ -10,7 +10,8 @@ element changing shape morphs, and both respect reduced motion.
   and glide to their new place and size; what belongs to one state appears or fades under them; the element's height
   follows its content so the elements below slide instead of jumping.
 - **Sequence**: closing, what leaves fades out first and fast, then the shape glides; opening, the shape glides at
-  once, then what arrives fades in — a moving part never crosses text that is on screen.
+  once, then what arrives fades in — a moving part never crosses text that is on screen. `Collapse` is the
+  exception: at 240 ms in all, its content fades (120ms) while its room already closes.
 - **Two curves, defined once** (`ease-enter`, `ease-exit`) and a small duration scale (colour ≈ 120ms, layout ≈
   240ms); reuse them, never invent a curve or duration of your own.
 - **Entrances play once on mount** (`rise`, `pop`, `fade`), cascaded with `--i` (~45ms apart); never on re-render.

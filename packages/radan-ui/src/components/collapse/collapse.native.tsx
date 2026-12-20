@@ -6,8 +6,8 @@ import { useReducedMotion } from '../../lib/reduced-motion.native';
 import type { CollapseProps } from './collapse.contract';
 import { collapseNativeRoom } from './collapse.variants';
 
-// The web's 420 ms (y) / 340 ms (x) room, on the platform's ease-in-out (LayoutAnimation has no custom curve).
-const durations = { x: 340, y: 420 } as const;
+// The web's 240 ms room, on the platform's ease-in-out (LayoutAnimation has no custom curve).
+const duration = 240;
 // One frame after the animation: the close has landed.
 const frame = 17;
 const measureUnwrapped = { overflow: 'scroll' } as const;
@@ -20,7 +20,6 @@ const measureUnwrapped = { overflow: 'scroll' } as const;
  */
 export const Collapse = ({ open, axis = 'x', from = 'left', className, onClosed, children }: CollapseProps) => {
 	const still = useReducedMotion();
-	const duration = durations[axis];
 	// The room on screen lags `open` by one commit: the animation is configured in an effect, then the room moves, so a
 	// render React throws away (StrictMode, a concurrent render) never configures one.
 	const [shown, setShown] = useState(open);
@@ -41,12 +40,12 @@ export const Collapse = ({ open, axis = 'x', from = 'left', className, onClosed,
 		}
 		// oxlint-disable-next-line react/set-state-in-effect -- the room moves one commit after LayoutAnimation is configured
 		setShown(open);
-	}, [open, shown, still, duration, axis, landed]);
+	}, [open, shown, still, axis, landed]);
 	// `onClosed` runs on our own clock (LayoutAnimation's end callback is not called on every platform): once per close
 	// that ends closed; a reopen or an unmount before the end cancels it.
-	const latest = useRef({ onClosed, still, duration });
+	const latest = useRef({ onClosed, still });
 	useEffect(() => {
-		latest.current = { onClosed, still, duration };
+		latest.current = { onClosed, still };
 	});
 	const wasOpen = useRef(open);
 	useEffect(() => {
@@ -63,7 +62,7 @@ export const Collapse = ({ open, axis = 'x', from = 'left', className, onClosed,
 			land();
 			return;
 		}
-		const timer = setTimeout(land, latest.current.duration + frame);
+		const timer = setTimeout(land, duration + frame);
 		return () => clearTimeout(timer);
 	}, [open]);
 	return (

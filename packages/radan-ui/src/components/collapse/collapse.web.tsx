@@ -4,7 +4,8 @@ import { collapseClip, collapseContent, collapseRoom } from './collapse.variants
 
 /**
  * THE appear / disappear animation: anything that appears or disappears in a bar or a page goes through it.
- * Opening, the room opens first, then the content comes in; closing, the content goes first, then the room closes.
+ * Opening, the room leads and the content comes in 40 ms later; closing, both start together and the content is gone
+ * at half time (120 of the 240 ms).
  * Closed, it stays mounted but is `inert` and `aria-hidden`: out of the tab order, unheard, not clickable. A card that
  * loads puts `aria-busy` on its own visible wrapper, never on a closed Collapse (its `aria-hidden` would hide it).
  */
