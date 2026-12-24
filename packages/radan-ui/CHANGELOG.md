@@ -1,5 +1,11 @@
 # @radandevist/radan-ui
 
+## 0.27.2
+
+### Patch Changes
+
+- [#172](https://github.com/radandevist/radan-ui/pull/172) [`711395e`](https://github.com/radandevist/radan-ui/commit/711395eba234210fe4052dec0f5e9af461055cd9) Thanks [@radandevist](https://github.com/radandevist)! - Document the options of `Input`, `Stepper`, `Slider`, `Tabs` and `Callout` in their contracts, so the docs site can show the explanations.
+
 ## 0.27.1
 
 ### Patch Changes
