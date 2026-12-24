@@ -17,10 +17,12 @@
 		"check:package": "turbo run check:package",
 		"size": "turbo run size",
 		"build:lint-plugin": "pnpm --filter @radandevist/radan-ui build:lint-plugin",
+		"docs:dev": "turbo run build --filter=@radandevist/radan-ui && pnpm --filter docs dev",
+		"docs:check": "pnpm --filter docs check:output",
 		"catalog:dev": "turbo run build --filter=@radandevist/radan-ui && pnpm --filter catalog dev",
 		"catalog:build": "turbo run build --filter=catalog",
 		"test:visual": "pnpm --filter catalog test:visual",
-		"check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build && pnpm check:package && pnpm size"
+		"check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build && pnpm docs:check && pnpm check:package && pnpm size"
 	},
 	"devDependencies": {
 		"@changesets/changelog-github": "^1.0.1",

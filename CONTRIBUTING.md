@@ -4,7 +4,7 @@ Thanks for contributing. This is a public, Apache-2.0 library: everything in the
 other apps, so nothing private (app data, secrets, client names) belongs here.
 
 > **Status.** Published on npm (`0.x`). Live: the theme (web and React Native), `Button`, the Expo `withRadanUi`
-> helper, the shared OxLint/oxfmt configs, the Changesets release pipeline, the tokens catalog
+> helper, the shared OxLint/oxfmt configs, the Changesets release pipeline, the docs site
 > (<https://radandevist.github.io/radan-ui/>) and the visual regression tests. The component foundation (generated exports, guards, catalog pages) is in; Phase 2 continues the component set.
 
 ## Layout
@@ -13,6 +13,7 @@ A pnpm + Turborepo monorepo:
 
 - `packages/radan-ui/` — the published package `@radandevist/radan-ui` (`src/theme`, `src/components`, `lint/`, `metro.cjs`, tsdown configs, its tests).
 - `apps/catalog/` — the catalog (Vite; one page per component in `pages/`), its Playwright visual tests and baselines.
+- `apps/docs/` — the docs site published on GitHub Pages (TanStack Start, Fumadocs; one page per component in `content/docs/`, its example in `src/playground/`; `pnpm docs:check` checks the built output).
 - `apps/expo-consumer/` — the npm-based Expo fixture (outside the pnpm workspace; run `scripts/spike-native.sh`).
 - `docs/`, `README.md`, `LICENSE` at the root; `prepack` copies them into the package so the tarball still ships them.
 
