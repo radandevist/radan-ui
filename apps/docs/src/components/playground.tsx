@@ -3,6 +3,7 @@ import webOnly from '@/generated/web-only.json';
 import { componentName } from '@/lib/catalogue';
 import { attrsFor, type Option, optionsOf, shownOn, split, typeOf } from '@/lib/options';
 import { usePlatform } from '@/lib/platform';
+import { settle } from '@/lib/spot';
 import { playgrounds } from '@/playground';
 import {
 	type Control,
@@ -162,6 +163,8 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 			return;
 		}
 		const root = document.documentElement.style;
+		root.setProperty('--example-h', `${el.offsetHeight}px`);
+		settle();
 		const observer = new ResizeObserver(() => root.setProperty('--example-h', `${el.offsetHeight}px`));
 		observer.observe(el);
 		return () => {
@@ -213,6 +216,9 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 			<div className="mt-2 divide-y divide-border">
 				{live.map((o) => (
 					<Line key={o.key} o={o} c={controlOf(config, o.key)}>
+						{config.controls[o.key] && idle(o.key) && (
+							<span className="text-sm text-foreground-secondary">Not used by the screen picked above</span>
+						)}
 						{config.controls[o.key] && !idle(o.key) && (
 							<Field
 								name={o.key}

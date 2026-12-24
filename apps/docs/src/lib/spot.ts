@@ -1,4 +1,5 @@
 const timers = new WeakMap<Element, number>();
+let last = { id: '', at: 0 };
 
 /** Scrolls to an option and flashes it, so the eye finds it even when it cannot reach the top of the window. */
 export const go = (id: string) => {
@@ -6,6 +7,7 @@ export const go = (id: string) => {
 	if (!e) {
 		return false;
 	}
+	last = { id, at: performance.now() };
 	e.scrollIntoView();
 	if (id.startsWith('o-')) {
 		clearTimeout(timers.get(e));
@@ -18,6 +20,12 @@ export const go = (id: string) => {
 		);
 	}
 	return true;
+};
+
+/** Scrolls again once the sticky box is measured: the first scroll used the fallback height. Also for a typed URL hash. */
+export const settle = () => {
+	const id = last.id && performance.now() - last.at < 1500 ? last.id : decodeURIComponent(location.hash.slice(1));
+	document.getElementById(id)?.scrollIntoView();
 };
 
 /**
