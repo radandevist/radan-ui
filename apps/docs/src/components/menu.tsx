@@ -7,7 +7,7 @@ import { glyph, Icon, paths } from './icon';
 const row = 'flex min-h-9 w-full items-center rounded-lg px-3 text-left text-[15px] max-lg:min-h-11';
 
 /** A page: the current one is a full yellow button, one not written yet is grey and cannot be clicked. */
-const Item = ({ name, slug }: { name: string; slug?: string }) =>
+const Item = ({ name, slug, onGo }: { name: string; slug?: string; onGo: () => void }) =>
 	slug === undefined ? (
 		<span className={`${row} text-muted-foreground`}>{name}</span>
 	) : (
@@ -15,6 +15,7 @@ const Item = ({ name, slug }: { name: string; slug?: string }) =>
 			to="/$"
 			params={{ _splat: slug }}
 			activeOptions={{ exact: true }}
+			onClick={onGo}
 			className={`${row} hover:bg-foreground/6`}
 			activeProps={{ className: `${row} bg-primary font-medium text-primary-foreground`, 'aria-current': 'page' }}
 		>
@@ -24,7 +25,8 @@ const Item = ({ name, slug }: { name: string; slug?: string }) =>
 
 const heading = (t: string) => <p className="mt-6 mb-1.5 px-3 text-[13px] text-muted-foreground">{t}</p>;
 
-export const Menu = ({ slug }: { slug: string }) => {
+/** `onGo` runs when a page is chosen, even the current one: the phone menu closes. */
+export const Menu = ({ slug, onGo }: { slug: string; onGo: () => void }) => {
 	const here = groupOf(slug) ?? '';
 	// The group of the current page is open; a click on a group is kept until the page changes.
 	const [choice, setChoice] = useState<{ slug: string; group: string } | null>(null);
@@ -33,7 +35,7 @@ export const Menu = ({ slug }: { slug: string }) => {
 		<nav aria-label="Documentation" className="px-3 pt-1 pb-8">
 			{heading('Start')}
 			{start.map((p) => (
-				<Item key={p.name} name={p.name} slug={p.slug} />
+				<Item key={p.name} name={p.name} slug={p.slug} onGo={onGo} />
 			))}
 			{heading('Components')}
 			{groups.map((g) => (
@@ -54,7 +56,12 @@ export const Menu = ({ slug }: { slug: string }) => {
 					{open === g.title && (
 						<div className="my-1 ml-[19px] border-l border-border pl-3">
 							{g.items.map((n) => (
-								<Item key={n} name={n} slug={isWritten(slugOf(n)) ? `components/${slugOf(n)}` : undefined} />
+								<Item
+									key={n}
+									name={n}
+									slug={isWritten(slugOf(n)) ? `components/${slugOf(n)}` : undefined}
+									onGo={onGo}
+								/>
 							))}
 						</div>
 					)}

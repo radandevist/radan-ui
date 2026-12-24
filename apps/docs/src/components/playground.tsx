@@ -3,6 +3,7 @@ import { attrsFor, type Option, optionsOf, split, typeOf } from '@/lib/options';
 import { usePlatform } from '@/lib/platform';
 import { playgrounds } from '@/playground';
 import { type Control, type Playground as Config, starts, tidy, type Value, type Values } from '@/playground/kit';
+import { Button } from '@radandevist/radan-ui/button';
 import { Input } from '@radandevist/radan-ui/input';
 import { Stepper } from '@radandevist/radan-ui/stepper';
 import { type ReactNode, useState } from 'react';
@@ -74,11 +75,7 @@ const Text = ({ children }: { children: string }) => (
 
 /** One option: its text on the left, its control on the right. */
 const Line = ({ o, c, children }: { o: Option; c?: Control; children?: ReactNode }) => (
-	<div
-		id={`o-${o.name}`}
-		data-h={o.name}
-		className="grid scroll-mt-36 gap-x-8 gap-y-3 py-6 sm:grid-cols-[minmax(0,1fr)_176px]"
-	>
+	<div id={o.id} data-h={o.label} className="grid scroll-mt-36 gap-x-8 gap-y-3 py-6 sm:grid-cols-[minmax(0,1fr)_176px]">
 		<div className="min-w-0">
 			<p className="flex flex-wrap items-baseline gap-x-2.5">
 				<code className="font-mono text-[15px] font-medium break-words">{o.name}</code>
@@ -122,7 +119,7 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 	const native = usePlatform().platform === 'native';
 	const reset = () => setV(starts(config));
 	const changed = JSON.stringify(v) !== JSON.stringify(starts(config));
-	const options = optionsOf(of).filter((o) => !(native && config.webOnly?.includes(o.name)));
+	const options = optionsOf(of).filter((o) => !(native && (o.web || config.webOnly?.includes(o.key))));
 	const { live, rest } = split(options, config.controls);
 	return (
 		<>
@@ -133,13 +130,9 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 				<div className="relative flex min-h-36 items-center justify-center rounded-card border border-border bg-background p-6">
 					{config.view(v)}
 					{changed && (
-						<button
-							type="button"
-							onClick={reset}
-							className="absolute top-1.5 right-1.5 h-9 cursor-pointer rounded-md px-2.5 text-[13px] text-foreground-secondary hover:bg-foreground/6"
-						>
+						<Button variant="ghost" size="sm" className="absolute top-1.5 right-1.5" onPress={reset}>
 							Reset
-						</button>
+						</Button>
 					)}
 				</div>
 			</div>
@@ -148,12 +141,12 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 			<p className="mt-3 leading-7">Change a value: the example and its code follow.</p>
 			<div className="mt-2 divide-y divide-border">
 				{live.map((o) => (
-					<Line key={o.name} o={o} c={config.controls[o.name]}>
+					<Line key={o.key} o={o} c={config.controls[o.key]}>
 						<Field
-							name={o.name}
-							c={config.controls[o.name]!}
-							value={v[o.name]!}
-							set={(x) => setV((old) => ({ ...old, [o.name]: x }))}
+							name={o.key}
+							c={config.controls[o.key]!}
+							value={v[o.key]!}
+							set={(x) => setV((old) => ({ ...old, [o.key]: x }))}
 						/>
 					</Line>
 				))}
@@ -163,7 +156,7 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 					<H2 id="more">More options</H2>
 					<div className="mt-2 divide-y divide-border">
 						{rest.map((o) => (
-							<Line key={o.name} o={o} />
+							<Line key={o.key} o={o} />
 						))}
 					</div>
 				</>

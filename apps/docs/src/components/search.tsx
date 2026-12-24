@@ -1,5 +1,6 @@
 import { allPages, type Hit, toHits } from '@/lib/hits';
-import { go } from '@/lib/spot';
+import { usePlatform } from '@/lib/platform';
+import { reach } from '@/lib/spot';
 import { Button } from '@radandevist/radan-ui/button';
 import { useRouter } from '@tanstack/react-router';
 import { useStaticSearch } from 'fumadocs-core/search/client';
@@ -38,13 +39,16 @@ export const Search = () => {
 	const [q, setQ] = useState('');
 	const [at, setAt] = useState(0);
 	const router = useRouter();
+	const { platform, setPlatform } = usePlatform();
 	const mod = useSyncExternalStore(modKey.subscribe, modKey.get, () => 'Ctrl');
 	const { data, onSearchChange } = useStaticSearch({ from: `${import.meta.env.BASE_URL}api/search` });
+	const [headings, setHeadings] = useState(new Map<string, string>());
 	const query = q.trim().toLowerCase();
 	const hits = query
 		? toHits(
 				(data?.items ?? []).flatMap((i) => (i.type === 'table' ? [] : [i])),
 				query,
+				headings,
 			)
 		: allPages();
 	const type = (value: string) => {
@@ -53,6 +57,20 @@ export const Search = () => {
 		onSearchChange(value.trim());
 	};
 	const open = () => {
+		// The titles of the headings, so that a hit on a text can be named after its section.
+		fetch(`${import.meta.env.BASE_URL}api/search`)
+			.then((r) => r.json())
+			// SAFETY: the shape of the Orama export, as scripts/check-output.ts checks it.
+			.then((index: { docs: { docs: Record<string, { url: string; content: string; type: string }> } }) =>
+				setHeadings(
+					new Map(
+						Object.values(index.docs.docs)
+							.filter((r) => r.type === 'heading')
+							.map((r) => [r.url, r.content]),
+					),
+				),
+			)
+			.catch(() => {});
 		type('');
 		box.current?.showModal();
 	};
@@ -79,7 +97,12 @@ export const Search = () => {
 		close();
 		const [path = '', anchor] = h.url.split('#');
 		await router.navigate({ to: '/$', params: { _splat: path.replace(/^\//, '') } });
-		setTimeout(() => (anchor ? go(anchor) : scrollTo(0, 0)), 100);
+		if (anchor) {
+			// A heading of the other platform's content (« Set up Metro » on the web) switches the platform first.
+			reach(anchor, () => setPlatform(platform === 'web' ? 'native' : 'web'));
+		} else {
+			scrollTo(0, 0);
+		}
 	};
 	return (
 		<>
@@ -125,7 +148,7 @@ export const Search = () => {
 							value={q}
 							onChange={(e) => type(e.target.value)}
 							role="combobox"
-							aria-expanded
+							aria-expanded={hits.length > 0}
 							aria-controls="hits"
 							aria-activedescendant={hits.length ? `hit-${at}` : undefined}
 							aria-label="Search the documentation"

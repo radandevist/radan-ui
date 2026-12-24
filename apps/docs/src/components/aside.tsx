@@ -1,5 +1,6 @@
 import { go } from '@/lib/spot';
-import { useEffect, useState } from 'react';
+import { Button } from '@radandevist/radan-ui/button';
+import { useEffect, useRef, useState } from 'react';
 
 import { useCopy } from './code';
 import { Icon, paths } from './icon';
@@ -26,7 +27,13 @@ export const Aside = ({ slug }: { slug: string }) => {
 	const [list, setList] = useState<Entry[]>([]);
 	const [on, setOn] = useState('');
 	const base = import.meta.env.BASE_URL;
-	const [label, copy] = useCopy(async () => (await fetch(`${base}${slug || 'index'}.md`)).text(), 'Copy Markdown');
+	const [label, copy] = useCopy(async () => {
+		const r = await fetch(`${base}${slug || 'index'}.md`);
+		if (!r.ok) {
+			throw new Error(`no Markdown for ${slug}`);
+		}
+		return r.text();
+	}, 'Copy Markdown');
 
 	// The headings are read from the page itself, again each time its content changes: a new page, the other platform.
 	useEffect(() => {
@@ -61,18 +68,25 @@ export const Aside = ({ slug }: { slug: string }) => {
 	}, []);
 
 	// The last options cannot reach the top of the window: the click decides, not the scroll.
+	const settle = useRef(0);
 	const jump = (id: string) => {
 		go(id);
-		setTimeout(() => setOn(id), 80);
+		clearTimeout(settle.current);
+		settle.current = window.setTimeout(() => setOn(id), 80);
 	};
 	const component = slug.startsWith('components/') ? slug.slice('components/'.length) : '';
 	return (
 		<div data-aside className="sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto pt-12 pr-6 pb-24">
 			<div className="mb-5 border-b border-border pb-5">
-				<button type="button" onClick={copy} className={link}>
+				<Button
+					variant="ghost"
+					size="sm"
+					className="-ml-3 w-full justify-start gap-2.5 text-foreground-secondary"
+					onPress={copy}
+				>
 					<Icon d={paths.copy} />
 					{label}
-				</button>
+				</Button>
 				{component && (
 					<a
 						href={`https://github.com/radandevist/radan-ui/tree/main/packages/radan-ui/src/components/${component}`}

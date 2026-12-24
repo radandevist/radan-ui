@@ -1,8 +1,9 @@
 import { Icon, paths } from '@/components/icon';
 import { mdxComponents } from '@/components/mdx';
-import { groupOf } from '@/lib/catalogue';
+import { groupOf, nativeLead } from '@/lib/catalogue';
+import { usePlatform } from '@/lib/platform';
 import { docsClient, source } from '@/lib/source';
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, isNotFound, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { staticFunctionMiddleware } from '@tanstack/start-static-server-functions';
 import { Suspense, use } from 'react';
@@ -44,19 +45,28 @@ const Page = () => (
 export const Route = createFileRoute('/$')({
 	component: Page,
 	loader: async ({ params }) => {
-		const data = await load({ data: params._splat?.split('/').filter(Boolean) ?? [] });
+		// 404.html boots the site on any address: a page without a static answer is a page that does not exist.
+		let data;
+		try {
+			data = await load({ data: params._splat?.split('/').filter(Boolean) ?? [] });
+		} catch (error) {
+			throw isNotFound(error) ? error : notFound();
+		}
 		await docsClient.getPage(data.path)?.preload();
 		return data;
 	},
 	head: ({ loaderData }) => ({
-		meta:
-			loaderData && loaderData.slug
-				? [{ title: `${loaderData.title} | radan-ui` }, { name: 'description', content: loaderData.description }]
-				: [],
+		meta: loaderData
+			? [
+					...(loaderData.slug ? [{ title: `${loaderData.title} | radan-ui` }] : []),
+					{ name: 'description', content: loaderData.description },
+				]
+			: [],
 	}),
 });
 
 const Title = ({ slug, title, lead }: { slug: string; title: string; lead?: string }) => {
+	const native = usePlatform().platform === 'native';
 	const path = slug.startsWith('components/') ? ['Components', groupOf(slug)!] : ['Start'];
 	return (
 		<>
@@ -69,7 +79,9 @@ const Title = ({ slug, title, lead }: { slug: string; title: string; lead?: stri
 				))}
 			</p>
 			<h1 className="mt-6 text-4xl leading-[1.15] font-medium tracking-[-0.025em]">{title}</h1>
-			<p className="mt-4 max-w-[42em] text-[19px] leading-[1.55] text-foreground-secondary">{lead}</p>
+			<p className="mt-4 max-w-[42em] text-[19px] leading-[1.55] text-foreground-secondary">
+				{(native && nativeLead.get(slug)) || lead}
+			</p>
 		</>
 	);
 };

@@ -23,12 +23,21 @@ const Pre = ({ children }: ComponentProps<'pre'>) => {
 export const mdxComponents = {
 	h2: H2,
 	p: (props: ComponentProps<'p'>) => <p className="mt-3 leading-7" {...props} />,
-	a: ({ href = '', ...props }: ComponentProps<'a'>) =>
-		href.startsWith('/') ? (
-			<Link to="/$" params={{ _splat: href.slice(1) }} {...props} />
-		) : (
-			<a href={href} {...props} />
-		),
+	a: ({ href = '', children, className }: ComponentProps<'a'>) => {
+		const [path = '', hash] = href.split('#');
+		if (href.startsWith('/')) {
+			return (
+				<Link to="/$" params={{ _splat: path.slice(1) }} hash={hash} className={className}>
+					{children}
+				</Link>
+			);
+		}
+		return (
+			<a href={href} className={className}>
+				{children}
+			</a>
+		);
+	},
 	code: InlineCode,
 	pre: Pre,
 	Notice,

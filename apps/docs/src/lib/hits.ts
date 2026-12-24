@@ -1,4 +1,4 @@
-import { order } from './catalogue';
+import { order, sectionOf } from './catalogue';
 import { optionsOf } from './options';
 
 export type Hit = { id: string; url: string; title: string; text: string; where: string; option: boolean };
@@ -9,7 +9,7 @@ const plain = (text: string) => text.replace(/`/g, '');
 const nameOf = (url: string) => order.find((p) => `/${p.slug}` === url.split('#')[0])?.name ?? '';
 const optionText = (url: string) => {
 	const [path = '', anchor = ''] = url.split('#');
-	return plain(optionsOf(path.replace('/components/', '')).find((o) => `o-${o.name}` === anchor)?.text ?? '');
+	return plain(optionsOf(path.replace('/components/', '')).find((o) => o.id === anchor)?.text ?? '');
 };
 
 /** Better matches of the title first: the name itself, then a name that starts with the query, then one that holds it. */
@@ -26,22 +26,39 @@ const rank = (h: Hit, q: string) => {
 
 /** The pages, before anything is typed. */
 export const allPages = (): Hit[] =>
-	order.map((p) => ({ id: p.slug, url: `/${p.slug}`, title: p.name, text: '', where: '', option: false }));
+	order.map((p) => ({
+		id: p.slug,
+		url: `/${p.slug}`,
+		title: p.name,
+		text: '',
+		where: sectionOf(p.slug),
+		option: false,
+	}));
 
-/** One row per place: an option shows its explanation under its name, a stray text row is named after its page. */
-export const toHits = (found: Found[], query: string): Hit[] => {
+/**
+ * One row per place: an option shows its explanation under its name, a text row is named after its heading (`headings`
+ * maps a URL to the title of its heading).
+ */
+export const toHits = (found: Found[], query: string, headings: Map<string, string>): Hit[] => {
 	const rows = new Map<string, Hit>();
 	for (const f of found) {
 		const row = rows.get(f.url);
 		if (f.type === 'text' && row) {
 			row.text = row.text || plain(f.content);
 		} else if (f.type === 'text') {
-			rows.set(f.url, { id: f.id, url: f.url, title: nameOf(f.url), text: plain(f.content), where: '', option: false });
+			rows.set(f.url, {
+				id: f.id,
+				url: f.url,
+				title: headings.get(f.url) ?? nameOf(f.url),
+				text: plain(f.content),
+				where: nameOf(f.url),
+				option: f.url.includes('#o-'),
+			});
 		} else {
-			const where = f.type === 'page' ? '' : nameOf(f.url);
+			const where = f.type === 'page' ? sectionOf(f.url.slice(1)) : nameOf(f.url);
 			const option = f.url.includes('#o-');
 			rows.set(f.url, { id: f.id, url: f.url, title: f.content, text: row?.text ?? optionText(f.url), where, option });
 		}
 	}
-	return [...rows.values()].sort((a, b) => rank(a, query) - rank(b, query));
+	return [...rows.values()].sort((a, b) => rank(a, query) - rank(b, query)).slice(0, 12);
 };

@@ -29,7 +29,7 @@ export type ButtonProps = {
 	onPress?: () => void;
 	/** Extra classes for the button itself: the layout and the width. */
 	className?: string;
-	/** Extra classes for the label: colour, size, weight. Text utilities in `className` do not reach it: on native `Text` does not inherit. */
+	/** Extra classes for the label: colour, size, weight. On native, text utilities in `className` do not reach it (`Text` does not inherit). */
 	labelClassName?: string;
 	/** What a screen reader says. Needed when the button only holds an icon. */
 	accessibilityLabel?: string;
@@ -37,4 +37,10 @@ export type ButtonProps = {
 	children?: ReactNode;
 };
 
-export type ButtonSkeletonProps = { size?: ButtonSize; className?: string };
+/** The grey placeholder shown while a button loads. */
+export type ButtonSkeletonProps = {
+	/** The height of the button it stands for. */
+	size?: ButtonSize;
+	/** The width and the layout. */
+	className?: string;
+};

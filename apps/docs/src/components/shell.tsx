@@ -42,14 +42,25 @@ const systemDark = {
 	get: () => matchMedia('(prefers-color-scheme: dark)').matches,
 };
 
-/** Dark follows the system until the button is used. The class goes on <html>, as the theme expects. */
+/**
+ * Dark follows the system until the button is used. The class goes on <html>, as the theme expects. Until then the early
+ * script of the page owns it: touching it while the page hydrates would flash it off and on.
+ */
 const useDark = () => {
 	const system = useSyncExternalStore(systemDark.subscribe, systemDark.get, () => false);
 	const [chosen, setChosen] = useState<boolean | null>(null);
 	const dark = chosen ?? system;
 	useEffect(() => {
-		document.documentElement.classList.toggle('dark', dark);
-	}, [dark]);
+		const html = document.documentElement.classList;
+		if (chosen !== null) {
+			html.toggle('dark', chosen);
+			return;
+		}
+		const query = matchMedia('(prefers-color-scheme: dark)');
+		const follow = () => html.toggle('dark', query.matches);
+		query.addEventListener('change', follow);
+		return () => query.removeEventListener('change', follow);
+	}, [chosen]);
 	return [dark, setChosen] as const;
 };
 
@@ -140,7 +151,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
 			<div className="lg:grid lg:grid-cols-[268px_minmax(0,1fr)]">
 				<aside className={menu ? 'block' : 'max-lg:hidden'}>
 					<div className="lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:overflow-y-auto">
-						<Menu slug={slug} />
+						<Menu slug={slug} onGo={() => setMenuAt(null)} />
 					</div>
 				</aside>
 				<div

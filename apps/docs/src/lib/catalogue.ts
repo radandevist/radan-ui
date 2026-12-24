@@ -44,6 +44,12 @@ export const groups: { title: string; words: string; items: string[] }[] = [
 	},
 ];
 
+/** The section a page belongs to, for the search results and the breadcrumb. */
+export const sectionOf = (slug: string) => (slug.startsWith('components/') ? 'Components' : 'Start');
+
+/** The lead of a page when the other platform is chosen, for the pages whose lead depends on it. */
+export const nativeLead = new Map([['install', 'For an Expo app with NativeWind 5.']]);
+
 export const slugOf = (name: string) => kebab(name.replace('TanStack adapter', 'tanstack-router'));
 export const isWritten = (slug: string) => written.has(slug);
 

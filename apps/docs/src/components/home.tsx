@@ -1,6 +1,7 @@
 import { groups, isWritten, slugOf, start } from '@/lib/catalogue';
 import { installCommand } from '@/lib/install';
 import { usePlatform } from '@/lib/platform';
+import { Button } from '@radandevist/radan-ui/button';
 import { Link } from '@tanstack/react-router';
 
 import { useCopy } from './code';
@@ -47,13 +48,9 @@ export const Home = () => {
 			</p>
 			<div className="mt-8 flex max-w-2xl items-center gap-2 rounded-card border border-border pl-4">
 				<code className="min-w-0 flex-1 overflow-x-auto py-3.5 font-mono text-sm whitespace-nowrap">{command}</code>
-				<button
-					type="button"
-					onClick={copy}
-					className="mr-1.5 h-10 cursor-pointer rounded-lg px-3 text-sm text-foreground-secondary hover:bg-foreground/6"
-				>
+				<Button variant="ghost" size="sm" className="mr-1.5" onPress={copy}>
 					{label}
-				</button>
+				</Button>
 			</div>
 			<div className="mt-16 grid gap-x-16 gap-y-14 md:grid-cols-2">
 				<section>

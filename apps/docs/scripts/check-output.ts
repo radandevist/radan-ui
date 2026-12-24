@@ -2,10 +2,20 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { order } from '../src/lib/catalogue.ts';
+
 const out = new URL('../.output/public/', import.meta.url).pathname;
 const read = (file: string) => readFileSync(join(out, file), 'utf8');
 const problems: string[] = [];
 const expect = (ok: boolean, what: string) => ok || problems.push(what);
+
+// Every page of the menu is a folder with its index.html: GitHub Pages has no fallback, so a missing one is a 404.
+for (const { slug } of order) {
+	expect(existsSync(join(out, slug, 'index.html')), `${join(slug, 'index.html')} is missing`);
+}
+
+// An unknown address gets 404.html: the site shell, which shows « Page not found » once the router has run.
+expect(existsSync(join(out, '404.html')) && /<header/.test(read('404.html')), '404.html is missing or has no layout');
 
 // Every page has its Markdown twin, with the options table and the example code, and no JSX left.
 for (const file of ['index.md', 'install.md', 'components/button.md', 'llms-full.txt']) {
@@ -19,6 +29,10 @@ expect(/\| Option \| Type \| Default \| Explanation \|/.test(button), 'button.md
 expect(
 	/\| `loading` \| `boolean` \| `false` \| .*spinner/.test(button),
 	'button.md has no row for loading, with its explanation',
+);
+expect(
+	/\| `Button\.Skeleton` \| `part` \|/.test(button) && /\| `size` \| `[^`]*, on Button\.Skeleton` \|/.test(button),
+	'button.md has no row for the part Button.Skeleton and its options',
 );
 expect(
 	/```tsx\nimport \{ Button \} from '@radandevist\/radan-ui\/button';/.test(button),
@@ -40,6 +54,19 @@ const records = Object.values(search.docs.docs);
 expect(
 	records.some((r) => r.type === 'heading' && r.content === 'loading' && r.url === '/components/button#o-loading'),
 	'the search index has no option « loading »',
+);
+
+// The pages of a static site fetch their data under the base, not from the root of the domain.
+const scripts = readdirSync(join(out, 'assets')).filter((f) => f.endsWith('.js'));
+expect(
+	scripts.some((f) => /fetch\(`\/radan-ui\/`\s*\+/.test(read(join('assets', f)))),
+	'no script fetches the static cache under /radan-ui/ (the static-cache-base patch)',
+);
+
+// No raw site tag (`<Playground … />`) in the index.
+expect(
+	!records.some((r) => r.content.trimStart().startsWith('<')),
+	'the search index holds raw JSX: ' + records.find((r) => r.content.trimStart().startsWith('<'))?.content,
 );
 
 // Every asset link of every page starts with the base: a link to the domain root breaks on GitHub Pages.

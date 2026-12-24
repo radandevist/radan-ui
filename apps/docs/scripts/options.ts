@@ -1,37 +1,26 @@
-// Reads the options of every component page from its contract, so the docs never copy them by hand.
-// Convention: content/docs/components/<name>.mdx  <-  packages/radan-ui/src/components/<name>/<name>.contract.ts, type <Name>Props.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+// Reads the options of every component page from its contracts, so the docs never copy them by hand.
+// The page lists the types to document in its frontmatter, root first, then the compound parts:
+//   types: ButtonProps, ButtonSkeletonProps as Button.Skeleton
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-import { createGenerator } from 'fumadocs-typescript';
+import { parseTypes, type Row, readTypes } from './read-contract.ts';
 
-const root = new URL('../../../packages/radan-ui/', import.meta.url);
-const generator = createGenerator({ tsconfigPath: new URL('tsconfig.json', root).pathname });
-const pascal = (s: string) => s.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
-
-const options: Record<string, unknown[]> = {};
+const options: Record<string, Row[]> = {};
 const captures: string[] = [];
-for (const file of readdirSync(new URL('../content/docs/components/', import.meta.url)).filter((f) =>
-	f.endsWith('.mdx'),
-)) {
+const dir = new URL('../content/docs/components/', import.meta.url);
+for (const file of readdirSync(dir).filter((f) => f.endsWith('.mdx'))) {
 	const name = file.replace(/\.mdx?$/, '');
 	if (existsSync(new URL(`../public/captures/${name}.jpg`, import.meta.url))) {
 		captures.push(name);
 	}
-	const path = new URL(`src/components/${name}/${name}.contract.ts`, root).pathname;
-	const [doc] = await generator.generateDocumentation({ path }, `${pascal(name)}Props`);
-	if (!doc) {
-		throw new Error(`No ${pascal(name)}Props in ${path}`);
+	const line = /^types:\s*(.+)$/m.exec(readFileSync(new URL(file, dir), 'utf8'))?.[1];
+	if (!line) {
+		throw new Error(`${file} has no \`types:\` line in its frontmatter`);
 	}
-	options[name] = doc.entries.map((e) => ({
-		name: e.name,
-		type: e.type.replace(/ \| undefined$/, '').replace(/^\((.*)\)$/, '$1'),
-		required: e.required,
-		default: e.tags.find((t) => t.name === 'default')?.text.trim(),
-		text: e.description.trim(),
-	}));
+	options[name] = await readTypes(name, parseTypes(line));
 }
 mkdirSync(new URL('../src/generated/', import.meta.url), { recursive: true });
-type Generated = Record<string, unknown[]> | string[];
+type Generated = Record<string, Row[]> | string[];
 const write = (file: string, data: Generated) =>
 	writeFileSync(new URL(`../src/generated/${file}`, import.meta.url), `${JSON.stringify(data, null, '\t')}\n`);
 write('options.json', options);

@@ -40,10 +40,16 @@ export default defineConfig({
 		{
 			name: 'static-cache-base',
 			enforce: 'pre',
-			transform: (code, id) =>
-				id.includes('staticFunctionMiddleware')
-					? code.replace('fetch(url', 'fetch(import.meta.env.BASE_URL + url.slice(1)')
-					: undefined,
+			transform: (code, id) => {
+				if (!id.includes('start-static-server-functions') || !id.includes('staticFunctionMiddleware')) {
+					return undefined;
+				}
+				const patched = code.replace('fetch(url', 'fetch(import.meta.env.BASE_URL + url.slice(1)');
+				if (patched === code) {
+					throw new Error('static-cache-base: `fetch(url` is gone from staticFunctionMiddleware, update the patch');
+				}
+				return patched;
+			},
 		},
 		mdx(),
 		tailwindcss(),

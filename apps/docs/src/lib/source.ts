@@ -10,5 +10,5 @@ export const source = loader(docs.toFumadocsSource(), { baseUrl: '/' });
 export const docsLlms = llms(source, {
 	renderUrl: (node) => import.meta.env.BASE_URL.replace(/\/$/, '') + node.url,
 	renderPage: async (page) =>
-		`# ${page.data.title} (${page.url})\n\n${page.data.description ?? ''}\n\n${await (await import('./markdown')).toMarkdown(await page.data.getText('processed'))}`,
+		`# ${page.data.title} (${import.meta.env.BASE_URL.replace(/\/$/, '')}${page.url})\n\n${page.data.description ?? ''}\n\n${await (await import('./markdown')).toMarkdown(await page.data.getText('processed'))}`,
 });

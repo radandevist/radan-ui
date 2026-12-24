@@ -4,6 +4,9 @@ import { createFileRoute } from '@tanstack/react-router';
 import { createFromSource } from 'fumadocs-core/search/server';
 
 // Pages and their headings, plus every option of a component page: `loading` finds Button, and lands on it.
+// The text of a page that is only a site tag (`<Playground of="button" />`) says nothing: keep it out.
+const isTag = (content: string) => /^<[A-Z]\w*[ />]/.test(content.trim());
+
 const server = createFromSource(source, {
 	language: 'english',
 	buildIndex: async (page) => {
@@ -15,8 +18,11 @@ const server = createFromSource(source, {
 			description: page.data.description,
 			url: page.url,
 			structuredData: {
-				headings: [...data.headings, ...options.map((o) => ({ id: `o-${o.name}`, content: o.name }))],
-				contents: [...data.contents, ...options.map((o) => ({ heading: `o-${o.name}`, content: o.text }))],
+				headings: [...data.headings, ...options.map((o) => ({ id: o.id, content: o.label }))],
+				contents: [
+					...data.contents.filter((c) => !isTag(c.content)),
+					...options.filter((o) => o.text).map((o) => ({ heading: o.id, content: o.text })),
+				],
 			},
 		};
 	},

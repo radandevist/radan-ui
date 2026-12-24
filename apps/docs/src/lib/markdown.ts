@@ -18,7 +18,7 @@ const playground = (of: string) => {
 	const { live, rest } = split(options, config.controls);
 	const rows = [...live, ...rest].map(
 		(o) =>
-			`| \`${o.name}\` | \`${cell(typeOf(o, config.controls[o.name]))}\` | ${o.default ? `\`${cell(o.default)}\`` : ''} | ${o.required ? '**Required.** ' : ''}${cell(o.text)} |`,
+			`| \`${o.name}\` | \`${cell(typeOf(o, config.controls[o.key]))}\` | ${o.default ? `\`${cell(o.default)}\`` : ''} | ${o.required ? '**Required.** ' : ''}${cell(o.text)} |`,
 	);
 	return [
 		'## Example',

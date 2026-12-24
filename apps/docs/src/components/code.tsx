@@ -1,4 +1,5 @@
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { Button } from '@radandevist/radan-ui/button';
+import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
 
 const kind = (m: RegExpMatchArray) => {
 	if (m[1]) {
@@ -30,19 +31,30 @@ export const paint = (code: string) => {
 	return out;
 };
 
-/** The label of a copy button and the function to call: it says what happened, then goes back. */
+/**
+ * The label of a copy button and the function to call: it says what happened, then goes back. The clipboard is written
+ * in the click itself, with the text still pending: Safari refuses a write that comes after an await.
+ */
 export const useCopy = (get: () => string | Promise<string>, idle: string): [string, () => void] => {
 	const [message, setMessage] = useState('');
+	const timer = useRef(0);
 	return [
 		message || idle,
 		async () => {
+			clearTimeout(timer.current);
 			try {
-				await navigator.clipboard.writeText(await get());
+				const text = Promise.resolve(get());
+				if (!('ClipboardItem' in window)) {
+					await navigator.clipboard.writeText(await text);
+				} else {
+					const blob = text.then((t) => new Blob([t], { type: 'text/plain' }));
+					await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+				}
 				setMessage('Copied');
 			} catch {
-				setMessage('Copy is blocked here');
+				setMessage('Copy failed');
 			}
-			setTimeout(() => setMessage(''), 1500);
+			timer.current = window.setTimeout(() => setMessage(''), 1500);
 		},
 	];
 };
@@ -53,13 +65,9 @@ export const CodeBlock = ({ title, children }: { title?: string; children: strin
 		<div className="code mt-4 overflow-hidden rounded-card border border-border">
 			<div className="flex h-10 items-center justify-between pr-1.5 pl-4 text-[13px] text-muted-foreground">
 				<span>{title}</span>
-				<button
-					type="button"
-					onClick={copy}
-					className="h-8 cursor-pointer rounded-md px-2.5 hover:bg-foreground/6 hover:text-foreground"
-				>
+				<Button variant="ghost" size="sm" onPress={copy}>
 					{label}
-				</button>
+				</Button>
 			</div>
 			<pre className="overflow-x-auto px-4 pb-4 font-mono text-[13.5px] leading-6">
 				<code>{paint(children)}</code>
