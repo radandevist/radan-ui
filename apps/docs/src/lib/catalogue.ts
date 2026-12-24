@@ -60,9 +60,12 @@ export const componentName = (slug: string) => groups.flatMap((g) => g.items).fi
 /** Why a component has no native version (and the issue that follows it), or nothing when it has one. `web-only.json` lists the ones that will get one, `headless.json` the ones that never do. */
 export const webOnlyOf = (slug: string) => {
 	const entry = entryOf(slug);
-	return Object.entries<{ reason: string; issue?: string }>({ ...webOnly, ...headless }).find(
-		([k]) => k === entry,
-	)?.[1];
+	const never = Object.entries<{ reason: string }>(headless).find(([k]) => k === entry)?.[1];
+	// A component that will never be native has no work to follow: keep the reason only.
+	if (never) {
+		return { reason: never.reason };
+	}
+	return Object.entries<{ reason: string; issue?: string }>(webOnly).find(([k]) => k === entry)?.[1];
 };
 export const isWritten = (slug: string) => written.includes(slug);
 

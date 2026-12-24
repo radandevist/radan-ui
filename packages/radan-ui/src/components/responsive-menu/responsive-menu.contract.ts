@@ -108,7 +108,7 @@ export type ResponsiveMenuOptionSkeletonProps = ResponsiveMenuPartProps;
 
 /** The bone of the icon: the 20 px slot. */
 export type ResponsiveMenuIconSkeletonProps = {
-	/** Ignored: the icon bone is always 20 px wide. */
+	/** Kept for compatibility, has no effect: the icon bone is always 20 px wide. */
 	width?: string;
 	/** Extra classes. */
 	className?: string;
