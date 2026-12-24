@@ -1,10 +1,18 @@
 import { Bone } from '@radandevist/radan-ui/bone';
 import { BoneRegion } from '@radandevist/radan-ui/bone-region';
 
-import { definePlayground, quote, text } from './kit';
+import { definePlayground, pick, quote } from './kit';
 
 export default definePlayground({
-	controls: { className: text('h-6 w-48 rounded-md') },
+	controls: {
+		className: pick(
+			'h-6 w-48 rounded-md',
+			'h-6 w-48 rounded-md',
+			'h-9 w-32 rounded-md',
+			'h-6 w-24 rounded-full',
+			'h-14 w-14 rounded-xl',
+		),
+	},
 	view: (v) => (
 		<BoneRegion className="w-full max-w-xs">
 			<Bone className={String(v.className)} />

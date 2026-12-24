@@ -10,7 +10,7 @@ export type Found = { id: string; url: string; type: string; content: string };
 const plain = (text: string) => text.replace(/`/g, '');
 /** A sentence that the other platform shows and this one does not. */
 const foreign = (text: string, platform: 'web' | 'native') => {
-	const c = plain(text).trim();
+	const c = plain(text).replace(/\s+/g, ' ').trim();
 	const here: string[] = only[platform];
 	return !here.includes(c) && only[platform === 'web' ? 'native' : 'web'].includes(c);
 };

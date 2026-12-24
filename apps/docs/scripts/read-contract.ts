@@ -160,6 +160,10 @@ export const readTypes = async (component: string, types: { type: string; part?:
 	const taken = new Set(rows.map((r) => r.id).filter((id, i, all) => all.indexOf(id) !== i));
 	return rows.map((r) => {
 		const on = r.web ? 'web' : 'native';
-		return taken.has(r.id) ? { ...r, id: `${r.id}-${on}`, label: r.label.replace(/\)$/, `, ${on})`) } : r;
+		if (!taken.has(r.id)) {
+			return r;
+		}
+		const label = r.label.endsWith(')') ? r.label.replace(/\)$/, `, ${on})`) : `${r.label} (${on})`;
+		return { ...r, id: `${r.id}-${on}`, label };
 	});
 };

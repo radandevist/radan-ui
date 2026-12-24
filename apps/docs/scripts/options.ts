@@ -19,12 +19,12 @@ const plain = (line: string) =>
 		.trim();
 const collect = (text: string) => {
 	for (const [, platform, body] of text.matchAll(/<Platform (web|native)>\n([\s\S]*?)<\/Platform>/g)) {
-		const prose = body!.replace(/```[\s\S]*?```/g, '');
+		const prose = body!.replace(/```[\s\S]*?```/g, '').replace(/^\s*<\/?\w[^>]*>\s*$/gm, '\n');
 		// SAFETY: the regex only matches `web` or `native`.
 		only[platform as 'web' | 'native'].push(
 			...prose
-				.split('\n')
-				.map(plain)
+				.split(/\n\s*\n/)
+				.map((p) => plain(p.replace(/\s+/g, ' ')))
 				.filter((l) => l && !l.startsWith('<') && !l.startsWith('#')),
 		);
 	}

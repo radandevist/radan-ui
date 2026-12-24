@@ -8,12 +8,12 @@ export default definePlayground({
 	controls: { label: text('Loading…') },
 	view: (v) => (
 		<div className="w-full max-w-xs">
-			<BoneRegion label={String(v.label)}>
+			<BoneRegion label={String(v.label) || undefined}>
 				<BoneTextLine size="title" width="w-2/3" />
 				<BoneText lines={2} />
 			</BoneRegion>
 			{/* Not part of the code: the label is never seen, so the example says it. */}
-			<p className="mt-4 text-sm text-muted-foreground">A screen reader says: « {String(v.label)} »</p>
+			<p className="mt-4 text-sm text-muted-foreground">A screen reader says: « {String(v.label) || 'Loading…'} »</p>
 		</div>
 	),
 	code: (_v, attrs) =>
