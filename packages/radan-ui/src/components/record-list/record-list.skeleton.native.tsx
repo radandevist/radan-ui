@@ -57,15 +57,15 @@ export const RecordListActionSkeleton = ({ className, children }: RecordListActi
 );
 
 export const RecordListItemSkeleton = ({ className, children }: RecordListItemSkeletonProps) => {
-	const slots = slotsOf(children, RecordListLeadSkeleton, RecordListActionSkeleton);
-	if (!slots) {
+	const { lead, action, content, beside } = slotsOf(children, RecordListLeadSkeleton, RecordListActionSkeleton);
+	if (!beside) {
 		return <View className={cn(recordListItem, 'flex-row', className)}>{children}</View>;
 	}
 	return (
-		<View className={cn(recordListSlotted, 'flex-row')}>
-			{slots.lead}
-			<View className={cn(recordListItem, 'flex-row', recordListItemBeside, className)}>{slots.content}</View>
-			{slots.action}
+		<View className={cn(recordListSlotted, 'flex-row', className)}>
+			{lead}
+			<View className={cn(recordListItem, 'flex-row', recordListItemBeside)}>{content}</View>
+			{action}
 		</View>
 	);
 };

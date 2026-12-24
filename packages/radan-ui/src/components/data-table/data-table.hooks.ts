@@ -75,7 +75,10 @@ export const useScrollbarWidth = (frame: HTMLElement | null, scroller: HTMLEleme
 		// A scrollbar that comes or goes changes the content box, so the observer sees it.
 		const observer = new ResizeObserver(measure);
 		observer.observe(scroller);
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+			frame.style.removeProperty('--table-scrollbar');
+		};
 	}, [frame, scroller]);
 };
 

@@ -6,7 +6,7 @@ export const table = 'w-full table-fixed border-separate border-spacing-0 text-s
 export const frame =
 	'isolate hidden min-h-[320px] flex-1 flex-col overflow-clip rounded-card border border-border bg-background md:flex';
 /** The pinned header and totals: narrower than the frame by the rows' vertical scrollbar, so the columns stay aligned. */
-export const besideScrollbar = 'mr-(--table-scrollbar,0px)';
+export const besideScrollbar = 'me-(--table-scrollbar,0px)';
 /** The header cell, shared by the real head and its skeleton. */
 export const headCell =
 	'sticky top-0 z-3 h-10 truncate border-r border-b border-border bg-background px-2 text-left font-medium last:border-r-0';

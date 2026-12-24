@@ -14,6 +14,7 @@ export type RecordListProps = RecordListPartProps;
 /**
  * One row: a title, a status and details. It is static text, or one button when it has `onPress`. A `RecordList.Lead` and a
  * `RecordList.Action` stand beside that button: write them as direct children of the row (a fragment is fine).
+ * `className` covers the whole row, its lead and its action included.
  */
 export type RecordListItemProps = RecordListPartProps & {
 	/**
@@ -32,9 +33,17 @@ export type RecordListStatusProps = RecordListPartProps;
 /** The muted line under the title: a few facts joined with dots. Two lines at most, then cut. */
 export type RecordListDetailsProps = RecordListPartProps;
 
-/** What stands before a row, outside its button: a checkbox. Give the control its own accessible name. */
+/**
+ * What stands before a row, outside its button: a checkbox. Give the control its own accessible name.
+ * Write it as a direct child of `RecordList.Item` (a fragment is fine): wrapped in a component of yours, it would land
+ * inside the button.
+ */
 export type RecordListLeadProps = RecordListPartProps;
-/** What stands after a row, outside its button: the button of a menu, a switch. Give the control its own accessible name. */
+/**
+ * What stands after a row, outside its button: the button of a menu, a switch. Give the control its own accessible name.
+ * Write it as a direct child of `RecordList.Item` (a fragment is fine): wrapped in a component of yours, it would land
+ * inside the button.
+ */
 export type RecordListActionProps = RecordListPartProps;
 
 /** The skeleton of a list is a loading region: it holds the skeletons of the rows. */

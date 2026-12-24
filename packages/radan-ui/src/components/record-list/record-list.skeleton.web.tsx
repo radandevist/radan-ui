@@ -46,15 +46,15 @@ export const RecordListActionSkeleton = ({ className, children }: RecordListActi
 );
 
 export const RecordListItemSkeleton = ({ className, children }: RecordListItemSkeletonProps) => {
-	const slots = slotsOf(children, RecordListLeadSkeleton, RecordListActionSkeleton);
-	if (!slots) {
+	const { lead, action, content, beside } = slotsOf(children, RecordListLeadSkeleton, RecordListActionSkeleton);
+	if (!beside) {
 		return <div className={cn(recordListItem, className)}>{children}</div>;
 	}
 	return (
-		<div className={recordListSlotted}>
-			{slots.lead}
-			<div className={cn(recordListItem, recordListItemBeside, className)}>{slots.content}</div>
-			{slots.action}
+		<div className={cn(recordListSlotted, className)}>
+			{lead}
+			<div className={cn(recordListItem, recordListItemBeside)}>{content}</div>
+			{action}
 		</div>
 	);
 };

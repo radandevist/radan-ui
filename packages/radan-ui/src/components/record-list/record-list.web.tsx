@@ -48,24 +48,26 @@ const RecordListAction = ({ className, children }: RecordListPartProps) => (
  * `Action` stand beside that button in the `li`: a control in a button would be invalid and out of a keyboard's reach.
  */
 const RecordListItem = ({ onPress, accessibilityLabel, className, children }: RecordListItemProps) => {
-	const slots = slotsOf(children, RecordListLead, RecordListAction);
-	const box = cn(recordListItem, onPress && recordListButton, slots && recordListItemBeside, className);
-	const content = slots ? slots.content : children;
-	const button = onPress && (
-		<button type="button" aria-label={accessibilityLabel} onClick={onPress} className={box}>
-			{content}
-		</button>
-	);
-	if (slots) {
-		return (
-			<li className={recordListSlotted}>
-				{slots.lead}
-				{button ?? <div className={box}>{content}</div>}
-				{slots.action}
-			</li>
-		);
+	const { lead, action, content, beside } = slotsOf(children, RecordListLead, RecordListAction);
+	const box = cn(recordListItem, onPress && recordListButton, beside ? recordListItemBeside : className);
+	const row = beside ? cn(recordListSlotted, className) : undefined;
+	if (!onPress && !beside) {
+		return <li className={box}>{content}</li>;
 	}
-	return button ? <li>{button}</li> : <li className={box}>{content}</li>;
+	// One tree with and without the slots: the button keeps its place, so its focus, when a selection mode adds a lead.
+	return (
+		<li className={row}>
+			{lead}
+			{onPress ? (
+				<button type="button" aria-label={accessibilityLabel} onClick={onPress} className={box}>
+					{content}
+				</button>
+			) : (
+				<div className={box}>{content}</div>
+			)}
+			{action}
+		</li>
+	);
 };
 
 const RecordListTitle = ({ className, children }: RecordListPartProps) => (

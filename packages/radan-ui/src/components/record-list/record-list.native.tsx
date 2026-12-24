@@ -47,29 +47,28 @@ const RecordListAction = ({ className, children }: RecordListPartProps) => (
 
 /** A row: static, or with `onPress` one Pressable (role button) holding the whole row, a `Lead` and an `Action` beside it. */
 const RecordListItem = ({ onPress, accessibilityLabel, className, children }: RecordListItemProps) => {
-	const slots = slotsOf(children, RecordListLead, RecordListAction);
-	const beside = slots && recordListItemBeside;
-	const content = slots ? slots.content : children;
+	const { lead, action, content, beside } = slotsOf(children, RecordListLead, RecordListAction);
+	const own = beside ? recordListItemBeside : className;
 	const row = onPress ? (
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={accessibilityLabel}
 			onPress={onPress}
-			className={cn(recordListItem, 'flex-row', recordListNativePressed, beside, className)}
+			className={cn(recordListItem, 'flex-row', recordListNativePressed, own)}
 		>
 			{content}
 		</Pressable>
 	) : (
-		<View className={cn(recordListItem, 'flex-row', beside, className)}>{content}</View>
+		<View className={cn(recordListItem, 'flex-row', own)}>{content}</View>
 	);
-	if (!slots) {
+	if (!beside) {
 		return row;
 	}
 	return (
-		<View className={cn(recordListSlotted, 'flex-row')}>
-			{slots.lead}
+		<View className={cn(recordListSlotted, 'flex-row', className)}>
+			{lead}
 			{row}
-			{slots.action}
+			{action}
 		</View>
 	);
 };

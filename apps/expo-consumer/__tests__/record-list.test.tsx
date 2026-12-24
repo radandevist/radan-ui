@@ -163,7 +163,7 @@ test('Lead and Action stand outside the row button, before and after it, each wi
 	await render(
 		<View testID="wrap">
 			<RecordList>
-				<RecordList.Item onPress={onPress}>
+				<RecordList.Item onPress={onPress} className="bg-secondary">
 					<RecordList.Action>
 						<Pressable accessibilityRole="button" accessibilityLabel="Actions of V-118" onPress={onMenu} />
 					</RecordList.Action>
@@ -179,6 +179,8 @@ test('Lead and Action stand outside the row button, before and after it, each wi
 	const slotted = frame.children[0] as Node;
 	expect(style(slotted)).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
 	expect(slotted.children).toHaveLength(3);
+	// The caller's class covers the whole row, its lead and its action included.
+	expect(style(slotted).backgroundColor).toBeTruthy();
 	const main = screen.getByRole('button', { name: 'V-118' });
 	expect(slotted.children[1]).toBe(main);
 	expect(style(main)).toMatchObject({ flexGrow: 1, minHeight: 44 });

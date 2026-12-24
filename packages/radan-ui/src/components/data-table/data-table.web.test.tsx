@@ -306,12 +306,26 @@ describe('DataTable slots', () => {
 			},
 		);
 		const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(15);
-		const { container } = render(<Plain />);
+		const table = (withRows: boolean) => (
+			<DataTable columns={columns}>
+				<DataTable.Table>
+					<DataTable.Head />
+					{withRows && <DataTable.Body />}
+				</DataTable.Table>
+			</DataTable>
+		);
+		const { container, rerender } = render(table(true));
 		const frame = container.querySelector<HTMLElement>('.rounded-card')!;
 		resize();
 		expect(frame.style.getPropertyValue('--table-scrollbar')).toBe('15px');
 		width.mockReturnValue(0);
 		resize();
+		expect(frame.style.getPropertyValue('--table-scrollbar')).toBe('');
+		// The rows leave while the frame stays: the width goes with them.
+		width.mockReturnValue(15);
+		resize();
+		rerender(table(false));
+		expect(container.querySelector('.rounded-card')).toBe(frame);
 		expect(frame.style.getPropertyValue('--table-scrollbar')).toBe('');
 		width.mockRestore();
 		vi.unstubAllGlobals();

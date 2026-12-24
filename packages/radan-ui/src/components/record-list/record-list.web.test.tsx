@@ -146,7 +146,9 @@ test('Lead and Action stand outside the row button, in reading order, each with 
 	fireEvent.click(main);
 	expect(onPress).toHaveBeenCalledTimes(1);
 	expect(main.className).toContain('min-h-11');
-	expect(main.className).toContain('bg-card');
+	// The caller's class covers the whole row: a selected row's colour reaches its checkbox and its menu.
+	expect(main.closest('li')!.className).toContain('bg-card');
+	expect(main.className).not.toContain('bg-card');
 	expect(main.className).not.toContain('w-full');
 });
 
@@ -160,7 +162,7 @@ test('Lead and Action on a static row: the row is no button', () => {
 test('the skeletons of Lead and Action: same boxes as the real ones, one bone each, or your own bone', () => {
 	const { container } = render(
 		<RecordList.Skeleton>
-			<RecordList.Item.Skeleton>
+			<RecordList.Item.Skeleton className="bg-card">
 				<RecordList.Lead.Skeleton />
 				<RecordList.Title.Skeleton />
 				<RecordList.Action.Skeleton />
@@ -181,4 +183,30 @@ test('the skeletons of Lead and Action: same boxes as the real ones, one bone ea
 	expect(first!.querySelectorAll('.animate-pulse')).toHaveLength(3);
 	expect(second!.querySelectorAll('.animate-pulse')).toHaveLength(1);
 	expect(screen.getByTestId('own')).toBeTruthy();
+});
+
+test('a Lead or an Action that comes and goes keeps the row button, and its focus', () => {
+	const list = (selecting: boolean) => (
+		<RecordList>
+			<RecordList.Item onPress={() => {}}>
+				{selecting && (
+					<RecordList.Lead>
+						<input type="checkbox" aria-label="Select A" />
+					</RecordList.Lead>
+				)}
+				<RecordList.Title>A</RecordList.Title>
+			</RecordList.Item>
+		</RecordList>
+	);
+	const { rerender } = render(list(false));
+	const button = screen.getByRole('button', { name: 'A' });
+	const title = screen.getByText('A');
+	button.focus();
+	for (const selecting of [true, false]) {
+		rerender(list(selecting));
+		expect(screen.queryAllByRole('checkbox')).toHaveLength(selecting ? 1 : 0);
+		expect(screen.getByRole('button', { name: 'A' })).toBe(button);
+		expect(screen.getByText('A')).toBe(title);
+		expect(document.activeElement).toBe(button);
+	}
 });
