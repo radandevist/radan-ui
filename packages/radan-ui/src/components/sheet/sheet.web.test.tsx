@@ -212,3 +212,16 @@ test('a header inside a form is filled with the sheet surface', async () => {
 	expect(dialog.className).toContain('[--sheet-surface:var(--color-background)]');
 	expect(dialog.className).toContain('bg-(--sheet-surface)');
 });
+
+test('a z-* class of the caller still replaces the layer of the sheet', async () => {
+	render(
+		<Sheet open onOpenChange={() => {}}>
+			<Sheet.Content title="Filters" className="z-80">
+				<Sheet.Title />
+			</Sheet.Content>
+		</Sheet>,
+	);
+	const dialog = await screen.findByRole('dialog');
+	expect(dialog.className).toContain('z-80');
+	expect(dialog.className).not.toContain('--sheet-layer');
+});

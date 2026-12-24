@@ -165,7 +165,12 @@ const DropdownContent = ({ title, className, children }: ResponsiveMenuContentPr
 	const { value, pick, align } = useMenu();
 	return (
 		<Menu.Portal>
-			<Menu.Positioner className="isolate z-50 outline-none" align={align} sideOffset={4} collisionPadding={16}>
+			<Menu.Positioner
+				className="isolate z-(--menu-layer,50) outline-none"
+				align={align}
+				sideOffset={4}
+				collisionPadding={16}
+			>
 				<Menu.Popup
 					data-slot="responsive-menu-content"
 					data-mode="dropdown"

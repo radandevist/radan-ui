@@ -2,14 +2,15 @@
 // Every class is a static literal (Tailwind reads the source). Motion: the app's `--duration-*` / `--surface-ease-*`
 // variables when it defines them (ShopKartOS does, per transition style), else these defaults; reduced motion = a plain fade.
 
-/** The sheet's backdrop. */
+/** The sheet's backdrop. Web: the backdrop and the sheet share one layer, the `--sheet-layer` variable (50 unless the app
+ * sets it on `:root`: both are portaled to the body). */
 export const sheetBackdrop =
-	'fixed inset-0 z-50 bg-black/35 transition-opacity duration-[var(--duration-backdrop,200ms)] ease-[var(--surface-ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:opacity-0 data-ending-style:ease-[var(--surface-ease-exit,cubic-bezier(0.4,0,1,1))] data-starting-style:opacity-0';
+	'fixed inset-0 z-(--sheet-layer,50) bg-black/35 transition-opacity duration-[var(--duration-backdrop,200ms)] ease-[var(--surface-ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:opacity-0 data-ending-style:ease-[var(--surface-ease-exit,cubic-bezier(0.4,0,1,1))] data-starting-style:opacity-0';
 
 /** The sheet: rises from the bottom, 22 px top corners, the page's own surface. The fill is the `--sheet-surface`
  * variable: an app changes the sheet's surface (and its header's) by setting it. */
 export const sheetPopup =
-	'fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-[22px] [--sheet-surface:var(--color-background)] bg-(--sheet-surface) p-[6px_8px_calc(12px+env(safe-area-inset-bottom))] text-foreground shadow-[0_-12px_40px_-12px_rgb(0_0_0/30%)] outline-none transition-[translate,opacity] duration-[var(--duration-sheet-enter,320ms)] ease-[var(--surface-ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:translate-y-full data-ending-style:duration-[var(--duration-sheet-exit,200ms)] data-ending-style:ease-[var(--surface-ease-exit,cubic-bezier(0.4,0,1,1))] data-starting-style:translate-y-full motion-reduce:duration-120 motion-reduce:data-ending-style:translate-y-0 motion-reduce:data-ending-style:opacity-0 motion-reduce:data-ending-style:duration-100 motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-starting-style:opacity-0';
+	'fixed inset-x-0 bottom-0 z-(--sheet-layer,50) flex flex-col rounded-t-[22px] [--sheet-surface:var(--color-background)] bg-(--sheet-surface) p-[6px_8px_calc(12px+env(safe-area-inset-bottom))] text-foreground shadow-[0_-12px_40px_-12px_rgb(0_0_0/30%)] outline-none transition-[translate,opacity] duration-[var(--duration-sheet-enter,320ms)] ease-[var(--surface-ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:translate-y-full data-ending-style:duration-[var(--duration-sheet-exit,200ms)] data-ending-style:ease-[var(--surface-ease-exit,cubic-bezier(0.4,0,1,1))] data-starting-style:translate-y-full motion-reduce:duration-120 motion-reduce:data-ending-style:translate-y-0 motion-reduce:data-ending-style:opacity-0 motion-reduce:data-ending-style:duration-100 motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-starting-style:opacity-0';
 
 /** The grab zone: spans the sheet's width, a 4 px bar alone is too thin to catch. */
 export const sheetGrab = '-mx-2 -mt-1.5 shrink-0 touch-none pt-2.5 pb-1.5 select-none';

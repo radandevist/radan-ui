@@ -17,7 +17,10 @@ export type ResponsiveMenuProps = {
 export type ResponsiveMenuContentProps = {
 	/** The accessible name of the sheet and the dropdown (required, so both are always named); a bare `<ResponsiveMenu.Title />` draws it. */
 	title: string;
-	/** Classes for the surface: the sheet below `md`, the dropdown from `md` (e.g. `min-w-[max(220px,var(--anchor-width))]`). */
+	/**
+	 * Classes for the surface: the sheet below `md`, the dropdown from `md` (e.g. `min-w-[max(220px,var(--anchor-width))]`).
+	 * Web: to change their layer, set `--sheet-layer` (the sheet) and `--menu-layer` (the dropdown) on `:root`; default 50.
+	 */
 	className?: string;
 	/** The sheet's tallest height (a CSS length): its options scroll beyond it. Default `80vh`. */
 	maxHeight?: string;

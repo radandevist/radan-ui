@@ -321,6 +321,16 @@ with a dev warning; so does a second direct header. The fill is the `--sheet-sur
 `Sheet.Content` to change the sheet's surface and its header's. A provider the header's content needs (a form context)
 wraps the whole `Sheet`.
 
+Layers (web): the sheet and its backdrop sit at `z-index: 50`, the `ResponsiveMenu` dropdown too. If your app has a
+higher surface that opens them (a drawer at 80), raise them once, on `:root`: they are portaled to the body.
+
+```css
+:root {
+	--sheet-layer: 90; /* Sheet, its backdrop, and the ResponsiveMenu sheet below `md` */
+	--menu-layer: 90; /* the ResponsiveMenu dropdown from `md` */
+}
+```
+
 ```tsx
 <Sheet open={open} onOpenChange={setOpen}>
 	<Sheet.Trigger render={<Button />}>Filters</Sheet.Trigger>
