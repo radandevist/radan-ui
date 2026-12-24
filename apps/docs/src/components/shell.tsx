@@ -162,7 +162,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
 						<div className={`mx-auto w-full flex-1 pt-10 pb-20 lg:pt-14 ${wide ? 'max-w-[1000px]' : 'max-w-[748px]'}`}>
 							{children}
 						</div>
-						<Pager slug={slug} wide={wide} />
+						{label && <Pager slug={slug} wide={wide} />}
 					</main>
 					{!wide && (
 						<div className="max-xl:hidden">

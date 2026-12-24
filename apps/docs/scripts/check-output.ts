@@ -22,6 +22,8 @@ if (existsSync(join(out, '404.html'))) {
 	expect(page.includes('Page not found'), '404.html does not say « Page not found »');
 	expect(!page.includes('aria-current="page"'), '404.html marks a page as the current one');
 	expect(!page.includes('Copy Markdown'), '404.html has the right column');
+	expect(!page.includes('Previous and next page'), '404.html has the Previous / Next bar');
+	expect(/<meta[^>]*name="robots"[^>]*content="noindex"/.test(page), '404.html is not noindex');
 	expect(
 		!/radan-ui<\/span><\/a><span[^>]*>\s*<span[^>]*>\/<\/span><\/span>/.test(page),
 		'404.html has an empty breadcrumb',

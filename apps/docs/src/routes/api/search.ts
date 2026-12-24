@@ -1,3 +1,4 @@
+import { nativeLead } from '@/lib/catalogue';
 import { optionsOf } from '@/lib/options';
 import { source } from '@/lib/source';
 import { createFileRoute } from '@tanstack/react-router';
@@ -21,6 +22,10 @@ const server = createFromSource(source, {
 				headings: [...data.headings, ...options.map((o) => ({ id: o.id, content: o.label }))],
 				contents: [
 					...data.contents.filter((c) => !isTag(c.content)),
+					// The lead of the native side: `hits.ts` shows the one of the platform.
+					...(nativeLead.has(page.url.slice(1))
+						? [{ heading: undefined, content: nativeLead.get(page.url.slice(1))! }]
+						: []),
 					...options.filter((o) => o.text).map((o) => ({ heading: o.id, content: o.text })),
 				],
 			},

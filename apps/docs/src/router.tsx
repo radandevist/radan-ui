@@ -1,5 +1,13 @@
+import { LoadError } from '@/components/not-found';
 import { createRouter } from '@tanstack/react-router';
 
 import { routeTree } from './routeTree.gen';
 
-export const getRouter = () => createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true });
+export const getRouter = () =>
+	createRouter({
+		routeTree,
+		defaultPreload: 'intent',
+		scrollRestoration: true,
+		// A page that fails to load (offline, server error) shows this inside the layout.
+		defaultErrorComponent: LoadError,
+	});
