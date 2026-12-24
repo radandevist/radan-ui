@@ -1,0 +1,104 @@
+@import 'tailwindcss';
+@import '@radandevist/radan-ui/theme.css';
+@import '@radandevist/radan-ui/fonts.css';
+
+@source '../../node_modules/@radandevist/radan-ui/dist/web';
+@custom-variant dark (&:is(.dark *));
+
+:root {
+	--font-sans: Geist, ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Geist Mono', ui-monospace, monospace;
+}
+@theme inline {
+	--font-sans: Geist, ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Geist Mono', ui-monospace, monospace;
+}
+html {
+	scroll-padding-top: 80px;
+}
+body {
+	margin: 0;
+	background: var(--color-background);
+	color: var(--color-foreground);
+	font-family: var(--font-sans);
+	overflow-x: clip;
+}
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+	outline: 2px solid var(--color-ring);
+	outline-offset: 2px;
+}
+
+/* Code colours: light, then dark. */
+.code .tk-c {
+	color: #6b6b75;
+}
+.code .tk-s {
+	color: #187a35;
+}
+.code .tk-k {
+	color: #925500;
+}
+.code .tk-t {
+	color: #0a6785;
+}
+.dark .code .tk-c {
+	color: #9a9aa5;
+}
+.dark .code .tk-s {
+	color: #9fe3a8;
+}
+.dark .code .tk-k {
+	color: #ffd84d;
+}
+.dark .code .tk-t {
+	color: #6fdcf0;
+}
+
+/* The four levels of a point of attention, on the status tokens of the theme. */
+.notice-note {
+	background: var(--radan-ui-status-open-background);
+	border-color: var(--radan-ui-status-open-border);
+	color: var(--radan-ui-status-open-foreground);
+}
+.notice-tip {
+	background: var(--radan-ui-status-resolved-background);
+	border-color: var(--radan-ui-status-resolved-border);
+	color: var(--radan-ui-status-resolved-foreground);
+}
+.notice-warning {
+	background: var(--radan-ui-status-pending-background);
+	border-color: var(--radan-ui-status-pending-border);
+	color: var(--radan-ui-status-pending-foreground);
+}
+.notice-danger {
+	background: var(--radan-ui-status-breached-background);
+	border-color: var(--radan-ui-status-breached-border);
+	color: var(--radan-ui-status-breached-foreground);
+}
+
+/* The spot a jump lands on: a yellow wash that fades, twice, so the eye finds it. */
+@keyframes spot {
+	0%,
+	45% {
+		background: color-mix(in oklab, var(--radan-ui-primary) 35%, transparent);
+	}
+	22%,
+	100% {
+		background: transparent;
+	}
+}
+.spot {
+	border-radius: 12px;
+	animation: spot 1.6s ease-out;
+	margin-inline: -10px;
+	padding-inline: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.spot {
+		animation: none;
+		outline: 2px solid var(--radan-ui-primary);
+		outline-offset: 4px;
+	}
+}

@@ -1,0 +1,87 @@
+---
+title: Install
+description: Add the package and its theme to a React app with Tailwind CSS.
+---
+
+## Add the package
+
+<Platform web>
+
+Base UI gives the behaviour of the interactive parts.
+
+```sh title="Terminal"
+pnpm add @radandevist/radan-ui @base-ui/react
+```
+
+</Platform>
+
+<Platform native>
+
+NativeWind reads the styles. Each component page lists the extra package it needs, if any.
+
+```sh title="Terminal"
+pnpm add @radandevist/radan-ui nativewind react-native-css
+```
+
+</Platform>
+
+## Import the theme
+
+<Platform web>
+
+Import it right after Tailwind. The source line lets Tailwind see the classes of the library.
+
+```css title="app.css"
+@import 'tailwindcss';
+@import '@radandevist/radan-ui/theme.css';
+
+@source '../../node_modules/@radandevist/radan-ui/dist/web';
+```
+
+</Platform>
+
+<Platform native>
+
+This theme follows the light or dark mode of the phone.
+
+```css title="global.css"
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css';
+@import 'nativewind/theme';
+@import '@radandevist/radan-ui/theme.native.css';
+
+@source './node_modules/@radandevist/radan-ui/dist/native';
+```
+
+</Platform>
+
+<Notice level="danger" title="Do not forget the source line">
+	Without `@source`, Tailwind does not see the classes of the library, and the components show up without their styles.
+	Adapt the path to your own app.
+</Notice>
+
+<Platform native>
+
+## Set up Metro
+
+It keeps the theme changeable while the app runs.
+
+```js title="metro.config.js"
+const { getDefaultConfig } = require('expo/metro-config');
+const { withRadanUi } = require('@radandevist/radan-ui/metro');
+
+module.exports = withRadanUi(getDefaultConfig(__dirname));
+```
+
+</Platform>
+
+## Use a component
+
+Each component has its own import, so an app only ships what it uses.
+
+```tsx title="save.tsx"
+import { Button } from '@radandevist/radan-ui/button';
+
+<Button onPress={save}>Save</Button>;
+```

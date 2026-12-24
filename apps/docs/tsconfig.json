@@ -1,0 +1,11 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"types": ["node", "vite/client"],
+		"lib": ["DOM", "DOM.Iterable", "ES2024"],
+		"paths": { "@/*": ["./src/*"], "collections/*": ["./.source/*"] },
+		"resolveJsonModule": true,
+		"noEmit": true
+	},
+	"include": ["src", "scripts", "vite.config.ts", ".source"]
+}

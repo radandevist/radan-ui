@@ -1,0 +1,58 @@
+import tailwindcss from '@tailwindcss/vite';
+import { tanstackStart } from '@tanstack/react-start/plugin/vite';
+import react from '@vitejs/plugin-react';
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { nitro } from 'nitro/vite';
+import { defineConfig, runnerImport } from 'vite';
+
+// ```css title="app.css": the title goes on the code element, the code block reads it from there.
+type Node = { type?: string; meta?: string; data?: unknown; children?: Node[] };
+const codeTitle = () => (tree: Node) => {
+	const visit = (node: Node) => {
+		const title = node.type === 'code' ? /title="([^"]*)"/.exec(node.meta ?? '')?.[1] : undefined;
+		if (title !== undefined) {
+			node.data = { hProperties: { title } };
+		}
+		for (const child of node.children ?? []) {
+			visit(child);
+		}
+	};
+	visit(tree);
+};
+const mdx = () =>
+	fumadocsMdx({ globalOptions: { mdxOptions: { rehypeCodeOptions: false, remarkPlugins: [codeTitle] } } });
+
+// Nitro prerenders the `.md` and `llms` files too: ask the source which ones exist.
+const { docsLlms } = (
+	await runnerImport<typeof import('./src/lib/source')>('./src/lib/source.ts', {
+		plugins: [mdx()],
+		resolve: { tsconfigPaths: true },
+	})
+).module;
+const files = await docsLlms.files();
+
+export default defineConfig({
+	// GitHub Pages serves the repository under /radan-ui/.
+	base: '/radan-ui/',
+	server: { port: 3000 },
+	plugins: [
+		// @tanstack/start-static-server-functions fetches its cache from the root of the domain, never from `base`.
+		{
+			name: 'static-cache-base',
+			enforce: 'pre',
+			transform: (code, id) =>
+				id.includes('staticFunctionMiddleware')
+					? code.replace('fetch(url', 'fetch(import.meta.env.BASE_URL + url.slice(1)')
+					: undefined,
+		},
+		mdx(),
+		tailwindcss(),
+		tanstackStart({
+			spa: { enabled: true, prerender: { enabled: true, crawlLinks: true } },
+			pages: [{ path: '/' }, { path: '/api/search' }],
+		}),
+		react(),
+		nitro({ baseURL: '/radan-ui/', prerender: { routes: files } }),
+	],
+	resolve: { tsconfigPaths: true, alias: { tslib: 'tslib/tslib.es6.js' } },
+});

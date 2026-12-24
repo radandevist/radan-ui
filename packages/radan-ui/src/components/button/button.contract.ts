@@ -5,18 +5,35 @@ export type ButtonSize = 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | '
 
 /** The public API, identical on web and native (cross-platform spec, decision 2). */
 export type ButtonProps = {
+	/**
+	 * How strong the button looks. Keep one default button per screen: the main action.
+	 * @default 'default'
+	 */
 	variant?: ButtonVariant;
+	/**
+	 * The height. The icon sizes are square and hold one icon.
+	 * @default 'default'
+	 */
 	size?: ButtonSize;
+	/**
+	 * Turns it off. It stays visible but cannot be used.
+	 * @default false
+	 */
 	disabled?: boolean;
-	/** Waiting on the server: pressing is off, a spinner shows, `aria-busy` / `busy` is set. The caller swaps the label. */
+	/**
+	 * Waiting for the server: a spinner shows and the button cannot be pressed. Change the label yourself. Sets `aria-busy` / `busy`.
+	 * @default false
+	 */
 	loading?: boolean;
+	/** Called on a press. On the web it is wired to `onClick`. */
 	onPress?: () => void;
-	/** The button itself (layout, surface). */
+	/** Extra classes for the button itself: the layout and the width. */
 	className?: string;
-	/** The label (text colour, size, weight). Text utilities in `className` do not reach it: on native `Text` does not inherit. */
+	/** Extra classes for the label: colour, size, weight. Text utilities in `className` do not reach it: on native `Text` does not inherit. */
 	labelClassName?: string;
-	/** The accessible name; required in practice for the `icon*` sizes, where the child is an icon. */
+	/** What a screen reader says. Needed when the button only holds an icon. */
 	accessibilityLabel?: string;
+	/** The label. For the icon sizes, pass an icon instead. */
 	children?: ReactNode;
 };
 

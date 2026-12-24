@@ -1,5 +1,5 @@
 name: Pages
-# The catalog follows main. A changesets release (created with GITHUB_TOKEN) emits no `release` event, so it cannot trigger this.
+# The docs site follows main (the catalog stays in the repo, for the visual tests only). A changesets release (created with GITHUB_TOKEN) emits no `release` event, so it cannot trigger this.
 on:
   push:
     branches: [main]
@@ -19,13 +19,16 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: pnpm }
-      - id: pages
-        uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v5
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @radandevist/radan-ui build
-      - run: pnpm --filter catalog build --base ${{ steps.pages.outputs.base_path }}/
+      # The base is fixed to /radan-ui/ in apps/docs/vite.config.ts (the same value as steps.pages.outputs.base_path
+      # for this repository): the prerendered pages, the search index and the .md links all carry it, so it cannot
+      # change at deploy time. docs:check fails if any link misses it.
+      - run: pnpm --filter docs build
+      - run: pnpm docs:check
       - uses: actions/upload-pages-artifact@v4
-        with: { path: apps/catalog/dist }
+        with: { path: apps/docs/.output/public }
   deploy:
     needs: build
     runs-on: ubuntu-latest

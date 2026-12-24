@@ -17,7 +17,7 @@ Theme, React components and lint rules shared by Radan's apps — one visual lan
 - **Lint** — the shared `oxlint.json` / `oxfmt.json` configs and the `house` and `anti-slop` OxLint plugins.
 - **Docs** — `docs/DESIGN.md` (the visual language) and `docs/rules/` (the binding front-end rules), shipped inside the
   package.
-- **Catalog** — <https://radandevist.github.io/radan-ui/>, rebuilt on each push to `main` (`apps/catalog/`).
+- **Docs** — <https://radandevist.github.io/radan-ui/>, rebuilt on each push to `main` (`apps/docs/`).
 
 Licensed under Apache-2.0. See `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md` before opening a PR or a
 vulnerability report.
@@ -457,8 +457,8 @@ oxfmt -c node_modules/@radandevist/radan-ui/lint/oxfmt.json
   accessibility.
 - `docs/rules/README.md` — the index of the binding front-end rules. An app's `AGENTS.md` points at this index
   (`node_modules/@radandevist/radan-ui/docs/rules/README.md`); it lists every rule and agents follow its links.
-- The tokens catalog, deployed to <https://radandevist.github.io/radan-ui/> on each push to `main`; `apps/catalog/` holds
-  its source and the visual regression baselines.
+- The docs site, deployed to <https://radandevist.github.io/radan-ui/> on each push to `main` (`apps/docs/`). The tokens
+  catalog (`apps/catalog/`) stays for the visual regression baselines.
 
 ## Contributing and releases
 
