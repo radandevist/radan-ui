@@ -59,5 +59,10 @@ write('options.json', options);
 write('captures.json', captures);
 // The component pages that exist: the menu greys the others.
 write('written.json', written);
+// The components that have no native version, with the reason: the native mode says it instead of showing options.
+writeFileSync(
+	new URL('../src/generated/web-only.json', import.meta.url),
+	readFileSync(new URL('../../../packages/radan-ui/src/components/web-only.json', import.meta.url)),
+);
 mkdirSync(new URL('../src/generated/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../src/generated/only.json', import.meta.url), `${JSON.stringify(only, null, '\t')}\n`);

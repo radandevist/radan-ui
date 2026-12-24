@@ -6,11 +6,12 @@ import { BoneRegion } from '../bone-region/bone-region.native';
 import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
 import { Bone } from '../bone/bone.native';
 import type {
+	CardDescriptionSkeletonProps,
 	CardIconSkeletonProps,
 	CardLabelSkeletonProps,
-	CardLineSkeletonProps,
 	CardPartProps,
 	CardSkeletonProps,
+	CardTitleSkeletonProps,
 } from './card.contract';
 import { card, cardBody, cardFooter, cardHeader, cardHeading, cardIcon } from './card.variants';
 
@@ -44,14 +45,14 @@ export const CardBodySkeleton = ({ className, children }: CardPartProps) => (
 );
 
 /** The title bone: a 16 px bar centred in the title's own line box, so stacked lines keep their gap. */
-export const CardTitleSkeleton = ({ width = 'w-2/3', className }: CardLineSkeletonProps) => (
+export const CardTitleSkeleton = ({ width = 'w-2/3', className }: CardTitleSkeletonProps) => (
 	<View className={cn('h-5 justify-center', className)}>
 		<BoneTextLine size="md" width={width} />
 	</View>
 );
 
 /** The description bone: a 12 px bar centred in the description's line box. */
-export const CardDescriptionSkeleton = ({ width = 'w-1/2', className }: CardLineSkeletonProps) => (
+export const CardDescriptionSkeleton = ({ width = 'w-1/2', className }: CardDescriptionSkeletonProps) => (
 	<View className={cn('h-4 justify-center', className)}>
 		<BoneTextLine size="xs" width={width} />
 	</View>

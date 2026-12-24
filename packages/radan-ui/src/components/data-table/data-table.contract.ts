@@ -10,17 +10,23 @@ export type DataTableSorting = { id: string; direction: SortDirection } | null;
 
 /** One column, in display order. `label` is already translated. */
 export type DataTableColumn = {
+	/** What the table reports for this column: the sort, a header move, the totals. Unique in the table. */
 	id: string;
 	/**
 	 * Width in px (`table-layout: fixed`). Leave it out for a fluid column: it takes the width left over, never less than
 	 * `FLUID_COLUMN_MIN` (160 px). The table's minimum width is the fixed widths plus that minimum per fluid column.
 	 */
 	width?: number;
+	/** The icon of the header. */
 	icon: DataTableIcon;
+	/** The header text, already translated. */
 	label: ReactNode;
 	/** A click on the header asks for a sort (`onSorting`). */
 	sortable?: boolean;
-	/** The direction a first click asks for (`asc` by default); then the other one, then none. */
+	/**
+	 * The direction a first click asks for, then the other one, then none.
+	 * @default 'asc'
+	 */
 	firstDirection?: SortDirection;
 };
 
@@ -30,10 +36,19 @@ export type DataTableView = 'table' | 'cards';
 /** A row's height in px (a Tailwind step: 11, 12, 13 or 14): 48 unless the table says otherwise. */
 export type DataTableRowHeight = 44 | 48 | 52 | 56;
 
+/**
+ * A list table from md, and the caller's cards below. The root draws nothing: it holds what the parts share (columns,
+ * sort). `DataTable.Table` frames `Head`, `Body` and `Footer`; `DataTable.Cards` is the phone view.
+ */
 export type DataTableProps = {
+	/** The columns, in display order. The header, the rows' cells and the totals follow them. */
 	columns: readonly DataTableColumn[];
+	/** Which side renders. Leave it out to render both: each hides itself on the other side. */
 	view?: DataTableView;
-	/** The height of the plain rows and group heads, 48 by default. */
+	/**
+	 * The height of the plain rows and group heads, in px.
+	 * @default 48
+	 */
 	rowHeight?: DataTableRowHeight;
 	/**
 	 * `'grid'` turns the table into an ARIA grid (name it with `aria-label` on `DataTable.Table`): one cell is the tab
@@ -43,50 +58,99 @@ export type DataTableProps = {
 	 * a plain table.
 	 */
 	navigation?: 'grid';
+	/**
+	 * The sorted column, or `null`. The rows come sorted from you: the table only reports clicks.
+	 * @default null
+	 */
 	sorting?: DataTableSorting;
+	/** Called with the new sort when a sortable header is clicked. */
 	onSorting?: (sorting: DataTableSorting) => void;
+	/** `DataTable.Table` and `DataTable.Cards`. */
 	children?: ReactNode;
 };
 
+/**
+ * What the table shows below md, instead of the table: your cards, or a `RecordList`. Hidden from md. Every prop of a `div` passes through.
+ */
 export type DataTableCardsProps = ComponentPropsWithoutRef<'div'>;
+/**
+ * The table, from md. It fills the height left (at least 320 px) and the page scrolls it. Compose `DataTable.Head`,
+ * `DataTable.Footer` and `DataTable.Body` inside it. Every prop of a `div` passes through: name a grid with `aria-label`.
+ */
 export type DataTableTableProps = ComponentPropsWithoutRef<'div'>;
 
+/** The header row: one cell per column, with its icon, its label and the sort. It pins at the top of the page. */
 export type DataTableHeadProps = {
 	/**
-	 * Where the header pins in the page (a literal Tailwind class), `md:top-0` by default. A scrolling main with a top
-	 * padding takes it back (ShopKartOS, 32 px: `md:-top-8`).
+	 * Where the header pins in the page (a literal Tailwind class). A scrolling main with a top padding takes it back (ShopKartOS, 32 px: `md:-top-8`).
+	 * @default 'md:top-0'
 	 */
 	top?: string;
 	/** Header drag-and-drop: a header dropped on another lands before it (the first column stays pinned). Without it no header moves. */
 	onMove?: (from: string, before: string) => void;
+	/** Extra classes. */
 	className?: string;
 };
 
-export type DataTableBodyProps = { children?: ReactNode };
-export type DataTableEmptyProps = { children?: ReactNode };
+/** The scrolling rows (`DataTable.Row`s and `DataTable.Group`s). Without rows its `DataTable.Empty` child shows instead. */
+export type DataTableBodyProps = {
+	/** The rows and groups, or one `DataTable.Empty`. */
+	children?: ReactNode;
+};
+/** What an empty list shows instead of the rows, centred in the visible width. */
+export type DataTableEmptyProps = {
+	/** The empty state: an `EmptyState`, for example. */
+	children?: ReactNode;
+};
 
+/** The totals row: a table of its own, pinned at the bottom of the page and following the rows sideways. */
 export type DataTableFooterProps = {
 	/** The totals by column id, shown in the pinned row. */
 	totals: ReadonlyMap<string, string>;
-	/** Where the totals pin at the bottom of the page (a literal Tailwind class), `md:bottom-0` by default (ShopKartOS: `md:-bottom-8`). */
+	/**
+	 * Where the totals pin at the bottom of the page (a literal Tailwind class). ShopKartOS: `md:-bottom-8`.
+	 * @default 'md:bottom-0'
+	 */
 	bottom?: string;
+	/** Extra classes. */
 	className?: string;
 };
 
+/** One row: a `tr` with one `DataTable.Cell` per column. Every prop of a `tr` passes through. */
 export type DataTableRowProps = ComponentPropsWithoutRef<'tr'>;
+/** One cell of a row, in the order of the columns. Every prop of a `td` passes through. */
 export type DataTableCellProps = ComponentPropsWithoutRef<'td'>;
 
-/** A group: a head row on the table's columns, then its lines in an inset. `open: false` hides the lines. */
-export type DataTableGroupProps = { open?: boolean; children?: ReactNode };
+/** A group of rows: a head row on the table's columns, then its lines in an inset. */
+export type DataTableGroupProps = {
+	/**
+	 * `false` hides the lines.
+	 * @default true
+	 */
+	open?: boolean;
+	/** `DataTable.Group.Head`, `DataTable.Group.Lines` and, if you need it, `DataTable.Group.Foot`. */
+	children?: ReactNode;
+};
+/** The head row of a group, on the table's columns. Every prop of a `tr` passes through. */
 export type DataTableGroupHeadProps = ComponentPropsWithoutRef<'tr'>;
-export type DataTableGroupLinesProps = { children?: ReactNode };
+/** The inset that holds the lines of a group. Hidden when the group is closed. */
+export type DataTableGroupLinesProps = {
+	/** The `DataTable.Group.Line`s. */
+	children?: ReactNode;
+};
+/** One line of a group: a `tr` with one `DataTable.Cell` per column. Every prop of a `tr` passes through. */
 export type DataTableGroupLineProps = ComponentPropsWithoutRef<'tr'>;
+/** The last row of a group: a total, an action. Every prop of a `tr` passes through. */
 export type DataTableGroupFootProps = ComponentPropsWithoutRef<'tr'>;
 
+/** The skeleton of the table: a loading region on the real columns. Its rows are `DataTable.Row`s and `DataTable.Group`s holding bones. */
 export type DataTableSkeletonProps = {
 	/** The same columns as the real table: widths, header icons, the pinned first column. */
 	columns: readonly DataTableColumn[];
-	/** The same `rowHeight` as the real table, so the bones take the rows' place exactly. */
+	/**
+	 * The same `rowHeight` as the real table, so the bones take the rows' place exactly.
+	 * @default 48
+	 */
 	rowHeight?: DataTableRowHeight;
 	/** The announced "Loading…" text, translate it in the app. */
 	label?: string;

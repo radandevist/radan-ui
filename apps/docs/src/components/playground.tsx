@@ -1,4 +1,6 @@
 import captureList from '@/generated/captures.json';
+import webOnly from '@/generated/web-only.json';
+import { componentName } from '@/lib/catalogue';
 import { attrsFor, type Option, optionsOf, shownOn, split, typeOf } from '@/lib/options';
 import { usePlatform } from '@/lib/platform';
 import { playgrounds } from '@/playground';
@@ -122,21 +124,59 @@ const NativeNotice = ({ of }: { of: string }) =>
 		</Notice>
 	);
 
+const webOnlyReason = (of: string) =>
+	Object.entries<{ reason: string; issue: string }>(webOnly).find(([k]) => k === of)?.[1];
+
+/** A component with no native version: native mode says it, with the reason, instead of options that do not exist. */
+const WebOnlyNotice = ({ of, reason, issue }: { of: string; reason: string; issue: string }) => (
+	<>
+		<H2 id="example">Example</H2>
+		<Notice level="warning" title="This component is for the web only">
+			<p>
+				{componentName(of)} has no native version. {reason}.
+			</p>
+			<p className="mt-2">
+				<a href={issue} className="underline underline-offset-2">
+					Follow the work on GitHub
+				</a>
+			</p>
+		</Notice>
+	</>
+);
+
 const Body = ({ of, config }: { of: string; config: Config }) => {
 	const [raw, setV] = useState<Values>(() => starts(config));
 	const v = config.normalize?.(raw) ?? raw;
 	const native = usePlatform().platform === 'native';
 	const reset = () => setV(starts(config));
+	const only = webOnlyReason(of);
+	const { picker } = config;
 	const changed = JSON.stringify(v) !== JSON.stringify(starts(config));
 	const all = optionsOf(of);
 	const options = all.filter((o) => shownOn(o, config, native ? 'native' : 'web'));
 	const { live, rest } = split(options, config.controls);
+	if (native && only) {
+		return <WebOnlyNotice of={of} {...only} />;
+	}
 	return (
 		<>
 			<H2 id="example">Example</H2>
 			{native && <NativeNotice of={of} />}
 			{/* Stays in view while the options scroll under it. */}
 			<div className="sticky top-14 z-10 -mx-1 mt-5 bg-popover-surface px-1 pt-3 pb-3">
+				{picker && (
+					<div className="mb-2 flex items-center gap-3">
+						<span className="text-[15px] text-foreground-secondary">{picker.label}</span>
+						<div className="w-56">
+							<Field
+								name={picker.label}
+								c={{ kind: 'pick', start: picker.start, values: picker.values }}
+								value={v[picker.key]!}
+								set={(x) => setV((old) => ({ ...old, [picker.key]: x }))}
+							/>
+						</div>
+					</div>
+				)}
 				<div className="relative flex min-h-36 items-center justify-center rounded-card border border-border bg-background p-6">
 					{config.view(v)}
 					{changed && (

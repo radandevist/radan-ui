@@ -39,7 +39,9 @@ export const shownOn = (o: Option, config: Playground, platform: 'web' | 'native
 
 /** A pick control lists its values, which reads better than the name of a type alias. */
 export const typeOf = (o: Option, c?: Control) =>
-	c?.kind === 'pick' ? c.values.map((v) => `'${v}'`).join(' | ') + (o.part ? `, on ${o.part}` : '') : o.type;
+	c?.kind === 'pick'
+		? c.values.map((v) => (/^\d+$/.test(v) ? v : `'${v}'`)).join(' | ') + (o.part ? `, on ${o.part}` : '')
+		: o.type;
 
 /** Prints the options whose value is not the library default, as JSX props. A switch that is off prints nothing. */
 const prop = (o: Option, x: Value | undefined, c?: Control) => {

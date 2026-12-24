@@ -1,6 +1,6 @@
 import { cn } from '../../lib/cn';
 import { Bone } from '../bone/bone.web';
-import type { SplitBarLegendProps, SplitBarSkeletonProps } from './split-bar.contract';
+import type { SplitBarLegendSkeletonProps, SplitBarSkeletonProps } from './split-bar.contract';
 import { splitBarLegend } from './split-bar.variants';
 
 /** The bar's bone: one element, the bar's own height, width and radius (its segments are not known yet). */
@@ -9,6 +9,6 @@ export const SplitBarSkeleton = ({ className }: SplitBarSkeletonProps) => (
 );
 
 /** The legend dot's bone: same size, radius and spacing as the dot. */
-export const SplitBarLegendSkeleton = ({ className }: Pick<SplitBarLegendProps, 'className'>) => (
+export const SplitBarLegendSkeleton = ({ className }: SplitBarLegendSkeletonProps) => (
 	<Bone className={cn(splitBarLegend, className)} />
 );

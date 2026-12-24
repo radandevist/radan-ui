@@ -1,0 +1,13 @@
+---
+title: RecordList
+description: The phone list of a table, one row per record.
+types: RecordListProps, RecordListItemProps as RecordList.Item, RecordListTitleProps as RecordList.Title, RecordListStatusProps as RecordList.Status, RecordListDetailsProps as RecordList.Details, RecordListSkeletonProps as RecordList.Skeleton, RecordListItemSkeletonProps as RecordList.Item.Skeleton, RecordListTitleSkeletonProps as RecordList.Title.Skeleton, RecordListStatusSkeletonProps as RecordList.Status.Skeleton, RecordListDetailsSkeletonProps as RecordList.Details.Skeleton
+---
+
+Use it for a list of records on a phone: a title, a status, a few details. Put it in `DataTable.Cards` for the phone view of a table.
+
+<Notice level="warning" title="A pressable row holds text only">
+	With `onPress` the whole row is one button. On the web only text and `span`s can go inside it.
+</Notice>
+
+<Playground of="record-list" />
