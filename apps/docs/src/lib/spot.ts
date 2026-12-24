@@ -22,9 +22,26 @@ export const go = (id: string) => {
 	return true;
 };
 
-/** Scrolls again once the sticky box is measured: the first scroll used the fallback height. Also for a typed URL hash. */
+let seen = '';
+
+/**
+ * Scrolls again once the sticky box is measured: the first scroll used the fallback height. Also for a typed URL hash,
+ * once per page load or navigation (not again when the box height changes later). A malformed hash is ignored.
+ */
 export const settle = () => {
-	const id = last.id && performance.now() - last.at < 1500 ? last.id : decodeURIComponent(location.hash.slice(1));
+	let id = last.id && performance.now() - last.at < 1500 ? last.id : '';
+	if (!id) {
+		const at = location.href + (history.state?.key ?? '');
+		if (at === seen) {
+			return;
+		}
+		seen = at;
+		try {
+			id = decodeURIComponent(location.hash.slice(1));
+		} catch {
+			return;
+		}
+	}
 	document.getElementById(id)?.scrollIntoView();
 };
 
