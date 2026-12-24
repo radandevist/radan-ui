@@ -1,0 +1,26 @@
+---
+title: PageTransition
+description: The back arrow and the parts of page changes that do not depend on a router.
+types: PageBackProps as PageBack, PageBackSkeletonProps as PageBack.Skeleton, MotionScriptProps as MotionScript, PageStackProps as PageStack
+---
+
+Use `PageBack` in the top bar of every screen below the top level. The slide itself belongs to the whole page, so the example below shows the arrow only: see [Page transitions](/page-transitions) for the install steps and the rules.
+
+<Notice level="warning" title="A page never animates itself">
+	Never write an enter or exit animation on a page or a screen. The shared transition is the only place, and it reads
+	the style the user chose.
+</Notice>
+
+<Platform web>
+
+`MotionScript` goes once in the document head. It sets the style before the first paint, and the stylesheet `@radandevist/radan-ui/page-transition.css` plays it. To go back with TanStack Router, give the arrow `useGoBack(fallback)` from the [adapter](/components/tanstack-router).
+
+</Platform>
+
+<Platform native>
+
+`PageStack` plays the same styles on a phone. Your app passes the key of the screen and its direction. `directionOf` computes the direction from the places of two screens.
+
+</Platform>
+
+<Playground of="page-transition" />

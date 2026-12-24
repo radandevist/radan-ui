@@ -13,6 +13,13 @@
 		"callout",
 		"toast",
 		"app-state",
-		"tabs"
+		"tabs",
+		"phone-top-bar",
+		"responsive-menu",
+		"page-transition",
+		"tanstack-router",
+		"sheet",
+		"disclosure",
+		"collapse"
 	]
 }

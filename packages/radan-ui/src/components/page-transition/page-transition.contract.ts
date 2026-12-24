@@ -23,7 +23,7 @@ export type Nav = { userAgent?: string; maxTouchPoints?: number; userAgentData?:
 
 export type Environment = { style: AppliedStyle; fromMd: boolean; reducedMotion: boolean; supported: boolean };
 
-/** The public API of the back arrow. Router-agnostic: the app decides what going back means. */
+/** A screen's back arrow, in its top bar. It only calls `onBack`: the app decides what going back means. */
 export type PageBackProps = {
 	/** The accessible name (translated by the app). */
 	label: string;
@@ -35,4 +35,40 @@ export type PageBackProps = {
 	children?: ReactNode;
 };
 
-export type PageBackSkeletonProps = { className?: string };
+/** The silhouette of the back arrow: one hidden bone, in the arrow's box. */
+export type PageBackSkeletonProps = {
+	/** Extra classes. */
+	className?: string;
+};
+
+/**
+ * The script that sets the motion style before the first paint. Put it once in the document head.
+ * @platform web
+ */
+export type MotionScriptProps = {
+	/** The CSP nonce of the request, when the app sends a `Content-Security-Policy` header. Without it the browser blocks the inline script. */
+	nonce?: string;
+};
+
+/**
+ * The screens of a phone app, kept mounted: a change of `screen` plays the push, the back or the fade.
+ * @platform native
+ */
+export type PageStackProps = {
+	/** The current screen's key: a change of key is a screen change. */
+	screen: string;
+	/**
+	 * How the current screen was reached, from the app's own navigation (`directionOf` can compute it): `push`, `back`,
+	 * `fade` (between two top-level sections), or undefined for none (first screen, a replace).
+	 */
+	direction?: Direction;
+	/**
+	 * The device's setting (the app stores it under `STORAGE_KEY`).
+	 * @default 'auto'
+	 */
+	transitionStyle?: TransitionStyle;
+	/** Extra classes. */
+	className?: string;
+	/** The current screen. A back to a kept screen shows it as it was left; past the 5 kept, it must render at once from the app's cache (its real content, not a skeleton). */
+	children: ReactNode;
+};

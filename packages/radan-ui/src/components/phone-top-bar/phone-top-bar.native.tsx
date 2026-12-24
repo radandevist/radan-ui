@@ -21,6 +21,7 @@ import type {
 	PhoneTopBarActionsProps,
 	PhoneTopBarBackProps,
 	PhoneTopBarMenuProps,
+	PhoneTopBarNativeOnlyProps,
 	PhoneTopBarProps,
 	PhoneTopBarTitleProps,
 } from './phone-top-bar.contract';
@@ -41,7 +42,7 @@ export * from './phone-top-bar.title';
  * Native only: there is no window scroll to watch, the screen's ScrollView owns it. The app passes
  * `scrolled={isScrolledPast(y, HEADER_BORDER_THRESHOLD)}` from its `onScroll`; the bar draws its border then.
  */
-export type PhoneTopBarNativeProps = PhoneTopBarProps & { scrolled?: boolean };
+export type PhoneTopBarNativeProps = PhoneTopBarProps & PhoneTopBarNativeOnlyProps;
 
 // How many back arrows are mounted in this bar: the menu button gives them its place (the web's `:has([data-page-back])`).
 const BackCount = createContext<{ count: number; add: () => () => void }>({ count: 0, add: () => () => undefined });

@@ -17,7 +17,17 @@ import { useIsCurrentScreen } from '../../lib/current-screen.native';
 import { useDrag } from '../../lib/drag.native';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
 import { TopLayer } from '../../lib/top-layer.native';
-import type { SheetContentProps, SheetPartProps, SheetProps } from './sheet.contract';
+import type {
+	SheetCloseProps,
+	SheetContentNativeOnlyProps,
+	SheetContentProps,
+	SheetDescriptionProps,
+	SheetHeaderProps,
+	SheetProps,
+	SheetTitleProps,
+	SheetTriggerNativeOnlyProps,
+	SheetTriggerProps,
+} from './sheet.contract';
 import { shouldDismiss } from './sheet.drag';
 import {
 	sheetHandle,
@@ -117,14 +127,11 @@ const SheetRoot = ({ open, onOpenChange, children }: SheetProps) => (
 	<SheetContext value={{ open, setOpen: onOpenChange }}>{children}</SheetContext>
 );
 
-export type SheetTriggerNativeProps = {
-	/** The element that opens the sheet (`<Button …>`): it gets the press. Without it, `children` in a Pressable. */
-	render?: ReactElement<{ onPress?: () => void; children?: ReactNode }>;
-	/** The accessible name when `children` is not text. */
-	accessibilityLabel?: string;
-	className?: string;
-	children?: ReactNode;
-};
+export type SheetTriggerNativeProps = Omit<SheetTriggerProps, 'render'> &
+	SheetTriggerNativeOnlyProps & {
+		/** The element that opens the sheet (`<Button …>`): it gets the press. Without it, `children` in a Pressable. */
+		render?: ReactElement<{ onPress?: () => void; children?: ReactNode }>;
+	};
 
 /** Opens the sheet. `render={<Button … />}` is the button (the web's `render`); without it a plain Pressable. */
 const SheetTrigger = ({ render, accessibilityLabel, className, children }: SheetTriggerNativeProps) => {
@@ -151,7 +158,7 @@ const SheetTrigger = ({ render, accessibilityLabel, className, children }: Sheet
 	);
 };
 
-export type SheetContentNativeProps = SheetContentProps & { testID?: string };
+export type SheetContentNativeProps = SheetContentProps & SheetContentNativeOnlyProps;
 
 /**
  * The surface: backdrop, handle, then `children` scrolling inside `maxHeight`. Closing plays the exit to its end before
@@ -346,7 +353,7 @@ const SheetContent = ({
 };
 
 /** The title, announced as a heading: draws `Content`'s `title` unless given children; a swipe zone. */
-const SheetTitle = ({ className, children }: SheetPartProps) => {
+const SheetTitle = ({ className, children }: SheetTitleProps) => {
 	const { handlers, title } = use(PartsContext);
 	const inHeader = use(InHeader);
 	return (
@@ -359,7 +366,7 @@ const SheetTitle = ({ className, children }: SheetPartProps) => {
 };
 
 /** A muted line under the title; a swipe zone. */
-const SheetDescription = ({ className, children }: SheetPartProps) => {
+const SheetDescription = ({ className, children }: SheetDescriptionProps) => {
 	const inHeader = use(InHeader);
 	const { handlers } = use(PartsContext);
 	return (
@@ -367,14 +374,6 @@ const SheetDescription = ({ className, children }: SheetPartProps) => {
 			<Text className={cn(sheetNativeSubtitle, className)}>{children}</Text>
 		</View>
 	);
-};
-
-export type SheetCloseProps = {
-	/** The accessible name (required: the button shows only an icon). Translate it in the app. */
-	label: string;
-	className?: string;
-	/** The icon; a cross by default (an svg icon takes `className`: see docs/rules/mobile-native.md « Icons on native »). */
-	children?: ReactNode;
 };
 
 /**
@@ -409,7 +408,7 @@ const SheetClose = ({ label, className, children }: SheetCloseProps) => (
  * the whole `Sheet`. Nested deeper, or a second one, it stays where it is and scrolls (a dev warning, once per mount). `Title` / `Description`
  * outside a `Header` still work: they scroll with the body, each its own swipe zone.
  */
-const SheetHeader = ({ className, children }: SheetPartProps) => {
+const SheetHeader = ({ className, children }: SheetHeaderProps) => {
 	const placed = use(PlacedHeader);
 	// Once per mount (an effect, not each render).
 	useEffect(() => {
@@ -441,4 +440,13 @@ export const Sheet = Object.assign(SheetRoot, {
 	Header: SheetHeader,
 });
 
-export type { SheetContentProps, SheetPartProps, SheetProps } from './sheet.contract';
+export type {
+	SheetCloseProps,
+	SheetContentProps,
+	SheetDescriptionProps,
+	SheetHeaderProps,
+	SheetPartProps,
+	SheetProps,
+	SheetTitleProps,
+	SheetTriggerProps,
+} from './sheet.contract';

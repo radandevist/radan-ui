@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { component, palette, semantic } from '../../../packages/radan-ui/src/theme/tokens.ts';
 import options from '../src/generated/options.json' with { type: 'json' };
 import { leads, order, start } from '../src/lib/catalogue.ts';
+import { entryOf } from '../src/lib/entry.ts';
 import { radii, shadows, statuses, statusParts, swatches } from '../src/lib/theme-names.ts';
 import { elementOf } from './read-contract.ts';
 
@@ -76,7 +77,7 @@ for (const [name, rows] of Object.entries(options)) {
 		);
 	}
 	expect(
-		new RegExp(`\`\`\`tsx\nimport \\{ [\\w, ]+ \\} from '@radandevist/radan-ui/${name}';`).test(md),
+		new RegExp(`\`\`\`tsx\nimport \\{ [\\w, ]+ \\} from '@radandevist/radan-ui/${entryOf(name)}';`).test(md),
 		`${name}.md has no example code`,
 	);
 	expect(

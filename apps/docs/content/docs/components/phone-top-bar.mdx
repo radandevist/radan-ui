@@ -1,0 +1,28 @@
+---
+title: PhoneTopBar
+description: The top bar of a phone, with a menu button, a back arrow and a title.
+types: PhoneTopBarProps, PhoneTopBarNativeOnlyProps, PhoneTopBarMenuProps as PhoneTopBar.Menu, PhoneTopBarBackProps as PhoneTopBar.Back, PhoneTopBarTitleProps as PhoneTopBar.Title, PhoneTopBarActionsProps as PhoneTopBar.Actions, PhoneTopBarActionProps as PhoneTopBar.Action, PhoneTopBarSkeletonProps as PhoneTopBar.Skeleton
+---
+
+Use it as the header of an app, once, above the pages. From `md` on the web it is your desktop header: the same bar carries your own controls and the name of the section.
+
+<Notice level="note" title="Put a Back on every screen that has a parent">
+	The arrow is the way back, never only a system gesture. While a `PhoneTopBar.Back` is on screen, the menu button gives
+	it its place.
+</Notice>
+
+<Platform web>
+
+The bar changes at the `md` breakpoint, so the example is drawn in a frame of a phone's width. The line under the bar appears once the page scrolls: the web bar watches the window by itself.
+
+</Platform>
+
+<Platform native>
+
+Native has no window to watch. Pass `scrolled={isScrolledPast(y, HEADER_BORDER_THRESHOLD)}` from the `onScroll` of the screen, and put the bar above the scroll view.
+
+</Platform>
+
+`PhoneTopBar.Title` shows the title the page published (`usePageTitle`, from the [TanStack adapter](/components/tanstack-router)), and your `fallback` until then. Wrap the bar and the pages in `PageTitleProvider`.
+
+<Playground of="phone-top-bar" />

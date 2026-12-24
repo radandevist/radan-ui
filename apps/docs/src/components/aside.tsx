@@ -1,3 +1,4 @@
+import { entryOf } from '@/lib/entry';
 import { go } from '@/lib/spot';
 import { Button } from '@radandevist/radan-ui/button';
 import { useEffect, useRef, useState } from 'react';
@@ -95,7 +96,7 @@ export const Aside = ({ slug }: { slug: string }) => {
 						role="link"
 						render={
 							<a
-								href={`https://github.com/radandevist/radan-ui/tree/main/packages/radan-ui/src/components/${component}`}
+								href={`https://github.com/radandevist/radan-ui/tree/main/packages/radan-ui/src/components/${entryOf(component)}`}
 								target="_blank"
 								rel="noreferrer"
 							/>

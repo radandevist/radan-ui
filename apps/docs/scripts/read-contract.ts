@@ -156,5 +156,10 @@ export const readTypes = async (component: string, types: { type: string; part?:
 			});
 		}
 	}
-	return rows;
+	// One option that exists on both platforms with its own type has two rows: each gets its own anchor.
+	const taken = new Set(rows.map((r) => r.id).filter((id, i, all) => all.indexOf(id) !== i));
+	return rows.map((r) => {
+		const on = r.web ? 'web' : 'native';
+		return taken.has(r.id) ? { ...r, id: `${r.id}-${on}`, label: r.label.replace(/\)$/, `, ${on})`) } : r;
+	});
 };
