@@ -91,6 +91,8 @@ export const Aside = ({ slug }: { slug: string }) => {
 						variant="ghost"
 						size="sm"
 						className="-ml-3 w-full justify-start gap-2.5 text-foreground-secondary"
+						nativeButton={false}
+						role="link"
 						render={
 							<a
 								href={`https://github.com/radandevist/radan-ui/tree/main/packages/radan-ui/src/components/${component}`}

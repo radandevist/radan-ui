@@ -44,14 +44,6 @@ const Example = ({ v }: { v: Values }) => {
 
 export default definePlayground({
 	webOnly: ['name', 'aria-labelledby'],
-	extra: [
-		{
-			name: 'accessibilityLabelledBy',
-			type: 'string',
-			text: 'The `nativeID` of a visible label `Text`, read as the name of the slider (Android). The web takes `aria-labelledby`.',
-			platform: 'native',
-		},
-	],
 	controls: {
 		min: num(0, 0, 50),
 		max: num(100, 60, 200),
@@ -61,7 +53,7 @@ export default definePlayground({
 	},
 	view: (v) => <Example v={v} />,
 	code: (v, attrs) =>
-		`import { Slider } from '@radandevist/radan-ui/slider';\n\n<Slider value={volume} onValueChange={setVolume}${attrs(['min', 'max', 'step', 'disabled'])}>\n  <Slider.Track>\n    <Slider.Range />\n    <Slider.Thumb />\n  </Slider.Track>${
+		`import { Slider } from '@radandevist/radan-ui/slider';\n\n<Slider value={volume} onValueChange={setVolume}${attrs(['min', 'max', 'step', 'disabled'])} accessibilityLabel="Volume">\n  <Slider.Track>\n    <Slider.Range />\n    <Slider.Thumb />\n  </Slider.Track>${
 			v['Slider.Marks']
 				? `\n  <Slider.Marks>\n${marks(v)
 						.map((x) => `    <Slider.Mark value={${x}} major>${x}</Slider.Mark>`)

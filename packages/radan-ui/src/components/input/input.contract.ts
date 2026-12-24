@@ -49,6 +49,25 @@ export type InputProps = InputFieldProps & {
 		'type' | 'value' | 'defaultValue' | 'onChange' | 'className' | 'inputMode' | 'autoComplete' | 'name' | 'id'
 	>;
 
+/**
+ * What only the native field takes (the web one takes the `input` element's props).
+ * @platform native
+ */
+export type InputNativeOnlyProps = {
+	/** The id a visible label `Text` points at (the web `<label htmlFor>`), with `accessibilityLabelledBy` on the field. */
+	nativeID?: string;
+	/** The `nativeID` of a visible label `Text`, read as the name of the field (Android; iOS needs `accessibilityLabel`). */
+	accessibilityLabelledBy?: string;
+	/** What the screen reader says after the name. `invalid` is visual only on native: give the error in words here. */
+	accessibilityHint?: string;
+	/** Called when the field gets the focus. */
+	onFocus?: () => void;
+	/** Called when the field loses the focus. */
+	onBlur?: () => void;
+	/** The id tests use to find the field. */
+	testID?: string;
+};
+
 /** The grey placeholder of an input while it loads. */
 export type InputSkeletonProps = {
 	/** Extra classes, for the layout and the width. */

@@ -19,6 +19,8 @@ export type Row = {
 	part?: string;
 	/** Only on the web: hidden in native mode. */
 	web?: boolean;
+	/** Only on native: hidden in web mode. */
+	native?: boolean;
 };
 
 const root = new URL('../../../packages/radan-ui/', import.meta.url);
@@ -75,6 +77,14 @@ const expand = (type: string) => {
 	return type;
 };
 
+/** The platform a contract type is tagged with (`@platform web` in its JSDoc): its members exist there only. */
+export const platformOf = (source: string, type: string) => {
+	const before = source.slice(0, new RegExp(`export type ${type}\\b`).exec(source)?.index ?? 0);
+	const tag = /@platform (web|native)\b/.exec(before.slice(before.lastIndexOf('/**')))?.[1];
+	// SAFETY: the regex only matches `web` or `native`.
+	return tag as 'web' | 'native' | undefined;
+};
+
 /** Members declared in the contract; the DOM props it inherits become one row. */
 export const readTypes = async (component: string, types: { type: string; part?: string | undefined }[]) => {
 	const rows: Row[] = [];
@@ -95,15 +105,17 @@ export const readTypes = async (component: string, types: { type: string; part?:
 		if (!doc) {
 			throw new Error(`No ${type} in ${path}`);
 		}
+		const only = platformOf(source, type);
 		const at = (name: string) => (part ? `${part}.${name}` : name);
 		const anchor = (name: string) => (part ? `o-${part}-${name}` : `o-${name}`);
 		const add = (row: Row) => {
 			if (part) {
 				row.part = part;
 			}
-			rows.push(row);
+			rows.push(only ? { ...row, [only]: true } : row);
 		};
-		if (part) {
+		// A part with a second type (its platform-only members) is listed once.
+		if (part && !rows.some((r) => r.type === 'part' && r.key === part)) {
 			add({
 				id: `o-${part}`,
 				key: part,

@@ -27,6 +27,6 @@ export default definePlayground({
 		const message = String(v['Callout.Text']);
 		// Text that holds a brace or a bracket is printed as a string, so the code still compiles.
 		const body = /[<>{}]/.test(message) ? `{${JSON.stringify(message)}}` : message;
-		return `import { Callout } from '@radandevist/radan-ui/callout';\nimport { ${info ? 'Info' : 'TriangleAlert'} } from 'lucide-react';\n\n<Callout tone="${v.tone}">\n  <Callout.Icon label="${info ? 'Info' : 'Warning'}">\n    <${info ? 'Info' : 'TriangleAlert'} />\n  </Callout.Icon>\n  <Callout.Text>${body}</Callout.Text>\n</Callout>`;
+		return `import { Callout } from '@radandevist/radan-ui/callout';\n\n<Callout tone="${v.tone}">\n  <Callout.Icon label="${info ? 'Info' : 'Warning'}">\n    <${info ? 'InfoIcon' : 'AlertIcon'} />\n  </Callout.Icon>\n  <Callout.Text>${body}</Callout.Text>\n</Callout>`;
 	},
 });

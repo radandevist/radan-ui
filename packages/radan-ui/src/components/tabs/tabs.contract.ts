@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 /** `underline`: the main content of a page. `segmented`: inside a closed surface (drawer, modal, panel, menu). */
 export type TabsVariant = 'underline' | 'segmented';
@@ -40,12 +40,39 @@ export type TabsTabProps = {
 	 * @default false
 	 */
 	disabled?: boolean;
-	/** The name a screen reader says, when the label alone is not enough (an icon-only tab). */
-	accessibilityLabel?: string;
 	/** Extra classes. */
 	className?: string;
 	/** An icon and a label, then `Tabs.Count`. */
 	children?: ReactNode;
+};
+
+/**
+ * What only the web `Tabs.List` takes.
+ * @platform web
+ */
+export type TabsListWebOnlyProps = {
+	/** The name of the bar, said by a screen reader ("Orders"). Native has no name for the bar. */
+	'aria-label'?: string;
+};
+
+/**
+ * What only the web `Tabs.Tab` takes.
+ * @platform web
+ */
+export type TabsTabWebOnlyProps = {
+	/** Renders the tab as another element: a link with `render={<a href="…" />}` or your router's `Link`. */
+	render?: ReactElement;
+	/** The name a screen reader says, when the label alone is not enough (an icon-only tab). On native it is `accessibilityLabel`. */
+	'aria-label'?: string;
+};
+
+/**
+ * What only the native `Tabs.Tab` takes.
+ * @platform native
+ */
+export type TabsTabNativeOnlyProps = {
+	/** The name a screen reader says, when the label alone is not enough (an icon-only tab). On the web it is `aria-label`. */
+	accessibilityLabel?: string;
 };
 
 /** The content of one tab. It shows while the tab with the same `value` is open. Optional: a bar may switch a view drawn elsewhere. */
@@ -87,6 +114,25 @@ export type TabsTabSkeletonProps = {
 	className?: string;
 	/** The grey label and count. */
 	children: ReactNode;
+};
+
+/** The grey placeholder of a tab's label while it loads. */
+export type TabsLabelSkeletonProps = {
+	/**
+	 * A Tailwind width class.
+	 * @default 'w-16'
+	 */
+	width?: string;
+	/** Extra classes. */
+	className?: string;
+};
+
+/** The grey placeholder of a count while it loads. */
+export type TabsCountSkeletonProps = {
+	/** A Tailwind width class: `w-8` in the underline bar, `w-3` in the segmented one. */
+	width?: string;
+	/** Extra classes. */
+	className?: string;
 };
 
 /** The grey placeholder of a label or of a count while it loads. */

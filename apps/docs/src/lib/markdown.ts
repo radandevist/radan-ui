@@ -10,7 +10,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 const platformOf = (o: Option, config: Playground) => {
-	if (o.native || config.nativeOnly?.includes(o.key)) {
+	if (o.native) {
 		return '**Native only.** ';
 	}
 	return o.web || config.webOnly?.includes(o.key) ? '**Web only.** ' : '';

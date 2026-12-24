@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { cn } from '../../lib/cn';
 import { Bone } from '../bone/bone.native';
-import type { StepperSkeletonProps } from './stepper.contract';
+import type { StepperSkeletonFrameProps, StepperSkeletonProps } from './stepper.contract';
 import {
 	stepperNativeFrameHeight,
 	stepperRoot,
@@ -21,7 +21,7 @@ const StepperSkeletonRoot = ({ className }: StepperSkeletonProps) => (
 );
 
 /** `Stepper.Skeleton.Frame`: the in-frame field's silhouette, one bone as tall and wide as the frame. */
-const StepperSkeletonFrame = ({ className }: StepperSkeletonProps) => (
+const StepperSkeletonFrame = ({ className }: StepperSkeletonFrameProps) => (
 	<View className={cn(stepperRoot, 'flex-row self-start', className)}>
 		<Bone className={cn(stepperSkeletonFrame, stepperNativeFrameHeight)} />
 	</View>

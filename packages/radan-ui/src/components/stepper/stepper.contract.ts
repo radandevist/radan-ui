@@ -94,8 +94,46 @@ export type StepperValueProps = Omit<
 	invalid?: boolean;
 };
 
-/** The grey placeholder of a stepper while it loads. */
+/**
+ * What only the native `Stepper` takes.
+ * @platform native
+ */
+export type StepperNativeOnlyProps = {
+	/** The `nativeID` of a visible label `Text`, read as the name of the stepper (Android). The web takes `aria-labelledby`. */
+	accessibilityLabelledBy?: string;
+};
+
+/**
+ * What only the native `Stepper.Value` takes. The web one takes the `input` element's props instead.
+ * @platform native
+ */
+export type StepperValueNativeOnlyProps = {
+	/** What the screen reader says after the name. `invalid` is visual only on native: give the error in words here. */
+	accessibilityHint?: string;
+	/** A hint inside the empty field. It does not replace a name. */
+	placeholder?: string;
+	/** The phone keyboard: digits only, or digits with a decimal separator. */
+	inputMode?: 'numeric' | 'decimal';
+	/** The id a visible label `Text` points at, to name the field (`accessibilityLabelledBy`). */
+	nativeID?: string;
+	/** Extra classes. */
+	className?: string;
+	/** Called when the field gets the focus. */
+	onFocus?: () => void;
+	/** Called when the field loses the focus. */
+	onBlur?: () => void;
+	/** The id tests use to find the field. */
+	testID?: string;
+};
+
+/** The grey placeholder of a stepper while it loads: the three parts side by side. */
 export type StepperSkeletonProps = {
+	/** Extra classes, for the layout and the width. */
+	className?: string;
+};
+
+/** The grey placeholder of the framed field: one single block, as large as the frame. */
+export type StepperSkeletonFrameProps = {
 	/** Extra classes, for the layout and the width. */
 	className?: string;
 };

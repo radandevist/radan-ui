@@ -26,5 +26,5 @@ export default definePlayground({
 		</div>
 	),
 	code: (_v, attrs) =>
-		`import { Input } from '@radandevist/radan-ui/input';\n\n<Input\n  value={text}\n  onValueChange={setText}${['type', 'placeholder', 'invalid', 'disabled'].map((k) => attrs([k]).replace(/^ /, '\n  ')).join('')}\n/>`,
+		`import { Input } from '@radandevist/radan-ui/input';\n\n<Input\n  value={text}\n  onValueChange={setText}${['type', 'placeholder', 'invalid', 'disabled'].map((k) => attrs([k]).replace(/^ /, '\n  ')).join('')}\n  accessibilityLabel="Example"\n/>`,
 });

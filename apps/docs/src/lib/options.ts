@@ -17,36 +17,25 @@ export type Option = {
 	native?: boolean;
 };
 
-/**
- * The options of a component: its contract's, read at build time (scripts/options.ts), plus the rows of the
- * playground's `extra`, each after the last row of its part.
- */
+/** The options of a component: its contracts', read at build time (scripts/options.ts). A playground that names an option the contracts lack is a typo: the build fails. */
 export const optionsOf = (name: string): Option[] => {
-	const rows = [...(Object.entries<Option[]>(data).find(([key]) => key === name)?.[1] ?? [])];
-	for (const e of playgrounds[name]?.extra ?? []) {
-		const at = e.part ? `${e.part}.${e.name}` : e.name;
-		const row: Option = {
-			id: e.part ? `o-${e.part}-${e.name}` : `o-${e.name}`,
-			key: at,
-			name: e.name,
-			label: e.part ? `${e.name} (${e.part})` : e.name,
-			type: e.type + (e.part ? `, on ${e.part}` : ''),
-			required: false,
-			text: e.text,
-			...(e.part && { part: e.part }),
-			[e.platform]: true,
-		};
-		const last = rows.findLastIndex((o) => o.part === e.part);
-		rows.splice(last < 0 ? rows.length : last + 1, 0, row);
+	const rows = Object.entries<Option[]>(data).find(([key]) => key === name)?.[1] ?? [];
+	const config = playgrounds[name];
+	const named = [
+		...Object.keys(config?.controls ?? {}),
+		...Object.entries(config?.sameAs ?? {}).flat(),
+		...(config?.webOnly ?? []),
+	];
+	const unknown = named.filter((k) => !rows.some((o) => o.key === k));
+	if (unknown.length > 0) {
+		throw new Error(`The ${name} playground names options the contracts do not have: ${unknown.join(', ')}`);
 	}
 	return rows;
 };
 
 /** Is the option shown on this platform? */
 export const shownOn = (o: Option, config: Playground, platform: 'web' | 'native') =>
-	platform === 'native'
-		? !(o.web || config.webOnly?.includes(o.key))
-		: !(o.native || config.nativeOnly?.includes(o.key));
+	platform === 'native' ? !(o.web || config.webOnly?.includes(o.key)) : !o.native;
 
 /** A pick control lists its values, which reads better than the name of a type alias. */
 export const typeOf = (o: Option, c?: Control) =>

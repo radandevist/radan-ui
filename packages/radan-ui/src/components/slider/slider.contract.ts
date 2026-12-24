@@ -92,10 +92,25 @@ export type SliderMarkProps = {
 	className?: string;
 };
 
+/**
+ * What only the native `Slider` takes.
+ * @platform native
+ */
+export type SliderNativeOnlyProps = {
+	/** The `nativeID` of a visible label `Text`, read as the name of the slider (Android). The web takes `aria-labelledby`. */
+	accessibilityLabelledBy?: string;
+};
+
 /** The grey placeholder of a slider while it loads. */
 export type SliderSkeletonProps = {
 	/** Extra classes, for the layout and the width. */
 	className?: string;
 	/** The grey parts inside. */
 	children?: ReactNode;
+};
+
+/** The grey line of the scale, under the track. */
+export type SliderMarksSkeletonProps = {
+	/** Extra classes, for the layout and the width. */
+	className?: string;
 };

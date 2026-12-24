@@ -6,7 +6,14 @@ import { fieldClasses, TextInput } from '../../lib/text-input.native';
 import { buttonVariants } from '../button/button.variants';
 import { inputNativeFocusRing, inputNativeText } from '../input/input.variants';
 import { FrameContext, StepperContext, useStepper } from './stepper.context';
-import type { StepperButtonProps, StepperFrameProps, StepperProps, StepperUnitProps } from './stepper.contract';
+import type {
+	StepperButtonProps,
+	StepperFrameProps,
+	StepperNativeOnlyProps,
+	StepperProps,
+	StepperUnitProps,
+	StepperValueNativeOnlyProps,
+} from './stepper.contract';
 import { autoStep, clamp, formatNumber, parseNumber } from './stepper.math';
 import { StepperSkeleton } from './stepper.skeleton.native';
 import { leaveField, stepBy, stepFrom, typeText, useHold, useTypingReset } from './stepper.typing';
@@ -27,26 +34,18 @@ import {
 } from './stepper.variants';
 
 /** The shared props; `aria-labelledby` (DOM) is `accessibilityLabelledBy` here, the `nativeID` of a visible label Text (Android). */
-export type StepperNativeProps = Omit<StepperProps, 'aria-labelledby'> & { accessibilityLabelledBy?: string };
+export type StepperNativeProps = Omit<StepperProps, 'aria-labelledby'> & StepperNativeOnlyProps;
 
 /**
  * The typed value's own props on native (the web takes the `input` element's). React Native has no invalid
  * accessibility state: `invalid` is visual (the frame's ring) and keeps the typed text; say the error in words through
  * `accessibilityHint`.
  */
-export type StepperValueNativeProps = {
+export type StepperValueNativeProps = StepperValueNativeOnlyProps & {
 	/** The accessible name of the typed value ("Quantity"). */
 	accessibilityLabel: string;
 	/** Marks the field invalid (the form rejected it). While set, a blur keeps the typed text and does not clamp it. */
 	invalid?: boolean;
-	accessibilityHint?: string;
-	placeholder?: string;
-	inputMode?: 'numeric' | 'decimal';
-	nativeID?: string;
-	testID?: string;
-	onFocus?: () => void;
-	onBlur?: () => void;
-	className?: string;
 	ref?: Ref<ComponentRef<typeof RNTextInput>>;
 };
 

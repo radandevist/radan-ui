@@ -84,7 +84,13 @@ const Pager = ({ slug, wide }: { slug: string; wide: boolean }) => {
 		>
 			<div className={`mx-auto flex justify-between gap-3 py-3 ${width}`}>
 				{a ? (
-					<Button variant="outline" className="h-11 px-4" render={<Link to="/$" params={{ _splat: a.slug }} />}>
+					<Button
+						variant="outline"
+						className="h-11 px-4"
+						nativeButton={false}
+						role="link"
+						render={<Link to="/$" params={{ _splat: a.slug }} />}
+					>
 						<Icon d={paths.back} />
 						{a.name}
 					</Button>
@@ -92,7 +98,13 @@ const Pager = ({ slug, wide }: { slug: string; wide: boolean }) => {
 					<span />
 				)}
 				{b && (
-					<Button variant="outline" className="h-11 px-4" render={<Link to="/$" params={{ _splat: b.slug }} />}>
+					<Button
+						variant="outline"
+						className="h-11 px-4"
+						nativeButton={false}
+						role="link"
+						render={<Link to="/$" params={{ _splat: b.slug }} />}
+					>
 						{b.name}
 						<Icon d={paths.chevron} />
 					</Button>

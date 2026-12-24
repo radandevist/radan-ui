@@ -3,7 +3,7 @@ import { View, type TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
 import { fieldClasses, TextInput } from '../../lib/text-input.native';
-import type { InputFieldProps, InputType } from './input.contract';
+import type { InputFieldProps, InputNativeOnlyProps, InputType } from './input.contract';
 import { InputSkeleton } from './input.skeleton.native';
 import {
 	inputNativeBox,
@@ -20,20 +20,11 @@ type TextInputProps = ComponentProps<typeof TextInput>;
  * The native field: the shared field props, plus what only React Native has. `nativeID` + `accessibilityLabelledBy`
  * tie it to a visible label Text (the web `<label htmlFor>`; Android reads it, iOS needs `accessibilityLabel`).
  */
-export type InputNativeProps = Omit<InputFieldProps, 'autoComplete'> & {
-	autoComplete?: TextInputProps['autoComplete'];
-	nativeID?: string;
-	accessibilityLabelledBy?: string;
-	/**
-	 * What the screen reader says after the name. React Native has no invalid accessibility state, so `invalid` is
-	 * visual only here: give the error in words through this hint (or in the label).
-	 */
-	accessibilityHint?: string;
-	onFocus?: () => void;
-	onBlur?: () => void;
-	testID?: string;
-	ref?: Ref<ComponentRef<typeof RNTextInput>>;
-};
+export type InputNativeProps = Omit<InputFieldProps, 'autoComplete'> &
+	InputNativeOnlyProps & {
+		autoComplete?: TextInputProps['autoComplete'];
+		ref?: Ref<ComponentRef<typeof RNTextInput>>;
+	};
 
 /** The web `type` as React Native keyboard and text options; `date` has no picker in TextInput (a plain text field). */
 const keyboard = (type: InputType): Partial<TextInputProps> => {

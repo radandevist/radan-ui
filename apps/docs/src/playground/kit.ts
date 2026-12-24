@@ -11,27 +11,13 @@ export type Control = { start: Value } & (
 );
 
 /** One file per component in this folder: which options get a control, how to show the example and how to print it. */
-export type Extra = {
-	/** The option's name, as the contract rows print it (`render`). */
-	name: string;
-	/** The compound part it belongs to (`Tabs.Tab`), if any. */
-	part?: string;
-	type: string;
-	text: string;
-	platform: 'web' | 'native';
-};
-
 export type Playground = {
 	/** Options that have a control, in the order shown under « Options ». The others go under « More options », in contract order. */
 	controls: Record<string, Control>;
 	/** Options that print the values of another option's control (the skeleton's `size` reads the button's), so the list lives once. */
 	sameAs?: Record<string, string>;
-	/** Options that only exist on the web: hidden in native mode. */
+	/** Contract options the native component does not take (`name`): hidden in native mode. The members of one platform have their own contract type, tagged `@platform`. */
 	webOnly?: string[];
-	/** Options that only exist on native: hidden in web mode. */
-	nativeOnly?: string[];
-	/** Rows the contract cannot hold, for the members of one platform that matter (`Tabs.Tab.render`): shown after the last row of their part. */
-	extra?: Extra[];
 	/** Brings the values back to what makes sense (a `max` below the `min`), before the example and the code read them. */
 	normalize?: (v: Values) => Values;
 	view: (v: Values) => ReactNode;

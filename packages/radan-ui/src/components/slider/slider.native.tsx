@@ -7,6 +7,7 @@ import { SliderContext, useSlider } from './slider.context';
 import type {
 	SliderMarkProps,
 	SliderMarksProps,
+	SliderNativeOnlyProps,
 	SliderProps,
 	SliderRangeProps,
 	SliderThumbProps,
@@ -28,7 +29,7 @@ import {
 } from './slider.variants';
 
 /** The shared props; `aria-labelledby` (DOM) is `accessibilityLabelledBy` here, the `nativeID` of a visible label Text (Android). */
-export type SliderNativeProps = Omit<SliderProps, 'aria-labelledby' | 'name'> & { accessibilityLabelledBy?: string };
+export type SliderNativeProps = Omit<SliderProps, 'aria-labelledby' | 'name'> & SliderNativeOnlyProps;
 
 // What the track needs beyond the shared context: the value and how to change it.
 type Moving = {

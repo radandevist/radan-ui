@@ -1,6 +1,6 @@
 import { cn } from '../../lib/cn';
 import { Bone } from '../bone/bone.web';
-import type { StepperSkeletonProps } from './stepper.contract';
+import type { StepperSkeletonFrameProps, StepperSkeletonProps } from './stepper.contract';
 import { stepperRoot, stepperSkeletonButton, stepperSkeletonFrame, stepperSkeletonValue } from './stepper.variants';
 
 /** The stepper's silhouette: − bone, value bone, + bone, same sizes and gap as the real one. */
@@ -13,7 +13,7 @@ const StepperSkeletonRoot = ({ className }: StepperSkeletonProps) => (
 );
 
 /** `Stepper.Skeleton.Frame`: the in-frame field's silhouette, one bone as tall and wide as the frame. */
-const StepperSkeletonFrame = ({ className }: StepperSkeletonProps) => (
+const StepperSkeletonFrame = ({ className }: StepperSkeletonFrameProps) => (
 	<div className={cn(stepperRoot, className)}>
 		<Bone className={stepperSkeletonFrame} />
 	</div>

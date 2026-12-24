@@ -16,7 +16,14 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { cn } from '../../lib/cn';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
 import { TabsVariantContext, useTabsVariant } from './tabs.context';
-import type { TabsCountProps, TabsListProps, TabsPanelProps, TabsProps, TabsTabProps } from './tabs.contract';
+import type {
+	TabsCountProps,
+	TabsListProps,
+	TabsPanelProps,
+	TabsProps,
+	TabsTabNativeOnlyProps,
+	TabsTabProps,
+} from './tabs.contract';
 import { TabsCountSkeleton, TabsLabelSkeleton, TabsListSkeleton, TabsTabSkeleton } from './tabs.skeleton.native';
 import {
 	segmentedBox,
@@ -43,7 +50,7 @@ import {
 // The props are the contract's: native has its own (a string value), the web ones come from Base UI.
 export type TabsNativeProps = TabsProps;
 export type TabsListNativeProps = TabsListProps;
-export type TabsTabNativeProps = TabsTabProps;
+export type TabsTabNativeProps = TabsTabProps & TabsTabNativeOnlyProps;
 export type TabsPanelNativeProps = TabsPanelProps;
 
 type TabsState = {

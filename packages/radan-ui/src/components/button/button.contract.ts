@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 export type ButtonVariant = 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link';
 export type ButtonSize = 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg';
@@ -35,6 +35,15 @@ export type ButtonProps = {
 	accessibilityLabel?: string;
 	/** The label. For the icon sizes, pass an icon instead. */
 	children?: ReactNode;
+};
+
+/**
+ * What only the web Button takes, on top of every prop of a `<button>`.
+ * @platform web
+ */
+export type ButtonWebOnlyProps = {
+	/** Renders the button as another element: a link with `render={<a href="/x" />}` (add `nativeButton={false}` and `role="link"`) or your router's `Link`. */
+	render?: ReactElement;
 };
 
 /** The grey placeholder shown while a button loads. */
