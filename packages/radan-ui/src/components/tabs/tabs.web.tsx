@@ -2,7 +2,7 @@ import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 
 import { cn } from '../../lib/cn';
 import { TabsVariantContext, useTabsVariant } from './tabs.context';
-import type { TabsCountProps, TabsVariant } from './tabs.contract';
+import type { TabsCountProps, TabsListProps as ContractListProps } from './tabs.contract';
 import { useRevealActive } from './tabs.reveal';
 import { TabsCountSkeleton, TabsLabelSkeleton, TabsListSkeleton, TabsTabSkeleton } from './tabs.skeleton.web';
 import {
@@ -21,14 +21,11 @@ const underlineTabState = 'hover:text-foreground';
 const segmentedTabState =
 	'hover:text-foreground focus-visible:border-ring focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
+// The documented props live in tabs.contract; `value` and `onValueChange` come from Base UI here (`any`, with its event details).
 // `className` is a plain string here (Base UI also takes a state function; the look is ours).
 export type TabsProps = Omit<TabsPrimitive.Root.Props, 'className'> & { className?: string };
 
-export type TabsListProps = Omit<TabsPrimitive.List.Props, 'className' | 'ref'> & {
-	className?: string;
-	/** The look of the bar and of every `Tabs.Tab` in it, passed down by context (default `underline`). */
-	variant?: TabsVariant;
-};
+export type TabsListProps = Omit<TabsPrimitive.List.Props, 'className' | 'ref'> & ContractListProps;
 
 /**
  * One tab. A button by default (a state switch, no URL); `render={<a href="…" />}` (or your router's `Link`) makes it a

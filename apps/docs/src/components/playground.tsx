@@ -2,7 +2,15 @@ import captureList from '@/generated/captures.json';
 import { attrsFor, type Option, optionsOf, split, typeOf } from '@/lib/options';
 import { usePlatform } from '@/lib/platform';
 import { playgrounds } from '@/playground';
-import { type Control, type Playground as Config, starts, tidy, type Value, type Values } from '@/playground/kit';
+import {
+	type Control,
+	controlOf,
+	type Playground as Config,
+	starts,
+	tidy,
+	type Value,
+	type Values,
+} from '@/playground/kit';
 import { Button } from '@radandevist/radan-ui/button';
 import { Input } from '@radandevist/radan-ui/input';
 import { Stepper } from '@radandevist/radan-ui/stepper';
@@ -156,7 +164,7 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 					<H2 id="more">More options</H2>
 					<div className="mt-2 divide-y divide-border">
 						{rest.map((o) => (
-							<Line key={o.key} o={o} />
+							<Line key={o.key} o={o} c={controlOf(config, o.key)} />
 						))}
 					</div>
 				</>

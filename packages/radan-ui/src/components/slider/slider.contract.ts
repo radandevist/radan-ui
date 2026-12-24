@@ -7,43 +7,80 @@ import type { ReactNode } from 'react';
  * Keyboard (web): arrows = one step, Page Up / Down = ten steps, Home / End = min / max.
  */
 export type SliderProps = {
+	/** The number, when you keep it in your own state. */
 	value?: number;
+	/** The first number, when the slider keeps its own state. */
 	defaultValue?: number;
-	/** Default 0. */
+	/**
+	 * The value at the left end.
+	 * @default 0
+	 */
 	min?: number;
-	/** Default 100. */
+	/**
+	 * The value at the right end.
+	 * @default 100
+	 */
 	max?: number;
-	/** Default 1. The value always lands on the step's grid from `min`, while dragging too. */
+	/**
+	 * The gap between two values. The value always lands on the step's grid from `min`, while dragging too.
+	 * @default 1
+	 */
 	step?: number;
-	/** Every change, while dragging too. */
+	/** Called on every change, also while dragging. */
 	onValueChange?: (value: number) => void;
-	/** Once a change is over: the finger or pointer lifted, a key or a screen-reader step done. */
+	/** Called once a change is over: the finger or pointer lifted, a key or a screen-reader step done. Save here. */
 	onValueCommitted?: (value: number) => void;
+	/**
+	 * Turns it off. It stays visible but cannot be used.
+	 * @default false
+	 */
 	disabled?: boolean;
-	/** The form field's name (web: a hidden input carries the value). */
+	/** The name of the field in a form (web: a hidden input carries the value). */
 	name?: string;
-	/** The value as spoken ("100 %"): the web's `aria-valuetext`, native's `accessibilityValue.text`. Default `String(value)`. */
+	/**
+	 * The value as it is spoken, for example "60 percent": the web's `aria-valuetext`, native's `accessibilityValue.text`.
+	 * @default String(value)
+	 */
 	format?: (value: number) => string;
-	/** The accessible name ("Margin"); or name it with a visible label (`aria-labelledby` web, `accessibilityLabelledBy` native). */
+	/** The name of the slider ("Margin"), when no visible label points at it. */
 	accessibilityLabel?: string;
+	/** The id of a visible label that names the slider (native: `accessibilityLabelledBy`). */
 	'aria-labelledby'?: string;
+	/** Extra classes, for the layout and the width. */
 	className?: string;
 	/** `Slider.Track` (with `Slider.Range` and `Slider.Thumb`), then an optional `Slider.Marks`. */
 	children: ReactNode;
 };
 
 /** The bar and its 44 px touch area: holds `Slider.Range` and `Slider.Thumb`. */
-export type SliderTrackProps = { className?: string; children?: ReactNode };
+export type SliderTrackProps = {
+	/** Extra classes. */
+	className?: string;
+	/** `Slider.Range` and `Slider.Thumb`. */
+	children?: ReactNode;
+};
 
 /** The filled part, from `min` to the value (the success tone). */
-export type SliderRangeProps = { className?: string };
+export type SliderRangeProps = {
+	/** Extra classes. */
+	className?: string;
+};
 
 /** The round handle. */
-export type SliderThumbProps = { className?: string };
+export type SliderThumbProps = {
+	/** Extra classes. */
+	className?: string;
+};
 
-/** The scale under the track: `Slider.Mark`s. Decorative: the value is spoken by the slider itself. */
-export type SliderMarksProps = { className?: string; children: ReactNode };
+/** A scale under the track, made of `Slider.Mark`. Decorative: the value is spoken by the slider itself. */
+export type SliderMarksProps = {
+	/** Extra classes. */
+	className?: string;
+	/** The `Slider.Mark`s. */
+	children: ReactNode;
+};
 
+/** One tick of the scale. */
 export type SliderMarkProps = {
 	/** Where the tick sits, between the slider's `min` and `max`. */
 	value: number;
@@ -51,7 +88,14 @@ export type SliderMarkProps = {
 	major?: boolean;
 	/** The label under the tick ("50"); none for a minor tick. */
 	children?: string;
+	/** Extra classes. */
 	className?: string;
 };
 
-export type SliderSkeletonProps = { className?: string; children?: ReactNode };
+/** The grey placeholder of a slider while it loads. */
+export type SliderSkeletonProps = {
+	/** Extra classes, for the layout and the width. */
+	className?: string;
+	/** The grey parts inside. */
+	children?: ReactNode;
+};

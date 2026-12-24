@@ -55,6 +55,8 @@ export default defineConfig({
 		tailwindcss(),
 		tanstackStart({
 			spa: { enabled: true, prerender: { enabled: true, crawlLinks: true } },
+			// A link of the site starts with the base. `<a href="/x">` in the Markdown of a changelog entry is code, not a page.
+			prerender: { filter: (page) => !page.fromCrawl || page.path.startsWith('/radan-ui/') },
 			pages: [{ path: '/' }, { path: '/404' }, { path: '/api/search' }],
 		}),
 		react(),

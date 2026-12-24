@@ -1,6 +1,6 @@
 import only from '@/generated/only.json';
 
-import { nativeLead, order, sectionOf } from './catalogue';
+import { leads, order, sectionOf } from './catalogue';
 import { optionsOf } from './options';
 
 export type Hit = { id: string; url: string; title: string; text: string; where: string; option: boolean };
@@ -14,13 +14,10 @@ const foreign = (text: string, platform: 'web' | 'native') => {
 	const here: string[] = only[platform];
 	return !here.includes(c) && only[platform === 'web' ? 'native' : 'web'].includes(c);
 };
-/** The lead of a page that has one per platform is its first text, at the bare URL; the other platform's is not shown. */
+/** The lead of a page that has one per platform: the other platform's is not shown. */
 const otherLead = (f: Found, platform: 'web' | 'native') => {
-	const native = nativeLead.get(f.url.slice(1));
-	if (native === undefined) {
-		return false;
-	}
-	return platform === 'native' ? f.id.endsWith('#0') && f.content !== native : f.content === native;
+	const lead = leads.get(f.url.slice(1));
+	return lead !== undefined && f.content === lead[platform === 'web' ? 'native' : 'web'];
 };
 const nameOf = (url: string) => order.find((p) => `/${p.slug}` === url.split('#')[0])?.name ?? '';
 const optionText = (url: string) => {

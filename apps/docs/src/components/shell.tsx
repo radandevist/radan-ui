@@ -10,6 +10,14 @@ import { Icon, Logo, paths } from './icon';
 import { Menu } from './menu';
 import { Search } from './search';
 
+const brand = 'flex h-11 cursor-pointer items-center gap-2.5 font-semibold tracking-tight whitespace-nowrap';
+const logo = (
+	<>
+		<Logo />
+		<span>radan-ui</span>
+	</>
+);
+
 const PlatformSwitch = () => {
 	const { platform, setPlatform } = usePlatform();
 	const choose = (value: string) => {
@@ -107,14 +115,14 @@ export const Shell = ({ children }: { children: ReactNode }) => {
 	return (
 		<>
 			<header className="sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b border-border bg-background px-4 lg:pl-5">
-				<Link
-					to="/$"
-					params={{ _splat: '' }}
-					className="flex h-11 cursor-pointer items-center gap-2.5 font-semibold tracking-tight whitespace-nowrap"
-				>
-					<Logo />
-					<span>radan-ui</span>
-				</Link>
+				{/* On the overview the menu marks the current page: the logo is no link there, or the page would have two marks. */}
+				{slug === '' ? (
+					<span className={brand}>{logo}</span>
+				) : (
+					<Link to="/$" params={{ _splat: '' }} className={brand}>
+						{logo}
+					</Link>
+				)}
 				{label && !wide && (
 					<span className="ml-1.5 flex items-center gap-3 text-[15px] max-sm:hidden">
 						<span className="text-muted-foreground">/</span>

@@ -1,0 +1,111 @@
+---
+title: Theme
+description: Colours, radius, shadows and type, as CSS variables.
+---
+
+The theme is one CSS file. Every value is a CSS variable that starts with `--radan-ui-`. The squares below are drawn
+with those variables, so they follow the light and dark buttons of this site.
+
+## Colours
+
+The palette holds the raw brand colours. Nothing else uses them directly.
+
+<Swatches of="palette" />
+
+Surfaces and borders:
+
+<Swatches of="surfaces" />
+
+Text:
+
+<Swatches of="text" />
+
+Brand and danger:
+
+<Swatches of="brand" />
+
+Four colours for charts. They carry no status meaning.
+
+<Swatches of="charts" />
+
+### Status colours
+
+Each tone has three variables: `status-<tone>-background`, `-foreground` and `-border`. A status pill also carries a label, so the colour is never the only signal.
+
+<StatusSwatches />
+
+`status-success` and `status-warning` are single colours for text and icons.
+
+## Dark mode
+
+Light is the default. Dark lives under the `dark` class on the root element: add or remove it to switch.
+
+```ts title="toggle.ts"
+document.documentElement.classList.toggle('dark');
+```
+
+<Platform native>
+
+On native, the theme follows the light or dark mode of the phone. Nothing to add.
+
+</Platform>
+
+## Radius
+
+Everything rounded reads from `--radan-ui-radius` (`0.625rem`). A card, a control, an input, a popover and a toast each have their own knob.
+
+<RadiusSamples />
+
+## Shadows
+
+Surfaces are flat. Only what floats gets a shadow.
+
+<ShadowSamples />
+
+## Typography
+
+The family is Geist, with Geist Mono for code. The library ships the files.
+
+```css title="app.css"
+@import '@radandevist/radan-ui/fonts.css';
+
+:root {
+	--font-sans: Geist, ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Geist Mono', ui-monospace, monospace;
+}
+```
+
+<TypeSamples />
+
+Use three weights: 400, 500 and 600.
+
+## Density
+
+Dense by default: small controls and tight lists, made for tools people use all day. A button is 24, 32, 36 or 40 px high. A field is 44 px high on a phone and 40 px from `md`.
+
+## Motion
+
+Two easing curves, `ease-enter` and `ease-exit`. Colour changes take about 120 ms, layout changes about 240 ms. With reduced motion, entrances become plain fades. [Page transitions](/page-transitions) have their own page.
+
+## Change a value
+
+Declare it again after the import: the later declaration wins. Write down why, next to it.
+
+```css title="app.css"
+@import '@radandevist/radan-ui/theme.css';
+
+:root {
+	/* exception: brand-primary — this project's accent */
+	--radan-ui-primary: #f59e0b;
+}
+```
+
+To change one component, override its own variable, so every instance follows:
+
+```css title="app.css"
+:root {
+	--radan-ui-card-radius: 4px;
+}
+```
+
+A value that must differ in dark goes again under `.dark`. The [design rules](https://github.com/radandevist/radan-ui/blob/main/docs/DESIGN.md) explain the three levels of override.

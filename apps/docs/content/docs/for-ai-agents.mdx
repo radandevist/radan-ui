@@ -1,0 +1,24 @@
+---
+title: For AI agents
+description: Every page as Markdown, and one file with all of them.
+---
+
+Every page of this site has a Markdown twin. Add `.md` to its address. It holds the lead, the example code and the table of options, without any layout.
+
+- [`/radan-ui/index.md`](/index.md): the overview. Every other page is `/radan-ui/<page>.md`, for example [`/radan-ui/components/button.md`](/components/button.md).
+- [`/radan-ui/llms.txt`](/llms.txt): the list of every page, each with a link to its `.md`.
+- [`/radan-ui/llms-full.txt`](/llms-full.txt): every page in one file.
+
+Point an agent to `llms.txt` first. It reads the pages it needs. Use `llms-full.txt` when the agent should read everything in one go.
+
+## Copy Markdown
+
+The **Copy Markdown** button, in the right column of every page, copies that page as Markdown. Paste it into a chat.
+
+## The rules of the library
+
+The package ships its binding rules. Link the index once from the `AGENTS.md` of your app, never the rules one by one: a rule added in a release reaches your app with the dependency bump.
+
+```md title="AGENTS.md"
+Follow the radan-ui rules: node_modules/@radandevist/radan-ui/docs/rules/README.md
+```

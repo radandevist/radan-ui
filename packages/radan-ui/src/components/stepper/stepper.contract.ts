@@ -2,21 +2,37 @@ import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 /** The quantity stepper: a controlled number with its − / + buttons and a typed value. − / + / ↑ ↓ and a blur clamp to `min`..`max`; what is being typed is passed as typed, so a form can reject it. */
 export type StepperProps = {
+	/** The number shown. Pass `NaN` for an empty field. */
 	value: number;
-	/** Called with the new number: stepped (within `min`..`max`) or typed (as typed, clamped when the field loses focus). */
+	/** Called on every change: stepped (within `min`..`max`) or typed (as typed, clamped when the field loses focus). A held button fires many: debounce it if each change saves. */
 	onValueChange: (value: number) => void;
+	/**
+	 * The lowest value. The minus button stops there.
+	 * @default 0
+	 */
 	min?: number;
+	/**
+	 * The highest value. The plus button stops there.
+	 * @default Infinity
+	 */
 	max?: number;
-	/** The step. Without it: the held value's decimals (12.5 steps by 0.1, at most 2 decimals, else 1) and nothing snaps to a grid. */
+	/** How much one tap adds. Without it, the step follows the decimals of the value: 12.5 moves by 0.1 (at most 2 decimals, else 1) and nothing snaps to a grid. */
 	step?: number;
+	/**
+	 * Turns it off. It stays visible but cannot be used.
+	 * @default false
+	 */
 	disabled?: boolean;
-	/** True (default, with a `step`): − / + and ↑ ↓ land on the step's grid (from `min`), and a typed number snaps to it on blur. False, or no `step`: they add `step` to the value and keep its decimals (2.95 + 0.1 = 3.05), a typed number stays as typed. */
+	/**
+	 * With a `step`, − / + and ↑ ↓ land on the step's grid (from `min`), and a typed number snaps to it on blur. Set it to `false` to add `step` to the value and keep its decimals (2.95 + 0.1 = 3.05).
+	 * @default true
+	 */
 	snap?: boolean;
-	/** Text -> number; NaN when it is not one. Default: comma or point, spaces ignored. */
+	/** Reads the typed text. Return `NaN` when it is not a number. Default: comma or point, spaces ignored. */
 	parse?: (text: string) => number;
-	/** Number -> shown text (a French "1,5", grouped thousands). Default `String(n)`; NaN shows an empty field. */
+	/** Writes the number in the field (a French "1,5", grouped thousands). `NaN` shows an empty field. Default `String(n)`. */
 	format?: (value: number) => string;
-	/** Cleans the text as it is typed (digits only: `(t) => t.replace(/\D/g, '')`). Default: as typed. */
+	/** Cleans the text while the person types (digits only: `(t) => t.replace(/\D/g, '')`). Default: as typed. */
 	sanitize?: (text: string) => string;
 	/** The typed field was emptied. Default: counts as `min`. */
 	onEmpty?: () => void;
@@ -24,18 +40,23 @@ export type StepperProps = {
 	onInvalid?: () => void;
 	/** The accessible name of the group ("Quantity"). */
 	accessibilityLabel?: string;
+	/** The id of a visible label that names the group. */
 	'aria-labelledby'?: string;
+	/** Extra classes, for the layout and the width. */
 	className?: string;
-	/** `Stepper.Decrement`, `Stepper.Value`, `Stepper.Increment`, or one `Stepper.Frame` holding them (+ `Stepper.Unit`). `value` may be NaN (nothing yet): an empty field. */
+	/** `Stepper.Decrement`, `Stepper.Value`, `Stepper.Increment`, or one `Stepper.Frame` holding them (+ `Stepper.Unit`). */
 	children: ReactNode;
 };
 
+/** A button that steps the value: `Stepper.Decrement` (−) and `Stepper.Increment` (+). */
 export type StepperButtonProps = {
 	/** The accessible name ("Decrease quantity"): the library has no i18n. */
 	accessibilityLabel: string;
+	/** Extra classes, for the layout and the size. */
 	className?: string;
 };
 
+/** Puts the buttons inside one field. Without it, the three parts stand side by side. */
 export type StepperFrameProps = {
 	/** The width of the field. */
 	className?: string;
@@ -43,12 +64,13 @@ export type StepperFrameProps = {
 	children: ReactNode;
 };
 
+/** A short unit after the buttons. It is read aloud with the value. Use it inside a `Stepper.Frame`. */
 export type StepperUnitProps = {
 	/** The unit ("Ar", "%", "kg"): shown after the buttons and spoken in the value's `aria-valuetext`. */
 	children: string;
 };
 
-/** The input's own props pass through (id, name, placeholder, aria-describedby, onBlur, onKeyDown, inputMode, ref…); the Stepper owns the value, role and aria-value*. */
+/** The typed number. The input's own props pass through (id, name, placeholder, aria-describedby, onBlur, onKeyDown, inputMode, ref…); the Stepper owns the value, role and aria-value*. */
 export type StepperValueProps = Omit<
 	ComponentPropsWithRef<'input'>,
 	| 'value'
@@ -65,8 +87,15 @@ export type StepperValueProps = Omit<
 > & {
 	/** The accessible name of the typed value ("Quantity"). */
 	accessibilityLabel: string;
-	/** Marks the field invalid (the form rejected it). While set, a blur keeps the typed text and does not clamp it. */
+	/**
+	 * The form rejected the number. The typed text stays, so the person can fix it: a blur keeps it and does not clamp it.
+	 * @default false
+	 */
 	invalid?: boolean;
 };
 
-export type StepperSkeletonProps = { className?: string };
+/** The grey placeholder of a stepper while it loads. */
+export type StepperSkeletonProps = {
+	/** Extra classes, for the layout and the width. */
+	className?: string;
+};

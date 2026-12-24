@@ -1,6 +1,6 @@
 import { Icon, paths } from '@/components/icon';
 import { mdxComponents } from '@/components/mdx';
-import { groupOf, nativeLead, order } from '@/lib/catalogue';
+import { groupOf, leads, order } from '@/lib/catalogue';
 import { usePlatform } from '@/lib/platform';
 import { docsClient, source } from '@/lib/source';
 import { createFileRoute, isNotFound, notFound } from '@tanstack/react-router';
@@ -84,7 +84,7 @@ const Title = ({ slug, title, lead }: { slug: string; title: string; lead?: stri
 			</p>
 			<h1 className="mt-6 text-4xl leading-[1.15] font-medium tracking-[-0.025em]">{title}</h1>
 			<p className="mt-4 max-w-[42em] text-[19px] leading-[1.55] text-foreground-secondary">
-				{(native && nativeLead.get(slug)) || lead}
+				{(native && leads.get(slug)?.native) || lead}
 			</p>
 		</>
 	);

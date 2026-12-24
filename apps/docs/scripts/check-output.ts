@@ -2,7 +2,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { order } from '../src/lib/catalogue.ts';
+import { component, palette, semantic } from '../../../packages/radan-ui/src/theme/tokens.ts';
+import options from '../src/generated/options.json' with { type: 'json' };
+import { leads, order, start } from '../src/lib/catalogue.ts';
+import { radii, shadows, statuses, statusParts, swatches } from '../src/lib/theme-names.ts';
 import { elementOf } from './read-contract.ts';
 
 const out = new URL('../.output/public/', import.meta.url).pathname;
@@ -13,6 +16,18 @@ const expect = (ok: boolean, what: string) => ok || problems.push(what);
 // Every page of the menu is a folder with its index.html: GitHub Pages has no fallback, so a missing one is a 404.
 for (const { slug } of order) {
 	expect(existsSync(join(out, slug, 'index.html')), `${join(slug, 'index.html')} is missing`);
+}
+
+// Every page holds its title: the h1 (the overview is « radan-ui »).
+for (const { name, slug } of order) {
+	const file = join(out, slug, 'index.html');
+	if (existsSync(file)) {
+		const title = slug === '' ? 'radan-ui' : name;
+		expect(
+			new RegExp(`<h1[^>]*>${title}</h1>`).test(readFileSync(file, 'utf8')),
+			`${join(slug, 'index.html')} has no h1 « ${title} »`,
+		);
+	}
 }
 
 // An unknown address gets 404.html: the site shell, which shows « Page not found » once the router has run.
@@ -38,15 +53,38 @@ const dataTable = readFileSync(
 expect(elementOf(dataTable, 'DataTableCellProps')?.[2] === 'td', 'DataTableCellProps is not read as a <td>');
 expect(elementOf(dataTable, 'DataTableRowProps')?.[2] === 'tr', 'DataTableRowProps is not read as a <tr>');
 
-// Every page has its Markdown twin, with the options table and the example code, and no JSX left.
-for (const file of ['index.md', 'install.md', 'components/button.md', 'llms-full.txt']) {
+// Every page has its Markdown twin, no JSX left. The tags of the site are listed once here.
+const tags = /<(Playground|Notice|Platform|Home|Swatches|StatusSwatches|RadiusSamples|ShadowSamples|TypeSamples)[ >/]/;
+const twin = (slug: string) => `${slug || 'index'}.md`;
+for (const file of [...order.map((p) => twin(p.slug)), 'llms-full.txt']) {
 	expect(existsSync(join(out, file)), `${file} is missing`);
 	if (existsSync(join(out, file))) {
-		expect(!/<(Playground|Notice|Platform|Home)[ >/]/.test(read(file)), `${file} still holds a site tag`);
+		expect(!tags.test(read(file)), `${file} still holds a site tag`);
 	}
 }
+
+// A component page: the options table with a row for every option read from the contract, and the example code.
+const table = '| Option | Type | Default | Explanation |';
+for (const [name, rows] of Object.entries(options)) {
+	const md = existsSync(join(out, `components/${name}.md`)) ? read(`components/${name}.md`) : '';
+	expect(md.includes(table), `${name}.md has no options table`);
+	for (const row of rows) {
+		expect(md.includes(`| \`${row.name}\` |`), `${name}.md has no row for ${row.name}`);
+		expect(
+			row.text === '' || md.includes(row.text.replace(/\|/g, '\\|').replace(/\n/g, ' ')),
+			`${name}.md lacks the explanation of ${row.name}`,
+		);
+	}
+	expect(
+		new RegExp(`\`\`\`tsx\nimport \\{ \\w+ \\} from '@radandevist/radan-ui/${name}';`).test(md),
+		`${name}.md has no example code`,
+	);
+	expect(
+		!rows.some((row) => row.text === '' && row.type !== 'part'),
+		`${name}: an option has no explanation in its contract`,
+	);
+}
 const button = read('components/button.md');
-expect(/\| Option \| Type \| Default \| Explanation \|/.test(button), 'button.md has no options table');
 expect(
 	/\| `loading` \| `boolean` \| `false` \| .*spinner/.test(button),
 	'button.md has no row for loading, with its explanation',
@@ -56,14 +94,85 @@ expect(
 	'button.md has no row for the part Button.Skeleton and its options',
 );
 expect(!/ButtonSize/.test(button), 'button.md shows the alias ButtonSize instead of its values');
+// Both « size » rows list the sizes small to large, from one source.
 expect(
-	/```tsx\nimport \{ Button \} from '@radandevist\/radan-ui\/button';/.test(button),
-	'button.md has no example code',
+	(
+		button.match(/'xs' \\\| 'sm' \\\| 'default' \\\| 'lg' \\\| 'icon-xs' \\\| 'icon-sm' \\\| 'icon' \\\| 'icon-lg'/g) ??
+		[]
+	).length === 2,
+	'the two size rows of button.md do not list the sizes small to large',
+);
+// A page that says one thing per platform carries both leads, in its twin and in llms-full.
+for (const [slug, lead] of leads) {
+	for (const file of [twin(slug), 'llms-full.txt']) {
+		expect(
+			read(file).includes(lead.web) && read(file).includes(lead.native),
+			`${file} lacks the web or the native lead of ${slug}`,
+		);
+	}
+	const front = readFileSync(new URL(`../content/docs/${slug}.mdx`, import.meta.url), 'utf8');
+	expect(
+		front.includes(`description: ${lead.web}`),
+		`${slug}.mdx: its description is not the web lead of catalogue.ts`,
+	);
+}
+
+// The Start pages: their sections are in the twin.
+const sections = {
+	theme: [
+		'## Colours',
+		'## Dark mode',
+		'## Radius',
+		'## Shadows',
+		'## Typography',
+		'## Density',
+		'## Motion',
+		'## Change a value',
+	],
+	'page-transitions': ['## The rules', 'createPageTransitions'],
+	'for-ai-agents': ['## Copy Markdown', '## The rules of the library', '/radan-ui/llms-full.txt'],
+} satisfies Record<string, string[]>;
+for (const [slug, parts] of Object.entries(sections)) {
+	const md = existsSync(join(out, twin(slug))) ? read(twin(slug)) : '';
+	for (const part of parts) {
+		expect(md.includes(part), `${twin(slug)} lacks « ${part} »`);
+	}
+}
+expect(
+	start.every((p) => p.slug !== undefined),
+	'a Start page has no slug',
 );
 
-// llms.txt lists the three pages, under the base.
+// « What is new » follows the changelog: the newest version first, every version, the links kept.
+const changelog = readFileSync(new URL('../../../packages/radan-ui/CHANGELOG.md', import.meta.url), 'utf8');
+const versions = [...changelog.matchAll(/^## (\S+)$/gm)].map((m) => m[1]!);
+const news = existsSync(join(out, 'what-is-new.md')) ? read('what-is-new.md') : '';
+expect(
+	JSON.stringify([...news.matchAll(/^## (\S+)/gm)].map((m) => m[1])) === JSON.stringify(versions),
+	'what-is-new.md does not list the versions of the changelog, newest first',
+);
+expect(
+	/\]\(https:\/\/github\.com\/radandevist\/radan-ui\/pull\/\d+\)/.test(news),
+	'what-is-new.md lost the links of the changelog',
+);
+
+// The Theme page only prints what the theme has.
+const tokens = new Set([...Object.keys(palette), ...Object.keys(semantic.light)]);
+for (const name of Object.values(swatches).flat()) {
+	expect(tokens.has(name), `theme: « ${name} » is not a token of the library`);
+}
+for (const tone of statuses) {
+	for (const part of statusParts) {
+		expect(tokens.has(`status-${tone}-${part}`), `theme: status-${tone}-${part} is not a token`);
+	}
+}
+for (const { token } of [...radii, ...shadows]) {
+	expect(tokens.has(token) || token in component, `theme: « ${token} » is not a token of the library`);
+}
+
+// llms.txt lists every page, under the base.
 const llms = read('llms.txt');
-for (const page of ['/radan-ui/index.md', '/radan-ui/install.md', '/radan-ui/components/button.md']) {
+for (const page of order.map((p) => `/radan-ui/${twin(p.slug)}`)) {
 	expect(llms.includes(`](${page})`), `llms.txt does not list ${page}`);
 }
 

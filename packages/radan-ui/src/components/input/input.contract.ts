@@ -4,23 +4,37 @@ export type InputType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url'
 
 /** The field's props on both platforms. Controlled (`value` + `onValueChange`) or not (`defaultValue`). */
 export type InputFieldProps = {
+	/**
+	 * What the person types. It also picks the phone keyboard.
+	 * @default 'text'
+	 */
 	type?: InputType;
+	/** The text, when you keep it in your own state. */
 	value?: string;
+	/** The first text, when the field keeps its own state. */
 	defaultValue?: string;
-	/** Called with the new text, not the event. */
+	/** Called with the new text, not with the event. */
 	onValueChange?: (value: string) => void;
+	/** A hint inside the empty field. It does not replace a label. */
 	placeholder?: string;
+	/**
+	 * Turns it off. It stays visible but cannot be used.
+	 * @default false
+	 */
 	disabled?: boolean;
 	/**
-	 * Marks the value wrong: destructive border and ring. Web: also `aria-invalid`, so it is announced. Native: visual
-	 * only (React Native has no invalid accessibility state): the app gives the error through `accessibilityHint` or the label.
+	 * Marks the value as wrong with a red border. On the web it is also announced. On native it is visual only: say the
+	 * error through `accessibilityHint` or the label.
+	 * @default false
 	 */
 	invalid?: boolean;
+	/** Lets the browser or the phone fill the field. */
 	autoComplete?: string;
+	/** Forces a phone keyboard without changing the type. */
 	inputMode?: 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search';
-	/** The field itself (layout, width). */
+	/** Extra classes, for the layout and the width. */
 	className?: string;
-	/** The accessible name, when no `<label>` points at it. */
+	/** The name of the field, when no visible label points at it. */
 	accessibilityLabel?: string;
 };
 
@@ -30,8 +44,14 @@ export type InputProps = Omit<
 	'type' | 'value' | 'defaultValue' | 'onChange' | 'className' | 'inputMode' | 'autoComplete'
 > &
 	InputFieldProps & {
+		/** The name of the field in a form. */
 		name?: string;
+		/** Lets a `<label htmlFor>` point at the field. */
 		id?: string;
 	};
 
-export type InputSkeletonProps = { className?: string };
+/** The grey placeholder of an input while it loads. */
+export type InputSkeletonProps = {
+	/** Extra classes, for the layout and the width. */
+	className?: string;
+};

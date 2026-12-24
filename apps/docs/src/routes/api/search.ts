@@ -1,4 +1,4 @@
-import { nativeLead } from '@/lib/catalogue';
+import { leads } from '@/lib/catalogue';
 import { optionsOf } from '@/lib/options';
 import { source } from '@/lib/source';
 import { createFileRoute } from '@tanstack/react-router';
@@ -12,6 +12,7 @@ const server = createFromSource(source, {
 	language: 'english',
 	buildIndex: async (page) => {
 		const data = await page.data.structuredData();
+		const both = leads.get(page.url.slice(1));
 		const options = optionsOf(page.path.replace(/^components\/(.*)\.mdx?$/, '$1'));
 		return {
 			id: page.url,
@@ -21,11 +22,9 @@ const server = createFromSource(source, {
 			structuredData: {
 				headings: [...data.headings, ...options.map((o) => ({ id: o.id, content: o.label }))],
 				contents: [
-					...data.contents.filter((c) => !isTag(c.content)),
-					// The lead of the native side: `hits.ts` shows the one of the platform.
-					...(nativeLead.has(page.url.slice(1))
-						? [{ heading: undefined, content: nativeLead.get(page.url.slice(1))! }]
-						: []),
+					...data.contents.filter((c) => !isTag(c.content) && c.content !== both?.web),
+					// Both leads, each its own record: `hits.ts` shows the one of the platform.
+					...(both ? [both.web, both.native].map((content) => ({ heading: undefined, content })) : []),
 					...options.filter((o) => o.text).map((o) => ({ heading: o.id, content: o.text })),
 				],
 			},
