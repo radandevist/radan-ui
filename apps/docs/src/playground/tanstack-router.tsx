@@ -30,14 +30,14 @@ const Example = ({ screenParams }: { screenParams: string[] }) => {
 
 export default definePlayground({
 	controls: { [key]: text('section') },
-	noNative:
-		'It binds the transitions to TanStack Router, a web router. On a phone, give PageStack the key and the direction of your own navigation',
 	view: (v) => <Example screenParams={names(String(v[key]))} />,
 	code: (v) => {
 		const list = names(String(v[key]));
-		const options = list.length > 0 ? `{ screenParams: [${list.map((x) => `'${x}'`).join(', ')}] }` : '';
+		const options = list.length > 0 ? `{ screenParams: [${list.map((x) => JSON.stringify(x)).join(', ')}] }` : '';
 		return [
 			"import { createPageTransitions } from '@radandevist/radan-ui/page-transition-tanstack-router';",
+			"import { createRouter } from '@tanstack/react-router';",
+			"import { routeTree } from './routeTree.gen';",
 			'',
 			`const pageTransitions = createPageTransitions(${options});`,
 			'const router = createRouter({ routeTree, ...pageTransitions.routerOptions });',

@@ -3,8 +3,9 @@
 //   types: ButtonProps, ButtonSkeletonProps as Button.Skeleton
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
+import { entryOf } from '../src/lib/entry.ts';
 import { changelogMdx } from './changelog.ts';
-import { entryOf, parseTypes, type Row, readTypes } from './read-contract.ts';
+import { parseTypes, type Row, readTypes } from './read-contract.ts';
 
 const options: Record<string, Row[]> = {};
 const captures: string[] = [];
@@ -64,5 +65,9 @@ writeFileSync(
 	new URL('../src/generated/web-only.json', import.meta.url),
 	readFileSync(new URL('../../../packages/radan-ui/src/components/web-only.json', import.meta.url)),
 );
-mkdirSync(new URL('../src/generated/', import.meta.url), { recursive: true });
+// The same for what exports no component (the router adapter, LoadGuard): web by construction.
+writeFileSync(
+	new URL('../src/generated/headless.json', import.meta.url),
+	readFileSync(new URL('../../../packages/radan-ui/src/components/headless.json', import.meta.url)),
+);
 writeFileSync(new URL('../src/generated/only.json', import.meta.url), `${JSON.stringify(only, null, '\t')}\n`);

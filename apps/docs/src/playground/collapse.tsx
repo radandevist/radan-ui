@@ -39,30 +39,21 @@ export default definePlayground({
 			</div>
 		);
 	},
-	code: (v, attrs) => {
-		const y = v.axis === 'y';
-		const body = y
+	code: (v, attrs) =>
+		v.axis === 'y'
 			? [
-					'<p>Weight: 0.8 kg</p>',
-					`<Collapse open={open}${attrs(['axis'])}>`,
-					'  <p>Paid to the forwarder, not to the seller.</p>',
+					"import { Collapse } from '@radandevist/radan-ui/collapse';",
+					'',
+					`<Collapse open={${v.open === true}}${attrs(['axis'])}>`,
+					'  <Note />',
 					'</Collapse>',
-					'<p className="mt-4">Price: 28,318 Ar</p>',
-				]
+				].join('\n')
 			: [
-					'<div className="flex gap-2">',
-					'  <Button variant="outline">Edit</Button>',
-					`  <Collapse open={open}${attrs(['from'])}>`,
-					'    <Button variant="destructive">Delete</Button>',
-					'  </Collapse>',
-					'  <Button variant="outline">Share</Button>',
-					'</div>',
-				];
-		return [
-			"import { Collapse } from '@radandevist/radan-ui/collapse';",
-			...(y ? [] : ["import { Button } from '@radandevist/radan-ui/button';"]),
-			'',
-			...body,
-		].join('\n');
-	},
+					"import { Collapse } from '@radandevist/radan-ui/collapse';",
+					"import { Button } from '@radandevist/radan-ui/button';",
+					'',
+					`<Collapse open={${v.open === true}}${attrs(['from'])}>`,
+					'  <Button variant="destructive">Delete</Button>',
+					'</Collapse>',
+				].join('\n'),
 });

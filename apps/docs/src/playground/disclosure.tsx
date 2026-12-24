@@ -68,7 +68,7 @@ export default definePlayground({
 				: []),
 			'    </Disclosure.Trigger>',
 			'    <Disclosure.Content>',
-			'      <p>Front, back and the label of the box.</p>',
+			'      <PhotoNote />',
 			'    </Disclosure.Content>',
 			'  </Disclosure>',
 			'</Disclosure.Group>',

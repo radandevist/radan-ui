@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
 
 export type SheetProps = {
 	/** Whether the sheet is open. */
@@ -52,7 +52,7 @@ export type SheetContentProps = {
  * What only the web `Sheet.Content` takes.
  * @platform web
  */
-export type SheetContentWebOnlyProps = Omit<ComponentProps<'div'>, keyof SheetContentProps>;
+export type SheetContentWebOnlyProps = Omit<ComponentPropsWithoutRef<'div'>, keyof SheetContentProps>;
 
 /**
  * What only the native `Sheet.Content` takes.

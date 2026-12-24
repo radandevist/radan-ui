@@ -8,8 +8,7 @@ export type SearchRecord = Record<string, unknown>;
 export type PageTransitionsOptions = {
 	/**
 	 * What a top-level screen is: a section of your menu. A move between two of them fades (Material) or does nothing
-	 * (iPhone); a move to a deeper screen pushes. It gets `{ path, screen }`.
-	 * @default 'a path of one segment at most, and no screen of its own'
+	 * (iPhone); a move to a deeper screen pushes. It gets `{ path, screen }`. By default, a path of one segment at most, with no screen of its own.
 	 */
 	isTopLevel?: (place: { path: string; screen?: string }) => boolean;
 	/**
@@ -19,8 +18,7 @@ export type PageTransitionsOptions = {
 	 */
 	screenParams?: readonly string[];
 	/**
-	 * Whether this search has a full-screen overlay open (a notification sheet). It opens as a push and closes as a back.
-	 * @default 'never'
+	 * Whether this search has a full-screen overlay open (a notification sheet). It opens as a push and closes as a back. By default, never.
 	 */
 	// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- see SearchRecord
 	overlay?: (search: SearchRecord) => boolean;

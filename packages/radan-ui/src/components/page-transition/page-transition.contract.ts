@@ -23,7 +23,6 @@ export type Nav = { userAgent?: string; maxTouchPoints?: number; userAgentData?:
 
 export type Environment = { style: AppliedStyle; fromMd: boolean; reducedMotion: boolean; supported: boolean };
 
-/** The public API of the back arrow. Router-agnostic: the app decides what going back means. */
 /** A screen's back arrow, in its top bar. It only calls `onBack`: the app decides what going back means. */
 export type PageBackProps = {
 	/** The accessible name (translated by the app). */

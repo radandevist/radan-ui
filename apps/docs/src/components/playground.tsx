@@ -1,6 +1,5 @@
 import captureList from '@/generated/captures.json';
-import webOnly from '@/generated/web-only.json';
-import { componentName } from '@/lib/catalogue';
+import { componentName, webOnlyOf } from '@/lib/catalogue';
 import { attrsFor, type Option, optionsOf, shownOn, split, typeOf } from '@/lib/options';
 import { usePlatform } from '@/lib/platform';
 import { settle } from '@/lib/spot';
@@ -129,15 +128,11 @@ const NativeNotice = ({ of }: { of: string }) =>
 		</Notice>
 	);
 
-const webOnlyReason = (of: string, config: Config) =>
-	Object.entries<{ reason: string; issue?: string }>(webOnly).find(([k]) => k === of)?.[1] ??
-	(config.noNative ? { reason: config.noNative } : undefined);
-
 /** A component with no native version: native mode says it, with the reason, instead of options that do not exist. */
 const WebOnlyNotice = ({ of, reason, issue }: { of: string; reason: string; issue?: string }) => (
 	<>
 		<H2 id="example">Example</H2>
-		<Notice level="warning" title="This component is for the web only">
+		<Notice level="warning" title="This is for the web only">
 			<p>
 				{componentName(of)} has no native version. {reason}.
 			</p>
@@ -157,7 +152,7 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 	const v = config.normalize?.(raw) ?? raw;
 	const native = usePlatform().platform === 'native';
 	const reset = () => setV(starts(config));
-	const only = webOnlyReason(of, config);
+	const only = webOnlyOf(of);
 	const [box, setBox] = useState<HTMLDivElement | null>(null);
 	// The rows scroll clear of the sticky box, whatever its height (`belowExample`).
 	useEffect(() => {
@@ -219,7 +214,7 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 			<div className="mt-2 divide-y divide-border">
 				{live.map((o) => (
 					<Line key={o.key} o={o} c={controlOf(config, o.key)}>
-						{config.controls[o.key] && idle(o.key) && (
+						{config.controls[o.key] && idle(o.key) && picker && (
 							<span className="text-sm text-foreground-secondary">Not used by the screen picked above</span>
 						)}
 						{config.controls[o.key] && !idle(o.key) && (

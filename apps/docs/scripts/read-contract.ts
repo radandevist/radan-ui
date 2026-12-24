@@ -23,9 +23,6 @@ export type Row = {
 	native?: boolean;
 };
 
-/** The folder and the import of a page: they are the slug, except for `tanstack-router`, the adapter of the page transitions. */
-export const entryOf = (slug: string) => (slug === 'tanstack-router' ? 'page-transition-tanstack-router' : slug);
-
 const root = new URL('../../../packages/radan-ui/', import.meta.url);
 const generator = createGenerator({ tsconfigPath: new URL('tsconfig.json', root).pathname });
 
@@ -159,5 +156,7 @@ export const readTypes = async (component: string, types: { type: string; part?:
 			});
 		}
 	}
-	return rows;
+	// One option that exists on both platforms with its own type has two rows: each gets its own anchor.
+	const taken = new Set(rows.map((r) => r.id).filter((id, i, all) => all.indexOf(id) !== i));
+	return rows.map((r) => (taken.has(r.id) ? { ...r, id: `${r.id}-${r.web ? 'web' : 'native'}` } : r));
 };

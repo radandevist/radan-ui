@@ -76,7 +76,7 @@ export type DisclosureMetaProps = DisclosurePartProps & {
 
 /** A small icon in front of the text of the meta, in its tone's colour: a warning sign next to « 2 to check ». */
 export type DisclosureMetaIconProps = {
-	/** The tone in words ("Warning:"), read before the text: the colour is never the only signal. No i18n here. */
+	/** The tone in words ("Warning:"), read before the text: the colour is never the only signal. Translate it in the app. */
 	label: string;
 	/** Extra classes. */
 	className?: string;

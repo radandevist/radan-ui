@@ -14,10 +14,10 @@ const options = [
 	{ value: 'exp', label: 'Express plane', meta: 'EXP' },
 ];
 
-const Example = ({ icon, meta, current, align }: { icon: boolean; meta: boolean; current: boolean; align: string }) => {
+const Example = ({ icon, meta, align }: { icon: boolean; meta: boolean; align: string }) => {
 	const [value, setValue] = useState('sea');
 	return (
-		<ResponsiveMenu value={value} onChange={setValue} allowCurrent={current} align={oneOf(aligns, align)}>
+		<ResponsiveMenu value={value} onChange={setValue} align={oneOf(aligns, align)}>
 			<ResponsiveMenu.Trigger render={<Button variant="outline" />}>
 				{options.find((o) => o.value === value)?.label}
 			</ResponsiveMenu.Trigger>
@@ -47,7 +47,6 @@ const Example = ({ icon, meta, current, align }: { icon: boolean; meta: boolean;
 
 export default definePlayground({
 	controls: {
-		allowCurrent: bool(),
 		align: pick('start', ...aligns),
 		'ResponsiveMenu.Option.Icon': bool(true),
 		'ResponsiveMenu.Option.Meta': bool(true),
@@ -56,7 +55,6 @@ export default definePlayground({
 		<Example
 			icon={v['ResponsiveMenu.Option.Icon'] === true}
 			meta={v['ResponsiveMenu.Option.Meta'] === true}
-			current={v.allowCurrent === true}
 			align={String(v.align)}
 		/>
 	),
@@ -65,7 +63,7 @@ export default definePlayground({
 			"import { ResponsiveMenu } from '@radandevist/radan-ui/responsive-menu';",
 			"import { Button } from '@radandevist/radan-ui/button';",
 			'',
-			`<ResponsiveMenu value={transport} onChange={setTransport}${attrs(['allowCurrent', 'align'])}>`,
+			`<ResponsiveMenu value={transport} onChange={setTransport}${attrs(['align'])}>`,
 			'  <ResponsiveMenu.Trigger render={<Button variant="outline" />}>{label}</ResponsiveMenu.Trigger>',
 			'  <ResponsiveMenu.Content title="Transport">',
 			'    <ResponsiveMenu.Title />',

@@ -22,8 +22,6 @@ export type Playground = {
 	webOnly?: string[];
 	/** Controls that do something only for some values (`tone` on one screen): the others are hidden while it does nothing. */
 	onlyWhen?: Record<string, (v: Values) => boolean>;
-	/** For something that exists on the web only and is not a component of the package (the router adapter): why, in native mode and in the Markdown. */
-	noNative?: string;
 	/** Brings the values back to what makes sense (a `max` below the `min`), before the example and the code read them. */
 	normalize?: (v: Values) => Values;
 	view: (v: Values) => ReactNode;
