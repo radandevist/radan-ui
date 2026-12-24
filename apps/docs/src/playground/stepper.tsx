@@ -39,6 +39,17 @@ const Example = ({ v }: { v: Values }) => {
 };
 
 export default definePlayground({
+	webOnly: ['aria-labelledby'],
+	extra: [
+		{
+			name: 'accessibilityLabelledBy',
+			type: 'string',
+			text: 'The `nativeID` of a visible label `Text`, read as the name of the stepper (Android). The web takes `aria-labelledby`.',
+			platform: 'native',
+		},
+	],
+	// The most can never be below the least.
+	normalize: (v) => ({ ...v, max: Math.max(Number(v.max), Number(v.min)) }),
 	controls: {
 		step: num(1, 1, 10),
 		min: num(0, 0, 50),

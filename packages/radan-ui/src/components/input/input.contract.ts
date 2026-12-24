@@ -39,16 +39,15 @@ export type InputFieldProps = {
 };
 
 /** The public API of the single-line field (web): the field's props plus the `input` element's. */
-export type InputProps = Omit<
-	ComponentPropsWithRef<'input'>,
-	'type' | 'value' | 'defaultValue' | 'onChange' | 'className' | 'inputMode' | 'autoComplete'
-> &
-	InputFieldProps & {
-		/** The name of the field in a form. */
-		name?: string;
-		/** Lets a `<label htmlFor>` point at the field. */
-		id?: string;
-	};
+export type InputProps = InputFieldProps & {
+	/** The name of the field in a form. */
+	name?: string;
+	/** Lets a `<label htmlFor>` point at the field. */
+	id?: string;
+} & Omit<
+		ComponentPropsWithRef<'input'>,
+		'type' | 'value' | 'defaultValue' | 'onChange' | 'className' | 'inputMode' | 'autoComplete' | 'name' | 'id'
+	>;
 
 /** The grey placeholder of an input while it loads. */
 export type InputSkeletonProps = {

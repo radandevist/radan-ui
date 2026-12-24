@@ -81,9 +81,17 @@ export type TabsListSkeletonProps = {
 	children: ReactNode;
 };
 
+/** The grey placeholder of one tab, in the real tab's box. Put `Tabs.Tab.Label.Skeleton` and `Tabs.Count.Skeleton` inside. */
+export type TabsTabSkeletonProps = {
+	/** Extra classes. */
+	className?: string;
+	/** The grey label and count. */
+	children: ReactNode;
+};
+
 /** The grey placeholder of a label or of a count while it loads. */
 export type TabsSkeletonPartProps = {
-	/** A Tailwind width class (`w-16`). */
+	/** A Tailwind width class. The label is `w-16` wide by default; the count is `w-8` (underline) or `w-3` (segmented). */
 	width?: string;
 	/** Extra classes. */
 	className?: string;

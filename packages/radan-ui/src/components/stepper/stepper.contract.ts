@@ -50,7 +50,7 @@ export type StepperProps = {
 
 /** A button that steps the value: `Stepper.Decrement` (−) and `Stepper.Increment` (+). */
 export type StepperButtonProps = {
-	/** The accessible name ("Decrease quantity"): the library has no i18n. */
+	/** The accessible name ("Decrease quantity", "Increase quantity"): the library has no i18n. */
 	accessibilityLabel: string;
 	/** Extra classes, for the layout and the size. */
 	className?: string;

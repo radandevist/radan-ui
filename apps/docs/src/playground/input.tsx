@@ -5,6 +5,7 @@ import { bool, definePlayground, oneOf, pick, text } from './kit';
 const types = ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date'] as const;
 
 export default definePlayground({
+	webOnly: ['id', 'name'],
 	controls: {
 		type: pick('text', ...types),
 		placeholder: text('Search an order'),

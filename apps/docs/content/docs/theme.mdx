@@ -3,7 +3,7 @@ title: Theme
 description: Colours, radius, shadows and type, as CSS variables.
 ---
 
-The theme is one CSS file. Every value is a CSS variable that starts with `--radan-ui-`. The squares below are drawn
+The theme is one CSS file for the web (`theme.css`) and one for native (`theme.native.css`). Every value is a CSS variable that starts with `--radan-ui-`. The squares below are drawn
 with those variables, so they follow the light and dark buttons of this site.
 
 ## Colours
@@ -52,13 +52,13 @@ On native, the theme follows the light or dark mode of the phone. Nothing to add
 
 ## Radius
 
-Everything rounded reads from `--radan-ui-radius` (`0.625rem`). A card, a control, an input, a popover and a toast each have their own knob.
+`--radan-ui-radius` (`0.625rem`) sets the `rounded-sm` to `rounded-4xl` scale, and `--radan-ui-control-radius` is 1.4 times it, so buttons follow. A card, an input, a popover and a toast each have their own fixed value that does not follow it: `--radan-ui-card-radius` (14px), `--radan-ui-input-radius` (12px), `--radan-ui-popover-radius` (14px) and `--radan-ui-toast-radius` (20px).
 
 <RadiusSamples />
 
 ## Shadows
 
-Surfaces are flat. Only what floats gets a shadow.
+Controls and cards get a 1 px ring. Only what floats, like a popover, gets a real shadow.
 
 <ShadowSamples />
 
@@ -85,7 +85,7 @@ Dense by default: small controls and tight lists, made for tools people use all 
 
 ## Motion
 
-Two easing curves, `ease-enter` and `ease-exit`. Colour changes take about 120 ms, layout changes about 240 ms. With reduced motion, entrances become plain fades. [Page transitions](/page-transitions) have their own page.
+Components enter on one curve, `cubic-bezier(0.22, 1, 0.36, 1)`, and leave on a faster one, `cubic-bezier(0.4, 0, 1, 1)`. Both are built into the components: they are not theme variables. Colour changes take about 120 ms, layout changes about 240 ms. With reduced motion, entrances become plain fades. [Page transitions](/page-transitions) have their own page.
 
 ## Change a value
 

@@ -170,6 +170,19 @@ for (const { token } of [...radii, ...shadows]) {
 	expect(tokens.has(token) || token in component, `theme: « ${token} » is not a token of the library`);
 }
 
+// Every `--radan-ui-*` name written in the text of the page exists too, and so does every `status-*` name.
+const themeText = read('theme.md');
+for (const [, name] of themeText.matchAll(/--radan-ui-([\w-]+)/g)) {
+	expect(tokens.has(name!) || name! in component, `theme.md: « --radan-ui-${name} » is not a token of the library`);
+}
+for (const [, name] of themeText.matchAll(/`(status-[a-z][\w-]*)`/g)) {
+	expect(
+		tokens.has(name!) || /^status-(success|warning)$/.test(name!),
+		`theme.md: « ${name} » is not a token of the library`,
+	);
+}
+expect(!/ease-(enter|exit)/.test(themeText), 'theme.md prints an easing name that the theme does not define');
+
 // llms.txt lists every page, under the base.
 const llms = read('llms.txt');
 for (const page of order.map((p) => `/radan-ui/${twin(p.slug)}`)) {

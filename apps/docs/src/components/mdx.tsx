@@ -21,10 +21,14 @@ const Pre = ({ children }: ComponentProps<'pre'>) => {
 	return <CodeBlock title={code.title}>{code.children.replace(/\n$/, '')}</CodeBlock>;
 };
 
+/** A link in the text is always underlined: colour alone is not a signal. */
+const underlined = 'underline decoration-foreground/40 underline-offset-4 hover:decoration-foreground';
+
 export const mdxComponents = {
 	h2: H2,
 	p: (props: ComponentProps<'p'>) => <p className="mt-3 leading-7" {...props} />,
-	a: ({ href = '', children, className, title }: ComponentProps<'a'>) => {
+	a: ({ href = '', children, className: extra, title }: ComponentProps<'a'>) => {
+		const className = extra ? `${underlined} ${extra}` : underlined;
 		const [path = '', hash] = href.split('#');
 		// The Markdown twins and the llms files are real files, not pages of the router.
 		if (href.startsWith('/') && /\.(md|txt)$/.test(path)) {

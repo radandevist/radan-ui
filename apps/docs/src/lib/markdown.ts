@@ -1,13 +1,20 @@
 import { playgrounds } from '@/playground';
-import { controlOf, starts, tidy } from '@/playground/kit';
+import { controlOf, type Playground, starts, tidy } from '@/playground/kit';
 
 import { groups, isWritten, slugOf, start } from './catalogue';
 import { installCommand } from './install';
-import { attrsFor, optionsOf, split, typeOf } from './options';
+import { attrsFor, type Option, optionsOf, split, typeOf } from './options';
 import { radii, shadows, statuses, statusParts, swatches } from './theme-names';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+
+const platformOf = (o: Option, config: Playground) => {
+	if (o.native || config.nativeOnly?.includes(o.key)) {
+		return '**Native only.** ';
+	}
+	return o.web || config.webOnly?.includes(o.key) ? '**Web only.** ' : '';
+};
 
 /** The example and the options of a component, as Markdown. */
 const playground = (of: string) => {
@@ -19,7 +26,7 @@ const playground = (of: string) => {
 	const { live, rest } = split(options, config.controls);
 	const rows = [...live, ...rest].map(
 		(o) =>
-			`| \`${o.name}\` | \`${cell(typeOf(o, controlOf(config, o.key)))}\` | ${o.default ? `\`${cell(o.default)}\`` : ''} | ${o.required ? '**Required.** ' : ''}${cell(o.text)} |`,
+			`| \`${o.name}\` | \`${cell(typeOf(o, controlOf(config, o.key)))}\` | ${o.default ? `\`${cell(o.default)}\`` : ''} | ${o.required ? '**Required.** ' : ''}${platformOf(o, config)}${cell(o.text)} |`,
 	);
 	return [
 		'## Example',

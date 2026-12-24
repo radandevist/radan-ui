@@ -15,7 +15,7 @@ export default definePlayground({
 		const tone = oneOf(tones, v.tone);
 		return (
 			<Callout tone={tone}>
-				<Callout.Icon label={tone === 'info' ? 'Info:' : 'Warning:'}>
+				<Callout.Icon label={tone === 'info' ? 'Info' : 'Warning'}>
 					<Icon d={tone === 'info' ? icons.note : icons.warning} className="size-5" />
 				</Callout.Icon>
 				<Callout.Text>{String(v['Callout.Text'])}</Callout.Text>
@@ -24,6 +24,9 @@ export default definePlayground({
 	},
 	code: (v) => {
 		const info = v.tone === 'info';
-		return `import { Callout } from '@radandevist/radan-ui/callout';\n\n<Callout tone="${v.tone}">\n  <Callout.Icon label="${info ? 'Info' : 'Warning'}">\n    <${info ? 'Info' : 'Alert'}Icon />\n  </Callout.Icon>\n  <Callout.Text>${v['Callout.Text']}</Callout.Text>\n</Callout>`;
+		const message = String(v['Callout.Text']);
+		// Text that holds a brace or a bracket is printed as a string, so the code still compiles.
+		const body = /[<>{}]/.test(message) ? `{${JSON.stringify(message)}}` : message;
+		return `import { Callout } from '@radandevist/radan-ui/callout';\nimport { ${info ? 'Info' : 'TriangleAlert'} } from 'lucide-react';\n\n<Callout tone="${v.tone}">\n  <Callout.Icon label="${info ? 'Info' : 'Warning'}">\n    <${info ? 'Info' : 'TriangleAlert'} />\n  </Callout.Icon>\n  <Callout.Text>${body}</Callout.Text>\n</Callout>`;
 	},
 });

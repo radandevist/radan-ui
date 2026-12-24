@@ -43,6 +43,15 @@ const Example = ({ v }: { v: Values }) => {
 };
 
 export default definePlayground({
+	webOnly: ['name', 'aria-labelledby'],
+	extra: [
+		{
+			name: 'accessibilityLabelledBy',
+			type: 'string',
+			text: 'The `nativeID` of a visible label `Text`, read as the name of the slider (Android). The web takes `aria-labelledby`.',
+			platform: 'native',
+		},
+	],
 	controls: {
 		min: num(0, 0, 50),
 		max: num(100, 60, 200),

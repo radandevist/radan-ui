@@ -42,9 +42,19 @@ export type CalloutSkeletonProps = {
 	/** The grey lines of text inside. */
 	children?: ReactNode;
 };
+
+/** The grey square where the glyph will be, in its 20 px slot. */
+export type CalloutIconSkeletonProps = {
+	/** Extra classes. */
+	className?: string;
+};
+
 /** The grey line of text inside a callout skeleton. */
 export type CalloutTextSkeletonProps = {
-	/** A Tailwind width class (`w-2/3`). */
+	/**
+	 * A Tailwind width class.
+	 * @default 'w-2/3'
+	 */
 	width?: string;
 	/** Extra classes. */
 	className?: string;

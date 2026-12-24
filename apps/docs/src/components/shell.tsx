@@ -10,7 +10,7 @@ import { Icon, Logo, paths } from './icon';
 import { Menu } from './menu';
 import { Search } from './search';
 
-const brand = 'flex h-11 cursor-pointer items-center gap-2.5 font-semibold tracking-tight whitespace-nowrap';
+const brand = 'flex h-11 items-center gap-2.5 font-semibold tracking-tight whitespace-nowrap';
 const logo = (
 	<>
 		<Logo />

@@ -8,7 +8,7 @@ export const NotFound = () => (
 		<NotFoundState.Title>Page not found</NotFoundState.Title>
 		<NotFoundState.Description>This address leads nowhere.</NotFoundState.Description>
 		<NotFoundState.Actions>
-			<Button variant="outline" render={<Link to="/$" params={{ _splat: '' }} />}>
+			<Button variant="outline" nativeButton={false} role="link" render={<Link to="/$" params={{ _splat: '' }} />}>
 				Go to the overview
 			</Button>
 		</NotFoundState.Actions>

@@ -26,6 +26,23 @@ const Example = ({ variant, count }: { variant: (typeof variants)[number]; count
 };
 
 export default definePlayground({
+	nativeOnly: ['Tabs.Tab.accessibilityLabel'],
+	extra: [
+		{
+			name: 'render',
+			part: 'Tabs.Tab',
+			type: 'ReactElement',
+			text: 'Renders the tab as another element: a link with `render={<a href="…" />}` or your router\'s `Link`.',
+			platform: 'web',
+		},
+		{
+			name: 'aria-label',
+			part: 'Tabs.Tab',
+			type: 'string',
+			text: 'The name a screen reader says, when the label alone is not enough (an icon-only tab). On native it is `accessibilityLabel`.',
+			platform: 'web',
+		},
+	],
 	controls: {
 		'Tabs.List.variant': pick('underline', ...variants),
 		'Tabs.Count': bool(true),

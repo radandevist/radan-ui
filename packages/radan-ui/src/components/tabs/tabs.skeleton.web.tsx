@@ -3,7 +3,7 @@ import { BoneRegion } from '../bone-region/bone-region.web';
 import { BoneTextLine } from '../bone-text-line/bone-text-line.web';
 import { Bone } from '../bone/bone.web';
 import { TabsVariantContext, useTabsVariant } from './tabs.context';
-import type { TabsListSkeletonProps, TabsSkeletonPartProps } from './tabs.contract';
+import type { TabsListSkeletonProps, TabsSkeletonPartProps, TabsTabSkeletonProps } from './tabs.contract';
 import { segmentedBox, segmentedList, underlineBox, underlineList } from './tabs.variants';
 
 /** The bar's own box and look, bones inside; compose `Tabs.Tab.Skeleton`s in it. */
@@ -20,7 +20,7 @@ export const TabsListSkeleton = ({ variant = 'underline', label, className, chil
 );
 
 /** The real tab's box (same height, padding, gap and text size) for its bones. */
-export const TabsTabSkeleton = ({ className, children }: { className?: string; children: React.ReactNode }) => (
+export const TabsTabSkeleton = ({ className, children }: TabsTabSkeletonProps) => (
 	<span className={cn(useTabsVariant() === 'segmented' ? segmentedBox : underlineBox, className)}>{children}</span>
 );
 

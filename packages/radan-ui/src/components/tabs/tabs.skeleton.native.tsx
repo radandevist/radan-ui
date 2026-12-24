@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -6,7 +5,7 @@ import { BoneRegion } from '../bone-region/bone-region.native';
 import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
 import { Bone } from '../bone/bone.native';
 import { TabsVariantContext, useTabsVariant } from './tabs.context';
-import type { TabsListSkeletonProps, TabsSkeletonPartProps } from './tabs.contract';
+import type { TabsListSkeletonProps, TabsSkeletonPartProps, TabsTabSkeletonProps } from './tabs.contract';
 import {
 	segmentedBox,
 	segmentedList,
@@ -30,7 +29,7 @@ export const TabsListSkeleton = ({ variant = 'underline', label, className, chil
 );
 
 /** The real tab's box (same height, padding, gap and border) for its bones. */
-export const TabsTabSkeleton = ({ className, children }: { className?: string; children: ReactNode }) => {
+export const TabsTabSkeleton = ({ className, children }: TabsTabSkeletonProps) => {
 	const segmented = useTabsVariant() === 'segmented';
 	return (
 		<View
