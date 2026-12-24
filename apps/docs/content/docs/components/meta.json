@@ -20,6 +20,13 @@
 		"tanstack-router",
 		"sheet",
 		"disclosure",
-		"collapse"
+		"collapse",
+		"bone",
+		"bone-line",
+		"bone-pill",
+		"bone-text",
+		"bone-text-line",
+		"bone-region",
+		"load-guard"
 	]
 }

@@ -1,0 +1,17 @@
+---
+title: Bone
+description: One grey placeholder shape that pulses while content loads.
+types: BoneProps
+---
+
+Use it for any shape the other bones do not cover: a thumbnail, an avatar, a button. For a line of text use [BoneTextLine](/components/bone-text-line), for a paragraph [BoneText](/components/bone-text), for a badge [BonePill](/components/bone-pill).
+
+<Notice level="warning" title="One bone for each real element">
+	Draw the same shape, size and place as the real element, inside the same surfaces. Never one grey block for a whole
+	card. The fill is `bg-foreground/10` with one pulse, and other apps share it: set the size and the radius in
+	`className`, never the colour.
+</Notice>
+
+The pulse stops when the reader asks for reduced motion, and a bone is hidden from a screen reader. Put it inside a [BoneRegion](/components/bone-region), which tells the reader that the page is loading.
+
+<Playground of="bone" />

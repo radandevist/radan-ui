@@ -1,0 +1,29 @@
+---
+title: LoadGuard
+description: Stops a page load that never ends, so a skeleton never stays forever.
+types: InstallLoadGuardOptions as installLoadGuard, LoadTimeoutOptions as withLoadTimeout
+---
+
+Use it in a web app with a router and skeletons. It exports functions, not a component. A load that stops answering ends with an error you can show, and a router stuck on a page still loading is revalidated once.
+
+<Platform web>
+
+<Notice level="warning" title="Install it once, in the browser only">
+	`installLoadGuard(router, options)` wraps `window.fetch` and starts the router watch. Call it once when the app
+	starts. It returns the function that undoes both; in development, pass it to `import.meta.hot?.dispose` so nothing is
+	wrapped twice.
+</Notice>
+
+```tsx title="app.tsx"
+import { installLoadGuard, isServerFnGet } from '@radandevist/radan-ui/load-guard';
+
+installLoadGuard(router, { isLoaderCall: isServerFnGet });
+```
+
+`isServerFnGet` is for TanStack Start. An action that is a GET (an export) sends the header `x-no-load-timeout`, which is `NO_LOAD_TIMEOUT`, to stay unbounded. The limit is 20 seconds (`FETCH_LIMIT_MS`) and the router watch waits 15 seconds (`PENDING_LIMIT_MS`). `watchLoad` is the router watch alone, and `isLoadTimeout` is for a query layer that must not retry a timeout.
+
+The example uses `withLoadTimeout`, the fetch that gives a call a limit, with a fake server. Press the button: the skeleton shows while it waits, then the content or the error.
+
+</Platform>
+
+<Playground of="load-guard" />
