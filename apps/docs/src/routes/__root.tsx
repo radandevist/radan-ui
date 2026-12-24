@@ -2,6 +2,7 @@ import { NotFound } from '@/components/not-found';
 import { Shell } from '@/components/shell';
 import { PlatformProvider } from '@/lib/platform';
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import { Suspense } from 'react';
 
 import appCss from '@/styles/app.css?url';
 
@@ -33,5 +34,10 @@ export const Route = createRootRoute({
 			</body>
 		</html>
 	),
-	notFoundComponent: NotFound,
+	// The Suspense matches the one a route puts around its page, which is what 404.html was prerendered with.
+	notFoundComponent: () => (
+		<Suspense>
+			<NotFound />
+		</Suspense>
+	),
 });

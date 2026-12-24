@@ -34,6 +34,25 @@ const modKey = {
 	get: () => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl'),
 };
 
+let titles: Promise<Map<string, string>> | undefined;
+/** The titles of the headings, so that a hit on a text can be named after its section. Fetched once. */
+const headingTitles = () =>
+	(titles ??= fetch(`${import.meta.env.BASE_URL}api/search`)
+		.then((r) => r.json())
+		// SAFETY: the shape of the Orama export, as scripts/check-output.ts checks it.
+		.then(
+			(index: { docs: { docs: Record<string, { url: string; content: string; type: string }> } }) =>
+				new Map(
+					Object.values(index.docs.docs)
+						.filter((r) => r.type === 'heading')
+						.map((r): [string, string] => [r.url, r.content]),
+				),
+		)
+		.catch(() => {
+			titles = undefined;
+			return new Map<string, string>();
+		}));
+
 export const Search = () => {
 	const box = useRef<HTMLDialogElement>(null);
 	const [q, setQ] = useState('');
@@ -49,6 +68,7 @@ export const Search = () => {
 				(data?.items ?? []).flatMap((i) => (i.type === 'table' ? [] : [i])),
 				query,
 				headings,
+				platform,
 			)
 		: allPages();
 	const type = (value: string) => {
@@ -57,20 +77,7 @@ export const Search = () => {
 		onSearchChange(value.trim());
 	};
 	const open = () => {
-		// The titles of the headings, so that a hit on a text can be named after its section.
-		fetch(`${import.meta.env.BASE_URL}api/search`)
-			.then((r) => r.json())
-			// SAFETY: the shape of the Orama export, as scripts/check-output.ts checks it.
-			.then((index: { docs: { docs: Record<string, { url: string; content: string; type: string }> } }) =>
-				setHeadings(
-					new Map(
-						Object.values(index.docs.docs)
-							.filter((r) => r.type === 'heading')
-							.map((r) => [r.url, r.content]),
-					),
-				),
-			)
-			.catch(() => {});
+		headingTitles().then(setHeadings);
 		type('');
 		box.current?.showModal();
 	};

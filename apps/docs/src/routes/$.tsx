@@ -1,6 +1,6 @@
 import { Icon, paths } from '@/components/icon';
 import { mdxComponents } from '@/components/mdx';
-import { groupOf, nativeLead } from '@/lib/catalogue';
+import { groupOf, nativeLead, order } from '@/lib/catalogue';
 import { usePlatform } from '@/lib/platform';
 import { docsClient, source } from '@/lib/source';
 import { createFileRoute, isNotFound, notFound } from '@tanstack/react-router';
@@ -45,12 +45,16 @@ const Page = () => (
 export const Route = createFileRoute('/$')({
 	component: Page,
 	loader: async ({ params }) => {
-		// 404.html boots the site on any address: a page without a static answer is a page that does not exist.
+		// 404.html boots the site on any address: a slug outside the catalogue does not exist, any other failure is one.
+		const slugs = params._splat?.split('/').filter(Boolean) ?? [];
+		if (!order.some((p) => p.slug === slugs.join('/'))) {
+			throw notFound();
+		}
 		let data;
 		try {
-			data = await load({ data: params._splat?.split('/').filter(Boolean) ?? [] });
+			data = await load({ data: slugs });
 		} catch (error) {
-			throw isNotFound(error) ? error : notFound();
+			throw isNotFound(error) ? notFound() : error;
 		}
 		await docsClient.getPage(data.path)?.preload();
 		return data;

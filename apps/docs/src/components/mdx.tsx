@@ -23,17 +23,17 @@ const Pre = ({ children }: ComponentProps<'pre'>) => {
 export const mdxComponents = {
 	h2: H2,
 	p: (props: ComponentProps<'p'>) => <p className="mt-3 leading-7" {...props} />,
-	a: ({ href = '', children, className }: ComponentProps<'a'>) => {
+	a: ({ href = '', children, className, title }: ComponentProps<'a'>) => {
 		const [path = '', hash] = href.split('#');
 		if (href.startsWith('/')) {
 			return (
-				<Link to="/$" params={{ _splat: path.slice(1) }} hash={hash} className={className}>
+				<Link to="/$" params={{ _splat: path.slice(1) }} hash={hash} className={className} title={title}>
 					{children}
 				</Link>
 			);
 		}
 		return (
-			<a href={href} className={className}>
+			<a href={href} className={className} title={title}>
 				{children}
 			</a>
 		);

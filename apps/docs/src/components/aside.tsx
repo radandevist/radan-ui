@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useCopy } from './code';
 import { Icon, paths } from './icon';
 
-const link = 'flex min-h-8 cursor-pointer items-center gap-2.5 text-sm text-foreground-secondary hover:text-foreground';
 /** Keeps the current entry in view when the list is taller than the window. */
 const reveal = (e: HTMLElement | null) => {
 	const c = e?.closest<HTMLElement>('[data-aside]');
@@ -88,15 +87,21 @@ export const Aside = ({ slug }: { slug: string }) => {
 					{label}
 				</Button>
 				{component && (
-					<a
-						href={`https://github.com/radandevist/radan-ui/tree/main/packages/radan-ui/src/components/${component}`}
-						target="_blank"
-						rel="noreferrer"
-						className={link}
+					<Button
+						variant="ghost"
+						size="sm"
+						className="-ml-3 w-full justify-start gap-2.5 text-foreground-secondary"
+						render={
+							<a
+								href={`https://github.com/radandevist/radan-ui/tree/main/packages/radan-ui/src/components/${component}`}
+								target="_blank"
+								rel="noreferrer"
+							/>
+						}
 					>
 						<Icon d={paths.source} />
 						View the source
-					</a>
+					</Button>
 				)}
 			</div>
 			{list.length > 0 && (

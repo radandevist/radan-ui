@@ -101,8 +101,9 @@ export const Shell = ({ children }: { children: ReactNode }) => {
 	// The menu is open for the page it was opened on: a new page closes it.
 	const [menuAt, setMenuAt] = useState<string | null>(null);
 	const menu = menuAt === slug;
-	const wide = slug === '';
 	const label = order.find((p) => p.slug === slug)?.name ?? '';
+	// The overview and the pages that do not exist (404) have no right column.
+	const wide = slug === '' || !label;
 	return (
 		<>
 			<header className="sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b border-border bg-background px-4 lg:pl-5">
@@ -114,7 +115,7 @@ export const Shell = ({ children }: { children: ReactNode }) => {
 					<Logo />
 					<span>radan-ui</span>
 				</Link>
-				{!wide && (
+				{label && !wide && (
 					<span className="ml-1.5 flex items-center gap-3 text-[15px] max-sm:hidden">
 						<span className="text-muted-foreground">/</span>
 						{label}

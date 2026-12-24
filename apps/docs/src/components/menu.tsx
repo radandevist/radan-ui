@@ -1,4 +1,4 @@
-import { groupOf, groups, isWritten, slugOf, start } from '@/lib/catalogue';
+import { groupOf, groups, isWritten, order, slugOf, start } from '@/lib/catalogue';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
@@ -27,7 +27,8 @@ const heading = (t: string) => <p className="mt-6 mb-1.5 px-3 text-[13px] text-m
 
 /** `onGo` runs when a page is chosen, even the current one: the phone menu closes. */
 export const Menu = ({ slug, onGo }: { slug: string; onGo: () => void }) => {
-	const here = groupOf(slug) ?? '';
+	// A page that does not exist (404) opens no group.
+	const here = (order.some((p) => p.slug === slug) && groupOf(slug)) || '';
 	// The group of the current page is open; a click on a group is kept until the page changes.
 	const [choice, setChoice] = useState<{ slug: string; group: string } | null>(null);
 	const open = choice?.slug === slug ? choice.group : here;

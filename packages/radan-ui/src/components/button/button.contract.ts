@@ -39,7 +39,10 @@ export type ButtonProps = {
 
 /** The grey placeholder shown while a button loads. */
 export type ButtonSkeletonProps = {
-	/** The height of the button it stands for. */
+	/**
+	 * The size of the button it stands for: its height and its width.
+	 * @default 'default'
+	 */
 	size?: ButtonSize;
 	/** The width and the layout. */
 	className?: string;

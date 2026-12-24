@@ -46,11 +46,26 @@ const contractOf = (component: string, type: string) => {
 	throw new Error(`No exported type ${type} in a contract of ${component}`);
 };
 
+/** The `ComponentProps<'x'>` of the declaration of one type (up to the next export), not the first of the file. */
+export const elementOf = (source: string, type: string) => {
+	const from = new RegExp(`export type ${type}\\b`).exec(source)?.index ?? 0;
+	const rest = source.slice(from + 1);
+	const body = source.slice(from, from + 1 + (rest.search(/^export /m) < 0 ? rest.length : rest.search(/^export /m)));
+	return /(ComponentProps(?:WithRef|WithoutRef)?)<'(\w+)'>/.exec(body);
+};
+
+/** `export type Size = 'a' | 'b'` -> the union, so a row never shows an alias the reader cannot open. */
+const expand = (source: string, type: string) => {
+	const alias = new RegExp(`export type ${type} = ((?:'[^']+'(?: \\| )?)+);`).exec(source)?.[1];
+	return alias ?? type;
+};
+
 /** Members declared in the contract; the DOM props it inherits become one row. */
 export const readTypes = async (component: string, types: { type: string; part?: string | undefined }[]) => {
 	const rows: Row[] = [];
 	for (const { type, part } of types) {
 		const path = contractOf(component, type);
+		const source = readFileSync(path, 'utf8');
 		const own = new Set<string>();
 		const [doc] = await generator.generateDocumentation({ path }, type, {
 			transform(entry, _t, symbol) {
@@ -90,15 +105,16 @@ export const readTypes = async (component: string, types: { type: string; part?:
 				key: at(e.name),
 				name: e.name,
 				label: part ? `${e.name} (${part})` : e.name,
-				type: e.type.replace(/ \| undefined$/, '').replace(/^\((.*)\)$/, '$1') + (part ? `, on ${part}` : ''),
+				type:
+					expand(source, e.type.replace(/ \| undefined$/, '')).replace(/^\((.*)\)$/, '$1') +
+					(part ? `, on ${part}` : ''),
 				required: e.required,
 				default: e.tags.find((t) => t.name === 'default')?.text.trim(),
 				text: e.description.trim(),
 			});
 		}
 		if (doc.entries.some((x) => !own.has(x.name))) {
-			const [, generic = 'ComponentProps', element = 'DOM'] =
-				/(ComponentProps(?:WithRef|WithoutRef)?)<'(\w+)'>/.exec(readFileSync(path, 'utf8')) ?? [];
+			const [, generic = 'ComponentProps', element = 'DOM'] = elementOf(source, type) ?? [];
 			add({
 				id: anchor('rest'),
 				key: at('…' + element),
@@ -106,7 +122,7 @@ export const readTypes = async (component: string, types: { type: string; part?:
 				label: `…${element}${part ? ` (${part})` : ''}`,
 				type: `${generic}<'${element}'>${part ? `, on ${part}` : ''}`,
 				required: false,
-				text: `Every other prop of an \`<${element}>\` passes through to it.`,
+				text: `Every other prop of ${/^[aeiou]/.test(element) ? 'an' : 'a'} \`<${element}>\` passes through to it.`,
 				web: true,
 			});
 		}

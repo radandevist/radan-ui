@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { order } from '../src/lib/catalogue.ts';
+import { elementOf } from './read-contract.ts';
 
 const out = new URL('../.output/public/', import.meta.url).pathname;
 const read = (file: string) => readFileSync(join(out, file), 'utf8');
@@ -16,6 +17,24 @@ for (const { slug } of order) {
 
 // An unknown address gets 404.html: the site shell, which shows « Page not found » once the router has run.
 expect(existsSync(join(out, '404.html')) && /<header/.test(read('404.html')), '404.html is missing or has no layout');
+if (existsSync(join(out, '404.html'))) {
+	const page = read('404.html');
+	expect(page.includes('Page not found'), '404.html does not say « Page not found »');
+	expect(!page.includes('aria-current="page"'), '404.html marks a page as the current one');
+	expect(!page.includes('Copy Markdown'), '404.html has the right column');
+	expect(
+		!/radan-ui<\/span><\/a><span[^>]*>\s*<span[^>]*>\/<\/span><\/span>/.test(page),
+		'404.html has an empty breadcrumb',
+	);
+}
+
+// The « every other prop » row names the element of the type read, not the first one of the file.
+const dataTable = readFileSync(
+	new URL('../../../packages/radan-ui/src/components/data-table/data-table.contract.ts', import.meta.url),
+	'utf8',
+);
+expect(elementOf(dataTable, 'DataTableCellProps')?.[2] === 'td', 'DataTableCellProps is not read as a <td>');
+expect(elementOf(dataTable, 'DataTableRowProps')?.[2] === 'tr', 'DataTableRowProps is not read as a <tr>');
 
 // Every page has its Markdown twin, with the options table and the example code, and no JSX left.
 for (const file of ['index.md', 'install.md', 'components/button.md', 'llms-full.txt']) {
@@ -34,6 +53,7 @@ expect(
 	/\| `Button\.Skeleton` \| `part` \|/.test(button) && /\| `size` \| `[^`]*, on Button\.Skeleton` \|/.test(button),
 	'button.md has no row for the part Button.Skeleton and its options',
 );
+expect(!/ButtonSize/.test(button), 'button.md shows the alias ButtonSize instead of its values');
 expect(
 	/```tsx\nimport \{ Button \} from '@radandevist\/radan-ui\/button';/.test(button),
 	'button.md has no example code',

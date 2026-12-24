@@ -1,3 +1,5 @@
+import only from '@/generated/only.json';
+
 import { order, sectionOf } from './catalogue';
 import { optionsOf } from './options';
 
@@ -6,6 +8,12 @@ export type Hit = { id: string; url: string; title: string; text: string; where:
 export type Found = { id: string; url: string; type: string; content: string };
 
 const plain = (text: string) => text.replace(/`/g, '');
+/** A sentence that the other platform shows and this one does not. */
+const foreign = (text: string, platform: 'web' | 'native') => {
+	const c = plain(text).trim();
+	const here: string[] = only[platform];
+	return !here.includes(c) && only[platform === 'web' ? 'native' : 'web'].includes(c);
+};
 const nameOf = (url: string) => order.find((p) => `/${p.slug}` === url.split('#')[0])?.name ?? '';
 const optionText = (url: string) => {
 	const [path = '', anchor = ''] = url.split('#');
@@ -39,9 +47,17 @@ export const allPages = (): Hit[] =>
  * One row per place: an option shows its explanation under its name, a text row is named after its heading (`headings`
  * maps a URL to the title of its heading).
  */
-export const toHits = (found: Found[], query: string, headings: Map<string, string>): Hit[] => {
+export const toHits = (
+	found: Found[],
+	query: string,
+	headings: Map<string, string>,
+	platform: 'web' | 'native',
+): Hit[] => {
 	const rows = new Map<string, Hit>();
 	for (const f of found) {
+		if (f.type === 'text' && foreign(f.content, platform)) {
+			continue;
+		}
 		const row = rows.get(f.url);
 		if (f.type === 'text' && row) {
 			row.text = row.text || plain(f.content);
@@ -60,5 +76,11 @@ export const toHits = (found: Found[], query: string, headings: Map<string, stri
 			rows.set(f.url, { id: f.id, url: f.url, title: f.content, text: row?.text ?? optionText(f.url), where, option });
 		}
 	}
-	return [...rows.values()].sort((a, b) => rank(a, query) - rank(b, query)).slice(0, 12);
+	// Every word of the query is somewhere in the row.
+	const words = query.split(/\s+/);
+	const has = (h: Hit) => words.every((w) => `${h.title} ${h.where} ${h.text}`.toLowerCase().includes(w));
+	return [...rows.values()]
+		.filter(has)
+		.sort((a, b) => rank(a, query) - rank(b, query))
+		.slice(0, 12);
 };

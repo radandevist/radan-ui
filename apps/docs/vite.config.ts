@@ -55,7 +55,7 @@ export default defineConfig({
 		tailwindcss(),
 		tanstackStart({
 			spa: { enabled: true, prerender: { enabled: true, crawlLinks: true } },
-			pages: [{ path: '/' }, { path: '/api/search' }],
+			pages: [{ path: '/' }, { path: '/404' }, { path: '/api/search' }],
 		}),
 		react(),
 		nitro({ baseURL: '/radan-ui/', prerender: { routes: files } }),
