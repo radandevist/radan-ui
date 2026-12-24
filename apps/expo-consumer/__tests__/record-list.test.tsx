@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { RecordList } from '@radandevist/radan-ui/record-list';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { registerCSS } from 'react-native-css/jest';
 
 const css = readFileSync('node_modules/.cache/tailwind-out.css', 'utf8');
@@ -154,4 +154,57 @@ test('the skeleton mirrors the real row: same box, a 24 px pill, one bone per pa
 	expect(style(skRow)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', minHeight: 44, paddingBlock: 12 });
 	const pill = JSON.stringify(screen.toJSON());
 	expect(pill).toContain('"height":24');
+});
+
+test('Lead and Action stand outside the row button, before and after it, each with its own press', async () => {
+	const onPress = jest.fn();
+	const onPick = jest.fn();
+	const onMenu = jest.fn();
+	await render(
+		<View testID="wrap">
+			<RecordList>
+				<RecordList.Item onPress={onPress}>
+					<RecordList.Action>
+						<Pressable accessibilityRole="button" accessibilityLabel="Actions of V-118" onPress={onMenu} />
+					</RecordList.Action>
+					<RecordList.Lead>
+						<Pressable accessibilityRole="checkbox" accessibilityLabel="Select V-118" onPress={onPick} />
+					</RecordList.Lead>
+					<RecordList.Title>V-118</RecordList.Title>
+				</RecordList.Item>
+			</RecordList>
+		</View>,
+	);
+	const frame = (screen.getByTestId('wrap') as unknown as Node).children[0] as Node;
+	const slotted = frame.children[0] as Node;
+	expect(style(slotted)).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
+	expect(slotted.children).toHaveLength(3);
+	const main = screen.getByRole('button', { name: 'V-118' });
+	expect(slotted.children[1]).toBe(main);
+	expect(style(main)).toMatchObject({ flexGrow: 1, minHeight: 44 });
+	await fireEvent.press(screen.getByRole('checkbox', { name: 'Select V-118' }));
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions of V-118' }));
+	expect(onPress).not.toHaveBeenCalled();
+	expect(onPick).toHaveBeenCalledTimes(1);
+	expect(onMenu).toHaveBeenCalledTimes(1);
+	await fireEvent.press(main);
+	expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+test('the skeletons of Lead and Action: a 16 px bone before the row, a 32 px one after it', async () => {
+	await render(
+		<View testID="sk">
+			<RecordList.Skeleton>
+				<RecordList.Item.Skeleton>
+					<RecordList.Lead.Skeleton />
+					<RecordList.Title.Skeleton />
+					<RecordList.Action.Skeleton />
+				</RecordList.Item.Skeleton>
+			</RecordList.Skeleton>
+		</View>,
+	);
+	const region = (screen.getByTestId('sk') as unknown as Node).children[0] as Node;
+	const [lead, , action] = (region.children[0] as Node).children as Node[];
+	expect(style(lead!.children[0])).toMatchObject({ width: 16, height: 16 });
+	expect(style(action!.children[0])).toMatchObject({ width: 32, height: 32 });
 });

@@ -14,6 +14,16 @@ export const recordListDivided = 'divide-y divide-border';
 export const recordListNativeDivider = 'h-px bg-border';
 /** The row's box (static row, pressable button, skeleton): 14 px sides, 12 px above and below, at least a 44 px target. */
 export const recordListItem = 'flex min-h-11 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 px-3.5 py-3';
+/** A row with a lead or an action: they stand beside the row's own box, which takes the room left. */
+export const recordListSlotted = 'flex w-full items-center';
+export const recordListItemBeside = 'w-auto flex-1';
+/** The lead: on the row's 14 px side, before the content. */
+export const recordListLead = 'shrink-0 items-center justify-center pl-3.5';
+/** The action: 6 px from the frame, so the icon of a 44 px button sits on the row's 14 px side or close to it. */
+export const recordListAction = 'shrink-0 items-center justify-center pr-1.5';
+/** The default bones: a checkbox, an icon button. */
+export const recordListLeadBone = 'size-4 rounded-sm';
+export const recordListActionBone = 'size-8 rounded-control';
 /** Native: the pressed feedback (the web's hover). */
 export const recordListNativePressed = 'active:bg-secondary';
 /** The title: 15 px semibold, one line. `py-0.5` makes its line as tall as a 24 px status pill, so rows keep one height. */

@@ -107,3 +107,78 @@ test('the skeleton mirrors the real list: same frame, row box and part boxes, on
 		expect(bone.textContent).toBe('');
 	}
 });
+
+// A control beside the row: never a button inside a button.
+const slotted = (onPress?: () => void, onPick?: () => void, onMenu?: () => void) => (
+	<RecordList>
+		<RecordList.Item onPress={onPress} className="bg-card">
+			<>
+				<RecordList.Action>
+					<button type="button" aria-label="Actions of V-118" onClick={onMenu} />
+				</RecordList.Action>
+				<RecordList.Lead>
+					<input type="checkbox" aria-label="Select V-118" onChange={onPick} />
+				</RecordList.Lead>
+			</>
+			<RecordList.Title>V-118 · Dancing cactus</RecordList.Title>
+			<RecordList.Status>Paid</RecordList.Status>
+		</RecordList.Item>
+	</RecordList>
+);
+
+test('Lead and Action stand outside the row button, in reading order, each with its own action', () => {
+	const onPress = vi.fn<() => void>();
+	const onPick = vi.fn<() => void>();
+	const onMenu = vi.fn<() => void>();
+	const { container } = render(slotted(onPress, onPick, onMenu));
+	expect(container.querySelector('button button, button input')).toBeNull();
+	const checkbox = screen.getByRole('checkbox', { name: 'Select V-118' });
+	// The row is named by its own text only.
+	const main = screen.getByRole('button', { name: /^V-118 · Dancing cactus\s*Paid$/ });
+	const menu = screen.getByRole('button', { name: 'Actions of V-118' });
+	// Reading and Tab order, whatever the order in the source: the checkbox, the row, the menu.
+	expect([...container.querySelectorAll('button, input')]).toEqual([checkbox, main, menu]);
+	fireEvent.click(checkbox);
+	fireEvent.click(menu);
+	expect(onPress).not.toHaveBeenCalled();
+	expect(onPick).toHaveBeenCalledTimes(1);
+	expect(onMenu).toHaveBeenCalledTimes(1);
+	fireEvent.click(main);
+	expect(onPress).toHaveBeenCalledTimes(1);
+	expect(main.className).toContain('min-h-11');
+	expect(main.className).toContain('bg-card');
+	expect(main.className).not.toContain('w-full');
+});
+
+test('Lead and Action on a static row: the row is no button', () => {
+	render(slotted());
+	expect(screen.getAllByRole('button')).toHaveLength(1);
+	expect(screen.getAllByRole('listitem')).toHaveLength(1);
+	expect(screen.getByRole('checkbox', { name: 'Select V-118' })).toBeTruthy();
+});
+
+test('the skeletons of Lead and Action: same boxes as the real ones, one bone each, or your own bone', () => {
+	const { container } = render(
+		<RecordList.Skeleton>
+			<RecordList.Item.Skeleton>
+				<RecordList.Lead.Skeleton />
+				<RecordList.Title.Skeleton />
+				<RecordList.Action.Skeleton />
+			</RecordList.Item.Skeleton>
+			<RecordList.Item.Skeleton>
+				<RecordList.Title.Skeleton />
+				<RecordList.Action.Skeleton>
+					<i data-testid="own" />
+				</RecordList.Action.Skeleton>
+			</RecordList.Item.Skeleton>
+		</RecordList.Skeleton>,
+	);
+	const [first, second] = container.querySelector('[aria-busy]')!.children;
+	const real = render(slotted(() => {})).container.querySelector('li')!;
+	expect(first!.className).toBe(real.className);
+	expect(first!.children[0]!.className).toBe(real.children[0]!.className);
+	expect(first!.children[2]!.className).toBe(real.children[2]!.className);
+	expect(first!.querySelectorAll('.animate-pulse')).toHaveLength(3);
+	expect(second!.querySelectorAll('.animate-pulse')).toHaveLength(1);
+	expect(screen.getByTestId('own')).toBeTruthy();
+});
