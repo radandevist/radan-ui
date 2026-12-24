@@ -107,7 +107,10 @@ export type StepperNativeOnlyProps = {
 export type StepperValueSharedProps = {
 	/** A hint inside the empty field. It does not replace a name. */
 	placeholder?: string;
-	/** The phone keyboard: digits only, or digits with a decimal separator. */
+	/**
+	 * The phone keyboard: digits only, or digits with a decimal separator.
+	 * @default 'numeric' when you pass a whole-number `step`, 'decimal' otherwise.
+	 */
 	inputMode?: 'numeric' | 'decimal';
 	/** Extra classes. */
 	className?: string;
