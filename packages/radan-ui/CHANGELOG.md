@@ -1,5 +1,11 @@
 # @radandevist/radan-ui
 
+## 0.27.1
+
+### Patch Changes
+
+- [#170](https://github.com/radandevist/radan-ui/pull/170) [`b93702d`](https://github.com/radandevist/radan-ui/commit/b93702dfdeef253d562066148c9a4abe244d3062) Thanks [@radandevist](https://github.com/radandevist)! - Document every `Button` option in its contract, so the docs site can show the explanations.
+
 ## 0.27.0
 
 ### Minor Changes
