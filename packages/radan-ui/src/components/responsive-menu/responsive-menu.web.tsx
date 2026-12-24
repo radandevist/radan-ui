@@ -166,7 +166,7 @@ const DropdownContent = ({ title, className, children }: ResponsiveMenuContentPr
 	return (
 		<Menu.Portal>
 			<Menu.Positioner
-				className="isolate z-(--menu-layer,50) outline-none"
+				className="isolate z-(--menu-layer,var(--sheet-layer,50)) outline-none"
 				align={align}
 				sideOffset={4}
 				collisionPadding={16}

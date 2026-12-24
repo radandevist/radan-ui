@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// The layers of Sheet and ResponsiveMenu: 50 unless the app sets the variable on :root. Only a real browser resolves
+// The layers of Sheet and ResponsiveMenu: 50 unless the app sets a variable on :root. Only a real browser resolves
 // the CSS and says which surface is on top.
 const zIndex = (page: Page, selector: string) => page.locator(selector).evaluate((el) => getComputedStyle(el).zIndex);
 
@@ -12,6 +12,13 @@ const addDrawer = (page: Page) =>
 		drawer.id = 'drawer';
 		drawer.style.cssText = 'position:fixed;inset:0;z-index:80;background:Canvas;pointer-events:auto';
 		document.body.append(drawer);
+	});
+
+/** The centre of the surface is the surface itself, nothing covers it. */
+const isOnTop = (page: Page, selector: string) =>
+	page.locator(selector).evaluate((el) => {
+		const box = el.getBoundingClientRect();
+		return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
 	});
 
 const backdrop = '[data-base-ui-portal] > .bg-black\\/35';
@@ -57,11 +64,25 @@ for (const { name, page: path, variable, width, button, surface, layers } of cas
 				expect(await zIndex(page, selector)).toBe(layer ?? '50');
 			}
 			await addDrawer(page);
-			const onTop = await page.locator(surface).evaluate((el) => {
-				const box = el.getBoundingClientRect();
-				return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-			});
-			expect(onTop).toBe(layer !== null);
+			expect(await isOnTop(page, surface)).toBe(layer !== null);
 		});
 	}
 }
+
+test('--sheet-layer alone: a menu opened inside the raised sheet is above it', async ({ page }) => {
+	await page.setViewportSize({ width: 1200, height: 844 });
+	await page.goto('/?page=sheet&fixtures');
+	await page.addStyleTag({ content: ':root { --sheet-layer: 90 }' });
+	await page.getByRole('button', { name: 'With a menu' }).click();
+	await page.locator(sheet).getByRole('button', { name: 'Sort by' }).click();
+	await expect(page.locator(menu)).toBeVisible();
+	expect(await zIndex(page, `:has(> ${menu})`)).toBe('90');
+	// The menu lies over the sheet, so being on top means above it.
+	await expect
+		.poll(async () => {
+			const [m, s] = [await page.locator(menu).boundingBox(), await page.locator(sheet).boundingBox()];
+			return m!.y + m!.height / 2 > s!.y;
+		})
+		.toBe(true);
+	expect(await isOnTop(page, menu)).toBe(true);
+});

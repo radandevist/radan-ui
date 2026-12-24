@@ -323,11 +323,11 @@ wraps the whole `Sheet`.
 
 Layers (web): the sheet and its backdrop sit at `z-index: 50`, the `ResponsiveMenu` dropdown too. If your app has a
 higher surface that opens them (a drawer at 80), raise them once, on `:root`: they are portaled to the body.
+The dropdown follows `--sheet-layer`, so a menu in a sheet stays above it. Set `--menu-layer` only to put it higher.
 
 ```css
 :root {
-	--sheet-layer: 90; /* Sheet, its backdrop, and the ResponsiveMenu sheet below `md` */
-	--menu-layer: 90; /* the ResponsiveMenu dropdown from `md` */
+	--sheet-layer: 90; /* Sheet, its backdrop, and ResponsiveMenu */
 }
 ```
 

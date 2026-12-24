@@ -3,9 +3,10 @@
 // Every class is a static literal (Tailwind reads the source). Motion: the app's `--duration-*` / `--surface-ease-*`
 // variables when it defines them (ShopKartOS does, per transition style), else these defaults; reduced motion = a plain fade.
 
-/** The dropdown's surface (the theme's popover). Its layer is the `--menu-layer` variable (50 unless the app sets it). */
+/** The dropdown's surface (the theme's popover). Its layer is the `--menu-layer` variable, else
+ * `--sheet-layer` (a menu opened in a raised sheet stays above it), else 50. */
 export const dropdownPopup =
-	'relative z-(--menu-layer,50) max-h-(--available-height) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-popover bg-popover-surface p-1 text-popover-foreground shadow-popover outline-none transition-opacity duration-[var(--duration-popover-enter,120ms)] ease-[var(--ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:opacity-0 data-ending-style:duration-[var(--duration-popover-exit,100ms)] data-starting-style:opacity-0';
+	'relative z-(--menu-layer,var(--sheet-layer,50)) max-h-(--available-height) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-popover bg-popover-surface p-1 text-popover-foreground shadow-popover outline-none transition-opacity duration-[var(--duration-popover-enter,120ms)] ease-[var(--ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:opacity-0 data-ending-style:duration-[var(--duration-popover-exit,100ms)] data-starting-style:opacity-0';
 export const dropdownSubtitle = 'px-2 py-1.5 text-xs text-muted-foreground';
 export const dropdownHeading = 'px-2 py-1.5 text-xs text-muted-foreground';
 export const dropdownSeparator = '-mx-1 my-1 h-px bg-border';

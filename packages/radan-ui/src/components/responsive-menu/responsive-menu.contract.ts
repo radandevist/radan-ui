@@ -19,7 +19,8 @@ export type ResponsiveMenuContentProps = {
 	title: string;
 	/**
 	 * Classes for the surface: the sheet below `md`, the dropdown from `md` (e.g. `min-w-[max(220px,var(--anchor-width))]`).
-	 * Web: to change their layer, set `--sheet-layer` (the sheet) and `--menu-layer` (the dropdown) on `:root`; default 50.
+	 * Web: to change their layer, set `--sheet-layer` on `:root` (default 50): the dropdown follows it, unless you set
+	 * `--menu-layer` too. Never set `--menu-layer` below `--sheet-layer`: a menu in a sheet would open behind it.
 	 */
 	className?: string;
 	/** The sheet's tallest height (a CSS length): its options scroll beyond it. Default `80vh`. */
