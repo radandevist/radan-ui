@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn';
 import { usePinnedRef, useTableState } from './data-table.context';
 import type { DataTableColumn, DataTableHeadProps, DataTableSorting, SortDirection } from './data-table.contract';
 import { TableShell } from './data-table.shell.web';
-import { headCell } from './data-table.variants';
+import { besideScrollbar, headCell } from './data-table.variants';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 const OTHER: Record<SortDirection, SortDirection> = { asc: 'desc', desc: 'asc' };
@@ -53,7 +53,7 @@ const nextSorting = (column: DataTableColumn, sorting: DataTableSorting): DataTa
 };
 
 /** The header: a table outside the scroller, pinned at `top` of the page, carried sideways by the body's scroll. Sortable labels ask for sorts; headers drag before another. */
-export const DataTableHead = ({ top = 'md:top-0', onMove, className }: DataTableHeadProps) => {
+export const DataTableHead = ({ top = 'md:top-0', onMove, className, ...props }: DataTableHeadProps) => {
 	const { columns, sorting, onSorting, grid } = useTableState();
 	const pinnedRef = usePinnedRef();
 	const [dragged, setDragged] = useState<string | null>(null);
@@ -64,9 +64,15 @@ export const DataTableHead = ({ top = 'md:top-0', onMove, className }: DataTable
 	};
 	return (
 		<div
+			{...props}
 			ref={pinnedRef}
 			// A scroll-state container: once stuck, the header draws the top border it hides (Chrome 133+; elsewhere none).
-			className={cn('sticky z-10 shrink-0 overflow-hidden [container-type:scroll-state]', top, className)}
+			className={cn(
+				'sticky z-10 shrink-0 overflow-hidden [container-type:scroll-state]',
+				besideScrollbar,
+				top,
+				className,
+			)}
 		>
 			<TableShell columns={columns}>
 				<thead role={grid ? 'rowgroup' : undefined}>
@@ -76,6 +82,18 @@ export const DataTableHead = ({ top = 'md:top-0', onMove, className }: DataTable
 							const direction = sorting?.id === column.id ? sorting.direction : undefined;
 							// The first column is pinned; without `onMove` no header moves.
 							const pinnedHead = i === 0 || !onMove;
+							const sort = (
+								<button
+									type="button"
+									disabled={!column.sortable}
+									onClick={() => onSorting?.(nextSorting(column, sorting))}
+									className="group/sort flex w-full min-w-0 items-center gap-1.5 rounded-sm outline-none enabled:hover:text-foreground focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring/50"
+								>
+									<Icon className="size-3.5 shrink-0" />
+									<span className="truncate">{column.label}</span>
+									{column.sortable && <SortSlot direction={direction} />}
+								</button>
+							);
 							return (
 								<th
 									key={column.id}
@@ -108,16 +126,14 @@ export const DataTableHead = ({ top = 'md:top-0', onMove, className }: DataTable
 										dragged === column.id && 'opacity-50',
 									)}
 								>
-									<button
-										type="button"
-										disabled={!column.sortable}
-										onClick={() => onSorting?.(nextSorting(column, sorting))}
-										className="group/sort flex w-full items-center gap-1.5 rounded-sm outline-none enabled:hover:text-foreground focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring/50"
-									>
-										<Icon className="size-3.5 shrink-0" />
-										<span className="truncate">{column.label}</span>
-										{column.sortable && <SortSlot direction={direction} />}
-									</button>
+									{column.lead ? (
+										<div className="flex items-center gap-2">
+											<span className="flex shrink-0 items-center">{column.lead}</span>
+											{sort}
+										</div>
+									) : (
+										sort
+									)}
 								</th>
 							);
 						})}

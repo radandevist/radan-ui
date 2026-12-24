@@ -12,7 +12,7 @@ import type {
 } from './data-table.contract';
 import { useGridNavigation } from './data-table.grid';
 import { DataTableHead } from './data-table.head.web';
-import { followScroll, useEdgeScroll, useNoHoverWhileScrolling } from './data-table.hooks';
+import { followScroll, useEdgeScroll, useNoHoverWhileScrolling, useScrollbarWidth } from './data-table.hooks';
 import {
 	DataTableCell,
 	DataTableGroup,
@@ -25,7 +25,7 @@ import {
 } from './data-table.rows.web';
 import { TableShell } from './data-table.shell.web';
 import { DataTableSkeleton } from './data-table.skeleton.web';
-import { footCell, frame } from './data-table.variants';
+import { besideScrollbar, footCell, frame } from './data-table.variants';
 
 let warned = false;
 
@@ -74,8 +74,8 @@ const DataTableCards = ({ className, children, ...props }: DataTableCardsProps) 
 };
 
 /**
- * The table from md: it fills the height left (min 320 px) and the page scrolls it. Compose `Head`, `Footer` and `Body`
- * inside it. While the page scrolls the table ignores the pointer (no hover repaints). With `navigation="grid"` it is
+ * The table from md: it fills the height left (min 320 px) and the page scrolls it; in a parent with a fixed height the
+ * rows scroll inside it. Compose `Head`, `Footer` and `Body` inside it. While the page scrolls the table ignores the pointer (no hover repaints). With `navigation="grid"` it is
  * the grid (head, rows and totals belong to it): name it with `aria-label`.
  */
 const DataTableTable = ({ className, children, ...props }: DataTableTableProps) => {
@@ -92,6 +92,7 @@ const DataTableTable = ({ className, children, ...props }: DataTableTableProps) 
 	const [box, setBox] = useState<HTMLDivElement | null>(null);
 	useNoHoverWhileScrolling(box);
 	useEdgeScroll(scroller);
+	useScrollbarWidth(box, scroller);
 	if (view === 'cards') {
 		return null;
 	}
@@ -119,7 +120,12 @@ const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTabl
 		<div
 			ref={pinnedRef}
 			data-grid-foot
-			className={cn('sticky z-10 order-last shrink-0 overflow-hidden bg-background', bottom, className)}
+			className={cn(
+				'sticky z-10 order-last shrink-0 overflow-hidden bg-background',
+				besideScrollbar,
+				bottom,
+				className,
+			)}
 		>
 			<TableShell columns={columns}>
 				<tbody role={grid ? 'rowgroup' : undefined}>
@@ -159,8 +165,9 @@ const isEmpty = (node: ReactNode) => isValidElement(node) && node.type === DataT
 /**
  * The scrolling rows (`Row`s and `Group`s), then a spacer that takes the height left and carries the vertical lines.
  * Without rows the `Empty` child shows instead. Its scroll carries the pinned header and totals along.
+ * Extra props land on the scroller.
  */
-const DataTableBody = ({ children }: DataTableBodyProps) => {
+const DataTableBody = ({ className, onScroll, children, ...props }: DataTableBodyProps) => {
 	const { columns, setScroller, pinned, grid, scroller } = useTableState();
 	useGridNavigation(scroller, grid);
 	const parts = Children.toArray(children);
@@ -168,10 +175,12 @@ const DataTableBody = ({ children }: DataTableBodyProps) => {
 	const empty = parts.find(isEmpty);
 	return (
 		<div
+			{...props}
 			ref={setScroller}
-			className="min-h-0 flex-1 overflow-x-auto [container-type:inline-size]"
+			className={cn('min-h-0 flex-1 overflow-x-auto [container-type:inline-size]', className)}
 			onScroll={(e) => {
 				followScroll(pinned.current, e.currentTarget.scrollLeft);
+				onScroll?.(e);
 			}}
 		>
 			{/* Full height only once the spacer is there: while the page streams in (a slow link), the rows that

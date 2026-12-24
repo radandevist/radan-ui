@@ -21,6 +21,11 @@ export type DataTableColumn = {
 	icon: DataTableIcon;
 	/** The header text, already translated. */
 	label: ReactNode;
+	/**
+	 * A control of the header, drawn before the icon and outside the sort button: a "select all" checkbox. Give it its own
+	 * accessible name. `DataTable.Skeleton` draws a 16 px bone in its place.
+	 */
+	lead?: ReactNode;
 	/** A click on the header asks for a sort (`onSorting`). */
 	sortable?: boolean;
 	/**
@@ -74,12 +79,13 @@ export type DataTableProps = {
  */
 export type DataTableCardsProps = ComponentPropsWithoutRef<'div'>;
 /**
- * The table, from md. It fills the height left (at least 320 px) and the page scrolls it. Compose `DataTable.Head`,
- * `DataTable.Footer` and `DataTable.Body` inside it. Every prop of a `div` passes through: name a grid with `aria-label`.
+ * The table, from md. It fills the height left (at least 320 px) and the page scrolls it. In a parent with a fixed height
+ * the rows scroll inside the table instead, and the header and the totals stay aligned with them. Compose
+ * `DataTable.Head`, `DataTable.Footer` and `DataTable.Body` inside it. Every prop of a `div` passes through: name a grid with `aria-label`.
  */
 export type DataTableTableProps = ComponentPropsWithoutRef<'div'>;
 
-/** The header row: one cell per column, with its icon, its label and the sort. It pins at the top of the page. */
+/** The header row: one cell per column, with its icon, its label and the sort. It pins at the top of the page. Every other prop of a `div` passes through. */
 export type DataTableHeadProps = {
 	/**
 	 * Where the header pins in the page (a literal Tailwind class). A scrolling main with a top padding takes it back (ShopKartOS, 32 px: `md:-top-8`).
@@ -90,13 +96,16 @@ export type DataTableHeadProps = {
 	onMove?: (from: string, before: string) => void;
 	/** Extra classes. */
 	className?: string;
-};
+} & Omit<ComponentPropsWithoutRef<'div'>, 'className' | 'children'>;
 
-/** The scrolling rows (`DataTable.Row`s and `DataTable.Group`s). Without rows its `DataTable.Empty` child shows instead. */
+/**
+ * The scrolling rows (`DataTable.Row`s and `DataTable.Group`s). Without rows its `DataTable.Empty` child shows instead.
+ * Every prop of a `div` passes through to the box that scrolls the rows: a `data-testid`, an `onScroll`.
+ */
 export type DataTableBodyProps = {
 	/** The rows and groups, or one `DataTable.Empty`. */
 	children?: ReactNode;
-};
+} & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
 /** What an empty list shows instead of the rows, centred in the visible width. */
 export type DataTableEmptyProps = {
 	/** The empty state: an `EmptyState`, for example. */
@@ -145,15 +154,22 @@ export type DataTableGroupFootProps = ComponentPropsWithoutRef<'tr'>;
 
 /** The skeleton of the table: a loading region on the real columns. Its rows are `DataTable.Row`s and `DataTable.Group`s holding bones. */
 export type DataTableSkeletonProps = {
-	/** The same columns as the real table: widths, header icons, the pinned first column. */
+	/** The same columns as the real table: widths, header icons and leads, the pinned first column. */
 	columns: readonly DataTableColumn[];
 	/**
 	 * The same `rowHeight` as the real table, so the bones take the rows' place exactly.
 	 * @default 48
 	 */
 	rowHeight?: DataTableRowHeight;
+	/**
+	 * `false` leaves the totals row out, when the real table has no `DataTable.Footer`.
+	 * @default true
+	 */
+	totals?: boolean;
 	/** The announced "Loading…" text, translate it in the app. */
 	label?: string;
+	/** Extra classes, for the frame. */
+	className?: string;
 	/** The rows' skeletons: `DataTable.Row` / `DataTable.Group` holding bones in their cells. */
 	children?: ReactNode;
 };

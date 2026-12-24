@@ -229,3 +229,111 @@ describe('DataTable sorting', () => {
 		}
 	});
 });
+
+// The slots a selectable table needs. Without them nothing changes: every test above runs on the same markup as before.
+describe('DataTable slots', () => {
+	const Selectable = ({ onSorting, onAll }: { onSorting?: () => void; onAll?: () => void }) => (
+		<DataTable
+			columns={columns.map((column) =>
+				column.id === 'id'
+					? { ...column, lead: <input type="checkbox" aria-label="Select all" onChange={onAll} /> }
+					: column,
+			)}
+			onSorting={onSorting}
+		>
+			<DataTable.Table>
+				<DataTable.Head />
+			</DataTable.Table>
+		</DataTable>
+	);
+
+	it('draws the lead before the sort button, never inside it: one named checkbox, two separate actions', () => {
+		const onSorting = vi.fn<() => void>();
+		const onAll = vi.fn<() => void>();
+		render(<Selectable onSorting={onSorting} onAll={onAll} />);
+		const checkbox = screen.getByRole('checkbox', { name: 'Select all' });
+		const sort = screen.getByRole('button', { name: 'ID' });
+		expect(checkbox.closest('button')).toBeNull();
+		expect(sort.querySelector('input, button')).toBeNull();
+		expect(checkbox.compareDocumentPosition(sort) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		fireEvent.click(checkbox);
+		expect(onAll).toHaveBeenCalledTimes(1);
+		expect(onSorting).not.toHaveBeenCalled();
+		fireEvent.click(sort);
+		expect(onSorting).toHaveBeenCalledTimes(1);
+		expect(onAll).toHaveBeenCalledTimes(1);
+	});
+
+	it('leaves the header cell of a column without a lead as it was: the button alone', () => {
+		render(<Selectable />);
+		const cell = screen.getByRole('columnheader', { name: 'Name' });
+		expect([...cell.children].map((child) => child.tagName)).toEqual(['BUTTON']);
+	});
+
+	it('passes div props to the header and to the rows scroller, whose own scroll still carries the header', () => {
+		const onScroll = vi.fn<() => void>();
+		render(
+			<DataTable columns={columns}>
+				<DataTable.Table>
+					<DataTable.Head data-testid="head" />
+					<DataTable.Body data-testid="rows" className="overscroll-contain" onScroll={onScroll}>
+						<DataTable.Row>
+							<DataTable.Cell>A-1</DataTable.Cell>
+						</DataTable.Row>
+					</DataTable.Body>
+				</DataTable.Table>
+			</DataTable>,
+		);
+		const rows = screen.getByTestId('rows');
+		expect(rows.className).toContain('overflow-x-auto');
+		expect(rows.className).toContain('overscroll-contain');
+		rows.scrollLeft = 60;
+		fireEvent.scroll(rows);
+		expect(onScroll).toHaveBeenCalledTimes(1);
+		expect(screen.getByTestId('head').scrollLeft).toBe(60);
+	});
+
+	it('narrows the header and the totals by the vertical scrollbar of the rows, and only while there is one', () => {
+		let resize = () => {};
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				constructor(callback: () => void) {
+					resize = callback;
+				}
+				observe() {}
+				disconnect() {}
+			},
+		);
+		const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(15);
+		const { container } = render(<Plain />);
+		const frame = container.querySelector<HTMLElement>('.rounded-card')!;
+		resize();
+		expect(frame.style.getPropertyValue('--table-scrollbar')).toBe('15px');
+		width.mockReturnValue(0);
+		resize();
+		expect(frame.style.getPropertyValue('--table-scrollbar')).toBe('');
+		width.mockRestore();
+		vi.unstubAllGlobals();
+	});
+
+	it('skeleton: totals row by default, none with totals={false}; className on the frame; a bone for the lead', () => {
+		const lead = <input type="checkbox" aria-label="Select all" />;
+		const { container, rerender } = render(<DataTable.Skeleton columns={columns} />);
+		const frame = () => container.querySelector('[aria-busy]')!;
+		expect(frame().querySelectorAll('table')).toHaveLength(2);
+		expect(frame().querySelectorAll('th .animate-pulse')).toHaveLength(6);
+		rerender(
+			<DataTable.Skeleton
+				columns={columns.map((column) => (column.id === 'id' ? { ...column, lead } : column))}
+				totals={false}
+				className="min-h-0"
+			/>,
+		);
+		expect(frame().querySelectorAll('table')).toHaveLength(1);
+		expect(frame().className).toContain('min-h-0');
+		expect(frame().className).not.toContain('min-h-[320px]');
+		expect(frame().querySelectorAll('th .animate-pulse')).toHaveLength(7);
+		expect(screen.queryByRole('checkbox')).toBeNull();
+	});
+});

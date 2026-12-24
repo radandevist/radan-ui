@@ -260,6 +260,82 @@ const FluidGrid = () => (
 	</DataTable>
 );
 
+// Only with ?fixtures. A selectable list in a parent of 420 px: the rows scroll inside the table, the header and the totals
+// stay aligned with them; "select all" is the `lead` of the first column.
+const codes = Array.from({ length: 24 }, (_, i) => `B-${i + 1}`);
+const box = 'size-4 shrink-0 accent-primary';
+
+const Selectable = () => {
+	const [picked, setPicked] = useState<ReadonlySet<string>>(new Set(['B-2', 'B-3']));
+	const [sorting, setSorting] = useState<DataTableSorting>(null);
+	const toggle = (code: string) =>
+		setPicked((now) => new Set(now.has(code) ? [...now].filter((c) => c !== code) : [...now, code]));
+	const selectable = fluidColumns.map((column, i) =>
+		i === 0
+			? {
+					...column,
+					lead: (
+						<input
+							type="checkbox"
+							aria-label="Select all orders"
+							className={box}
+							checked={picked.size === codes.length}
+							ref={(el) => {
+								if (el) {
+									el.indeterminate = picked.size > 0 && picked.size < codes.length;
+								}
+							}}
+							onChange={(e) => setPicked(new Set(e.target.checked ? codes : []))}
+						/>
+					),
+				}
+			: column,
+	);
+	return (
+		<div className="flex h-[420px] flex-col" data-demo="selectable">
+			<DataTable columns={selectable} sorting={sorting} onSorting={setSorting}>
+				<DataTable.Table>
+					<DataTable.Head data-testid="orders-head" />
+					<DataTable.Footer totals={new Map([['id', `${picked.size} selected`]])} />
+					<DataTable.Body data-testid="orders-rows">
+						{codes.map((code) => (
+							<DataTable.Row key={code}>
+								<DataTable.Cell>
+									<label className="flex items-center gap-2 font-semibold">
+										<input
+											type="checkbox"
+											aria-label={`Select ${code}`}
+											className={box}
+											checked={picked.has(code)}
+											onChange={() => toggle(code)}
+										/>
+										{code}
+									</label>
+								</DataTable.Cell>
+								<DataTable.Cell>Desk lamp</DataTable.Cell>
+								<DataTable.Cell>12 Nov 2026</DataTable.Cell>
+								<DataTable.Cell className="text-right tabular-nums">120 000 Ar</DataTable.Cell>
+							</DataTable.Row>
+						))}
+					</DataTable.Body>
+				</DataTable.Table>
+				<Cards>The cards view the app supplies below md.</Cards>
+			</DataTable>
+		</div>
+	);
+};
+
+const SelectableLoading = () => (
+	<DataTable.Skeleton
+		columns={fluidColumns.map((column, i) => (i === 0 ? { ...column, lead: true } : column))}
+		totals={false}
+		className="min-h-0"
+	>
+		<SkeletonRow />
+		<SkeletonRow />
+	</DataTable.Skeleton>
+);
+
 const DataTablePage = () => (
 	<main className="mx-auto max-w-6xl p-6">
 		<h1 className="mb-6 text-xl font-semibold">DataTable</h1>
@@ -279,6 +355,17 @@ const DataTablePage = () => (
 			<Loading />
 			<div className="rounded-card border bg-card p-4 text-sm md:hidden">The app's card skeletons below md.</div>
 		</Section>
+		{/* Only with ?fixtures: the visual baselines of this page stay as they are. */}
+		{new URLSearchParams(location.search).has('fixtures') && (
+			<>
+				<Section title="Fixed height: the rows scroll inside; a select-all checkbox as the column's lead">
+					<Selectable />
+				</Section>
+				<Section title="Its skeleton: totals={false}, a bone for the lead, className">
+					<SelectableLoading />
+				</Section>
+			</>
+		)}
 	</main>
 );
 

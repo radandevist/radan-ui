@@ -1,9 +1,12 @@
 // Classes valid on both platforms: no hover:, focus-visible: or color-mix() here (the states live in the .web files).
 /** The `<table>` of every part: fixed layout, separated borders. */
 export const table = 'w-full table-fixed border-separate border-spacing-0 text-sm';
-/** The frame from md: it fills the height left; `overflow-clip` rounds the corners without becoming the sticky box. */
+/** The frame from md: it fills the height left; `overflow-clip` rounds the corners without becoming the sticky box;
+ * `isolate` keeps the layers of its pinned parts inside it, never above the page's own. */
 export const frame =
-	'hidden min-h-[320px] flex-1 flex-col overflow-clip rounded-card border border-border bg-background md:flex';
+	'isolate hidden min-h-[320px] flex-1 flex-col overflow-clip rounded-card border border-border bg-background md:flex';
+/** The pinned header and totals: narrower than the frame by the rows' vertical scrollbar, so the columns stay aligned. */
+export const besideScrollbar = 'mr-(--table-scrollbar,0px)';
 /** The header cell, shared by the real head and its skeleton. */
 export const headCell =
 	'sticky top-0 z-3 h-10 truncate border-r border-b border-border bg-background px-2 text-left font-medium last:border-r-0';
