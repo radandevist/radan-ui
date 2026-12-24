@@ -44,13 +44,15 @@ const CardIcon = ({ className, children }: CardPartProps) => (
 	<span className={cn(cardIcon, 'flex [&_svg]:size-full', className)}>{children}</span>
 );
 /** A `span`; `render={<h2 />}` makes it a real heading with the same look (Base UI's `render`, as on `Button`). */
-export type CardLabelWebProps = CardLabelProps & CardLabelWebOnlyProps;
+export type CardLabelWebProps = CardLabelProps &
+	Omit<CardLabelWebOnlyProps, 'render'> & { render?: useRender.ComponentProps<'span'>['render'] };
 const CardLabel = ({ className, children, render }: CardLabelWebProps) =>
 	useRender({ defaultTagName: 'span', render, props: { className: cn(cardLabel, 'truncate', className), children } });
 const CardBody = ({ className, children }: CardPartProps) => <div className={cn(cardBody, className)}>{children}</div>;
 
 /** An `h3`; `render={<h2 />}` sets the level (Base UI's `render`, as on `Card.Header.Label`). */
-export type CardTitleWebProps = CardTitleProps & CardTitleWebOnlyProps;
+export type CardTitleWebProps = CardTitleProps &
+	Omit<CardTitleWebOnlyProps, 'render'> & { render?: useRender.ComponentProps<'h3'>['render'] };
 const CardTitle = ({ className, children, render }: CardTitleWebProps) =>
 	useRender({ defaultTagName: 'h3', render, props: { className: cn(cardTitle, 'truncate', className), children } });
 const CardDescription = ({ className, children }: CardPartProps) => (

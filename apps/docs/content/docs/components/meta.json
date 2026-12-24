@@ -5,14 +5,14 @@
 		"input",
 		"stepper",
 		"slider",
-		"tabs",
-		"callout",
 		"card",
 		"data-row",
 		"record-list",
 		"data-table",
 		"split-bar",
+		"callout",
 		"toast",
-		"app-state"
+		"app-state",
+		"tabs"
 	]
 }

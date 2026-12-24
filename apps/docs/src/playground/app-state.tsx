@@ -50,7 +50,7 @@ const sizes = ['default', 'compact'] as const;
 const text = {
 	NotFoundState: ['Page not found', 'The link may be wrong, or it no longer exists.'],
 	ForbiddenState: ['Access denied', 'Your account cannot open this page.'],
-	ServerErrorState: ['Something went wrong', 'The server could not finish. Try again in a moment.'],
+	ServerErrorState: ['The server stopped', 'It could not finish your request. Try again in a moment.'],
 	LoadErrorState: ['Loading failed', 'The data did not arrive. Check your connection and try again.'],
 	OfflineState: ['No connection', 'The page loads again when the network is back.'],
 	ErrorState: ['Delivery failed', 'The truck did not reach the shop. Call the forwarder.'],
@@ -64,6 +64,15 @@ const buttons = {
 	OfflineState: ['retry'],
 	ErrorState: ['retry', 'back'],
 } satisfies Record<Screen, string[]>;
+// What `Details` shows for each screen: the technical reason, for support.
+const details = {
+	NotFoundState: '404 /orders/1042 not found',
+	ForbiddenState: '403 role "viewer" cannot open /settings',
+	ServerErrorState: '500 Internal Server Error',
+	LoadErrorState: 'GET /api/orders failed: timeout after 10 s',
+	OfflineState: 'navigator.onLine is false',
+	ErrorState: 'Forwarder API: 502 Bad Gateway',
+} satisfies Record<Screen, string>;
 const parts = { NotFoundState, ForbiddenState, ServerErrorState, LoadErrorState, OfflineState, ErrorState };
 
 export default definePlayground({
@@ -72,6 +81,11 @@ export default definePlayground({
 		'ErrorState.Pictogram.tone': pick('info', ...tones),
 		'ErrorState.Details': bool(),
 		'EmptyState.size': pick('default', ...sizes),
+	},
+	onlyWhen: {
+		'ErrorState.Pictogram.tone': (v) => v.$screen === 'ErrorState',
+		'ErrorState.Details': (v) => v.$screen !== 'EmptyState',
+		'EmptyState.size': (v) => v.$screen === 'EmptyState',
 	},
 	view: (v) => {
 		const screen = oneOf(screens, v.$screen);
@@ -100,9 +114,7 @@ export default definePlayground({
 					{buttons[screen].includes('retry') && <Button>Try again</Button>}
 					{buttons[screen].includes('back') && <Button variant="outline">Back to home</Button>}
 				</State.Actions>
-				{v['ErrorState.Details'] === true && (
-					<State.Details label="Technical details">{'500 Internal Server Error'}</State.Details>
-				)}
+				{v['ErrorState.Details'] === true && <State.Details label="Technical details">{details[screen]}</State.Details>}
 			</State>
 		);
 	},

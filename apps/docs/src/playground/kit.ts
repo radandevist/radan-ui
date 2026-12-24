@@ -20,6 +20,8 @@ export type Playground = {
 	sameAs?: Record<string, string>;
 	/** Contract options the native component does not take (`name`): hidden in native mode. The members of one platform have their own contract type, tagged `@platform`. */
 	webOnly?: string[];
+	/** Controls that do something only for some values (`tone` on one screen): the others are hidden while it does nothing. */
+	onlyWhen?: Record<string, (v: Values) => boolean>;
 	/** Brings the values back to what makes sense (a `max` below the `min`), before the example and the code read them. */
 	normalize?: (v: Values) => Values;
 	view: (v: Values) => ReactNode;

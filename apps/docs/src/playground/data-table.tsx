@@ -8,12 +8,13 @@ import { bool, definePlayground, pick, type Values } from './kit';
 
 const heights = ['44', '48', '52', '56'] as const;
 const rowHeights = [44, 48, 52, 56] as const;
-const rows = [
-	{ code: 'A-1', item: 'Desk lamp', total: '120,000 Ar' },
-	{ code: 'A-2', item: 'Phone case', total: '45,000 Ar' },
-	{ code: 'A-3', item: 'Sports shoes', total: '310,000 Ar' },
+const rows: Record<string, string | number>[] = [
+	{ code: 'A-1', item: 'Desk lamp', total: 120000 },
+	{ code: 'A-2', item: 'Phone case', total: 45000 },
+	{ code: 'A-3', item: 'Sports shoes', total: 310000 },
 ];
-const totals = new Map([['total', '475,000 Ar']]);
+const money = (n: string | number) => `${Number(n).toLocaleString('en-US')} Ar`;
+const totals = new Map([['total', money(475000)]]);
 const paths = {
 	code: 'M5 9h14M5 15h14M11 4l-4 16M17 4l-4 16',
 	item: 'M12 3l8 4.5v9l-8 4.5l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12l-8-4.5',
@@ -23,20 +24,21 @@ const icon = (d: string) => {
 	const ColumnIcon = ({ className }: { className?: string }) => <Icon d={d} className={className} />;
 	return ColumnIcon;
 };
+const icons = { code: icon(paths.code), item: icon(paths.item), total: icon(paths.total) };
 
 const columns = (v: Values): DataTableColumn[] => {
 	const sortable = v['Column.sortable'] === true;
 	return [
-		{ id: 'code', width: 120, icon: icon(paths.code), label: 'Code', sortable },
-		{ id: 'item', icon: icon(paths.item), label: 'Item' },
-		{ id: 'total', width: 150, icon: icon(paths.total), label: 'Total', sortable, firstDirection: 'desc' },
+		{ id: 'code', width: 120, icon: icons.code, label: 'Code', sortable },
+		{ id: 'item', icon: icons.item, label: 'Item' },
+		{ id: 'total', width: 150, icon: icons.total, label: 'Total', sortable, firstDirection: 'desc' },
 	];
 };
 
 const Example = ({ v }: { v: Values }) => {
 	const [sorting, setSorting] = useState<DataTableSorting>(null);
 	const sorted = sorting
-		? [...rows].sort((a, b) => a.code.localeCompare(b.code) * (sorting.direction === 'asc' ? 1 : -1))
+		? [...rows].sort((a, b) => (a[sorting.id]! > b[sorting.id]! ? 1 : -1) * (sorting.direction === 'asc' ? 1 : -1))
 		: rows;
 	const list = v['DataTable.Empty'] === true ? [] : sorted;
 	return (
@@ -63,7 +65,7 @@ const Example = ({ v }: { v: Values }) => {
 							<DataTable.Row key={row.code}>
 								<DataTable.Cell>{row.code}</DataTable.Cell>
 								<DataTable.Cell>{row.item}</DataTable.Cell>
-								<DataTable.Cell>{row.total}</DataTable.Cell>
+								<DataTable.Cell>{money(row.total!)}</DataTable.Cell>
 							</DataTable.Row>
 						))}
 					</DataTable.Body>
@@ -75,7 +77,7 @@ const Example = ({ v }: { v: Values }) => {
 								<RecordList.Title>
 									{row.code} · {row.item}
 								</RecordList.Title>
-								<RecordList.Details>{row.total}</RecordList.Details>
+								<RecordList.Details>{money(row.total!)}</RecordList.Details>
 							</RecordList.Item>
 						))}
 					</RecordList>
@@ -97,7 +99,7 @@ export default definePlayground({
 		const sortable = v['Column.sortable'] ? ', sortable: true' : '';
 		const empty = v['DataTable.Empty'] === true;
 		return [
-			"import { DataTable, type DataTableColumn } from '@radandevist/radan-ui/data-table';",
+			"import { DataTable, type DataTableColumn, type DataTableSorting } from '@radandevist/radan-ui/data-table';",
 			...(empty ? ["import { EmptyState } from '@radandevist/radan-ui/app-state';"] : []),
 			"import { RecordList } from '@radandevist/radan-ui/record-list';",
 			'',
@@ -107,10 +109,16 @@ export default definePlayground({
 			`  { id: 'total', width: 150, icon: CashIcon, label: 'Total'${sortable}, firstDirection: 'desc' },`,
 			'];',
 			'',
+			'// The table never sorts: sort the rows from what onSorting reports.',
+			'const [sorting, setSorting] = useState<DataTableSorting>(null);',
+			'const sorted = sorting',
+			'  ? [...rows].sort((a, b) => (a[sorting.id] > b[sorting.id] ? 1 : -1) * (sorting.direction === "asc" ? 1 : -1))',
+			'  : rows;',
+			'',
 			`<DataTable columns={columns} sorting={sorting} onSorting={setSorting}${v.rowHeight === '48' ? '' : ` rowHeight={${v.rowHeight}}`}>`,
 			'  <DataTable.Table>',
-			'    <DataTable.Head top="md:static" />',
-			...(v['DataTable.Footer'] ? ['    <DataTable.Footer totals={totals} bottom="md:static" />'] : []),
+			'    <DataTable.Head />',
+			...(v['DataTable.Footer'] ? ['    <DataTable.Footer totals={totals} />'] : []),
 			'    <DataTable.Body>',
 			...(empty
 				? [
@@ -122,11 +130,11 @@ export default definePlayground({
 						'      </DataTable.Empty>',
 					]
 				: [
-						'      {rows.map((row) => (',
+						'      {sorted.map((row) => (',
 						'        <DataTable.Row key={row.code}>',
 						'          <DataTable.Cell>{row.code}</DataTable.Cell>',
 						'          <DataTable.Cell>{row.item}</DataTable.Cell>',
-						'          <DataTable.Cell>{row.total}</DataTable.Cell>',
+						'          <DataTable.Cell>{row.total} Ar</DataTable.Cell>',
 						'        </DataTable.Row>',
 						'      ))}',
 					]),
@@ -134,12 +142,12 @@ export default definePlayground({
 			'  </DataTable.Table>',
 			'  <DataTable.Cards>',
 			'    <RecordList>',
-			'      {rows.map((row) => (',
+			'      {sorted.map((row) => (',
 			'        <RecordList.Item key={row.code}>',
 			'          <RecordList.Title>',
 			'            {row.code} · {row.item}',
 			'          </RecordList.Title>',
-			'          <RecordList.Details>{row.total}</RecordList.Details>',
+			'          <RecordList.Details>{row.total} Ar</RecordList.Details>',
 			'        </RecordList.Item>',
 			'      ))}',
 			'    </RecordList>',

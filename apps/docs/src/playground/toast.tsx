@@ -100,14 +100,14 @@ export default definePlayground({
 			...(v['toast.action'] ? ["  action: { label: 'Undo', onClick: undo },"] : []),
 		];
 		return [
-			"import { toast, type ToastData, Toaster } from '@radandevist/radan-ui/toast';",
+			"import { toast, Toaster } from '@radandevist/radan-ui/toast';",
 			'',
 			'const labels = {',
 			...types.map((t) => `  ${t}: '${labels[t]}',`),
 			'};',
 			'',
-			'// Once, near the root of the app.',
-			`<Toaster labels={labels} containerAriaLabel="Notifications"${v['Toaster.now'] ? ` now=${/["<>{}]/.test(String(v['Toaster.now'])) ? `{${q(String(v['Toaster.now']))}}` : `"${v['Toaster.now']}"`}` : ''} />`,
+			'// Once, near the root of the app. `theme` is "light" or "dark", as your app shows it.',
+			`<Toaster labels={labels} containerAriaLabel="Notifications" theme={theme}${v['Toaster.now'] ? ` now=${/["<>{}]/.test(String(v['Toaster.now'])) ? `{${q(String(v['Toaster.now']))}}` : `"${v['Toaster.now']}"`}` : ''} />`,
 			'',
 			'// Anywhere: an event handler, a mutation callback.',
 			fields.length ? `${call}('${titles[type]}', {\n${fields.join('\n')}\n});` : `${call}('${titles[type]}');`,

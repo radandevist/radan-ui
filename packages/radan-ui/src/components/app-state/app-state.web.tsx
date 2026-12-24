@@ -49,7 +49,8 @@ const ErrorStatePictogram = ({ icon: IconComponent, tone = 'info', className }: 
 	);
 };
 
-export type ErrorStateTitleWebProps = ErrorStateTitleProps & ErrorStateTitleWebOnlyProps;
+export type ErrorStateTitleWebProps = ErrorStateTitleProps &
+	Omit<ErrorStateTitleWebOnlyProps, 'render'> & { render?: useRender.ComponentProps<'h1'>['render'] };
 
 /** `h1` by default; `render={<h2 />}` (or a `div`) keeps the look for an inline caller. */
 const ErrorStateTitle = ({ className, children, render, ...props }: ErrorStateTitleWebProps) =>
@@ -116,7 +117,8 @@ const EmptyStatePictogram = ({ icon: IconComponent, className }: EmptyStatePicto
 	);
 };
 
-export type EmptyStateTitleWebProps = EmptyStateTitleProps & EmptyStateTitleWebOnlyProps;
+export type EmptyStateTitleWebProps = EmptyStateTitleProps &
+	Omit<EmptyStateTitleWebOnlyProps, 'render'> & { render?: useRender.ComponentProps<'h2'>['render'] };
 
 /** `h2` by default; `render={<div />}` lets an inline caller keep the look without a heading. */
 const EmptyStateTitle = ({ className, children, render, ...props }: EmptyStateTitleWebProps) => {

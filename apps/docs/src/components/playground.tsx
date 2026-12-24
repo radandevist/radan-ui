@@ -16,10 +16,10 @@ import {
 import { Button } from '@radandevist/radan-ui/button';
 import { Input } from '@radandevist/radan-ui/input';
 import { Stepper } from '@radandevist/radan-ui/stepper';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { CodeBlock, InlineCode } from './code';
-import { H2 } from './heading';
+import { belowExample, H2 } from './heading';
 import { Notice } from './notice';
 
 const Switch = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => (
@@ -85,7 +85,11 @@ const Text = ({ children }: { children: string }) => (
 
 /** One option: its text on the left, its control on the right. */
 const Line = ({ o, c, children }: { o: Option; c?: Control; children?: ReactNode }) => (
-	<div id={o.id} data-h={o.label} className="grid scroll-mt-36 gap-x-8 gap-y-3 py-6 sm:grid-cols-[minmax(0,1fr)_176px]">
+	<div
+		id={o.id}
+		data-h={o.label}
+		className={`grid ${belowExample} gap-x-8 gap-y-3 py-6 sm:grid-cols-[minmax(0,1fr)_176px]`}
+	>
 		<div className="min-w-0">
 			<p className="flex flex-wrap items-baseline gap-x-2.5">
 				<code className="font-mono text-[15px] font-medium break-words">{o.name}</code>
@@ -150,8 +154,25 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 	const native = usePlatform().platform === 'native';
 	const reset = () => setV(starts(config));
 	const only = webOnlyReason(of);
+	const [box, setBox] = useState<HTMLDivElement | null>(null);
+	// The rows scroll clear of the sticky box, whatever its height (`belowExample`).
+	useEffect(() => {
+		const el = box;
+		if (!el) {
+			return;
+		}
+		const root = document.documentElement.style;
+		const observer = new ResizeObserver(() => root.setProperty('--example-h', `${el.offsetHeight}px`));
+		observer.observe(el);
+		return () => {
+			observer.disconnect();
+			root.removeProperty('--example-h');
+		};
+	}, [box]);
 	const { picker } = config;
-	const changed = JSON.stringify(v) !== JSON.stringify(starts(config));
+	const idle = (key: string) => config.onlyWhen?.[key]?.(v) === false;
+	// A control hidden on this screen cannot be reset from it.
+	const changed = Object.entries(starts(config)).some(([k, x]) => !idle(k) && v[k] !== x);
 	const all = optionsOf(of);
 	const options = all.filter((o) => shownOn(o, config, native ? 'native' : 'web'));
 	const { live, rest } = split(options, config.controls);
@@ -163,7 +184,7 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 			<H2 id="example">Example</H2>
 			{native && <NativeNotice of={of} />}
 			{/* Stays in view while the options scroll under it. */}
-			<div className="sticky top-14 z-10 -mx-1 mt-5 bg-popover-surface px-1 pt-3 pb-3">
+			<div ref={setBox} className="sticky top-14 z-10 -mx-1 mt-5 bg-popover-surface px-1 pt-3 pb-3">
 				{picker && (
 					<div className="mb-2 flex items-center gap-3">
 						<span className="text-[15px] text-foreground-secondary">{picker.label}</span>
@@ -192,7 +213,7 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 			<div className="mt-2 divide-y divide-border">
 				{live.map((o) => (
 					<Line key={o.key} o={o} c={controlOf(config, o.key)}>
-						{config.controls[o.key] && (
+						{config.controls[o.key] && !idle(o.key) && (
 							<Field
 								name={o.key}
 								c={config.controls[o.key]!}
