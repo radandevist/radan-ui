@@ -76,7 +76,7 @@ for (const [name, rows] of Object.entries(options)) {
 		);
 	}
 	expect(
-		new RegExp(`\`\`\`tsx\nimport \\{ \\w+ \\} from '@radandevist/radan-ui/${name}';`).test(md),
+		new RegExp(`\`\`\`tsx\nimport \\{ [\\w, ]+ \\} from '@radandevist/radan-ui/${name}';`).test(md),
 		`${name}.md has no example code`,
 	);
 	expect(

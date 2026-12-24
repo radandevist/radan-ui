@@ -15,7 +15,7 @@ import {
 	ToastTime,
 	ToastTitle,
 } from './toast.card.native';
-import type { ToasterBaseProps, ToastType } from './toast.contract';
+import type { ToasterBaseProps, ToastData, ToastType } from './toast.contract';
 import {
 	ToastActionSkeleton,
 	ToastContentSkeleton,
@@ -27,30 +27,8 @@ import {
 	ToastTitleSkeleton,
 } from './toast.skeleton.native';
 
-/** The native `<Toaster />`: the shared props, then the time a toast stays and how many show in the stack. */
-export type ToasterProps = ToasterBaseProps & {
-	/** How long a toast stays, in ms (sonner's default, 4000). A `loading` toast stays until it is replaced or dismissed. */
-	duration?: number;
-	/** How many toasts the stack shows at once (sonner's default, 3); the next comes forward when one goes. */
-	visibleToasts?: number;
-	/** Classes for the stack's frame (under the status bar, 12 px from the sides). */
-	className?: string;
-};
-
-/** What a toast carries besides its title: sonner's options, the subset a native card draws. */
-export type ToastData = {
-	/** Reuse an id to replace that toast in place (a `loading` toast that turns into `success`). */
-	id?: string | number;
-	description?: ReactNode;
-	/** This toast's own duration in ms; `Infinity` keeps it until dismissed. */
-	duration?: number;
-	/** The chip at the bottom right; pressing it runs `onClick`, then the toast goes (no `onDismiss`, as sonner). */
-	action?: { label: ReactNode; onClick: () => void };
-	/** Called when it is sent away: a swipe or `toast.dismiss` (sonner's). */
-	onDismiss?: (toast: { id: string | number }) => void;
-	/** Called when its time ran out (sonner's). */
-	onAutoClose?: (toast: { id: string | number }) => void;
-};
+/** The native `<Toaster />`: the shared props. */
+export type ToasterProps = ToasterBaseProps;
 
 type Id = string | number;
 type Item = ToastData & { id: Id; type: ToastType; title: ReactNode; leaving: boolean };
@@ -531,6 +509,7 @@ export const Toast = Object.assign(ToastRoot, {
 
 export type { ToastActionNativeProps } from './toast.card.native';
 export type {
+	ToastData,
 	ToasterBaseProps,
 	ToasterLabels,
 	ToastPartProps,

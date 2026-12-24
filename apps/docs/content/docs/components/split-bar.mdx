@@ -1,0 +1,14 @@
+---
+title: SplitBar
+description: A thin bar split into the shares of a total.
+types: SplitBarProps, SplitBarSegmentProps as SplitBar.Segment, SplitBarLegendProps as SplitBar.Legend, SplitBarSkeletonProps as SplitBar.Skeleton, SplitBarLegendSkeletonProps as SplitBar.Legend.Skeleton
+---
+
+Use it to show how a total is made: purchase, freight and fees. Each segment is a share of the sum of the values. The controls change the first segment.
+
+<Notice level="warning" title="The bar reads its segments directly">
+	Put the `SplitBar.Segment`s inside the bar, alone or in an array or a fragment. A segment wrapped in another component
+	is not drawn.
+</Notice>
+
+<Playground of="split-bar" />

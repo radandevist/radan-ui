@@ -52,6 +52,8 @@ export const leads = new Map([
 ]);
 
 export const slugOf = (name: string) => kebab(name.replace('TanStack adapter', 'tanstack-router'));
+/** The name of a component from its page name: `data-table` -> `DataTable`. */
+export const componentName = (slug: string) => groups.flatMap((g) => g.items).find((n) => slugOf(n) === slug) ?? slug;
 export const isWritten = (slug: string) => written.includes(slug);
 
 /** The pages that exist, in reading order: the Previous / Next buttons walk this list. */

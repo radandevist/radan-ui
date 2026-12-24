@@ -1,1 +1,18 @@
-{ "title": "Components", "pages": ["button", "input", "stepper", "slider", "tabs", "callout"] }
+{
+	"title": "Components",
+	"pages": [
+		"button",
+		"input",
+		"stepper",
+		"slider",
+		"card",
+		"data-row",
+		"record-list",
+		"data-table",
+		"split-bar",
+		"callout",
+		"toast",
+		"app-state",
+		"tabs"
+	]
+}
