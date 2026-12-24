@@ -60,7 +60,7 @@ export default defineConfig({
 			pages: [{ path: '/' }, { path: '/404' }, { path: '/api/search' }],
 		}),
 		react(),
-		nitro({ baseURL: '/radan-ui/', prerender: { routes: files } }),
+		nitro({ baseURL: '/radan-ui/', prerender: { routes: files, failOnError: true } }),
 	],
 	resolve: { tsconfigPaths: true, alias: { tslib: 'tslib/tslib.es6.js' } },
 });

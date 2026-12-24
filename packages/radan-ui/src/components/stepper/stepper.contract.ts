@@ -103,6 +103,20 @@ export type StepperNativeOnlyProps = {
 	accessibilityLabelledBy?: string;
 };
 
+/** What `Stepper.Value` takes on both platforms. On the web they are the `input` element's props; a focus callback without a parameter works on both. */
+export type StepperValueSharedProps = {
+	/** A hint inside the empty field. It does not replace a name. */
+	placeholder?: string;
+	/** The phone keyboard: digits only, or digits with a decimal separator. */
+	inputMode?: 'numeric' | 'decimal';
+	/** Extra classes. */
+	className?: string;
+	/** Called when the field gets the focus. */
+	onFocus?: () => void;
+	/** Called when the field loses the focus. */
+	onBlur?: () => void;
+};
+
 /**
  * What only the native `Stepper.Value` takes. The web one takes the `input` element's props instead.
  * @platform native
@@ -110,18 +124,8 @@ export type StepperNativeOnlyProps = {
 export type StepperValueNativeOnlyProps = {
 	/** What the screen reader says after the name. `invalid` is visual only on native: give the error in words here. */
 	accessibilityHint?: string;
-	/** A hint inside the empty field. It does not replace a name. */
-	placeholder?: string;
-	/** The phone keyboard: digits only, or digits with a decimal separator. */
-	inputMode?: 'numeric' | 'decimal';
 	/** The id a visible label `Text` points at, to name the field (`accessibilityLabelledBy`). */
 	nativeID?: string;
-	/** Extra classes. */
-	className?: string;
-	/** Called when the field gets the focus. */
-	onFocus?: () => void;
-	/** Called when the field loses the focus. */
-	onBlur?: () => void;
 	/** The id tests use to find the field. */
 	testID?: string;
 };

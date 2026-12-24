@@ -49,6 +49,14 @@ export type InputProps = InputFieldProps & {
 		'type' | 'value' | 'defaultValue' | 'onChange' | 'className' | 'inputMode' | 'autoComplete' | 'name' | 'id'
 	>;
 
+/** The focus callbacks. A function without a parameter works on both platforms; on the web it also gets the focus event. */
+export type InputFocusProps = {
+	/** Called when the field gets the focus. */
+	onFocus?: () => void;
+	/** Called when the field loses the focus. */
+	onBlur?: () => void;
+};
+
 /**
  * What only the native field takes (the web one takes the `input` element's props).
  * @platform native
@@ -60,10 +68,6 @@ export type InputNativeOnlyProps = {
 	accessibilityLabelledBy?: string;
 	/** What the screen reader says after the name. `invalid` is visual only on native: give the error in words here. */
 	accessibilityHint?: string;
-	/** Called when the field gets the focus. */
-	onFocus?: () => void;
-	/** Called when the field loses the focus. */
-	onBlur?: () => void;
 	/** The id tests use to find the field. */
 	testID?: string;
 };

@@ -3,7 +3,7 @@ import { View, type TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
 import { fieldClasses, TextInput } from '../../lib/text-input.native';
-import type { InputFieldProps, InputNativeOnlyProps, InputType } from './input.contract';
+import type { InputFieldProps, InputFocusProps, InputNativeOnlyProps, InputType } from './input.contract';
 import { InputSkeleton } from './input.skeleton.native';
 import {
 	inputNativeBox,
@@ -21,6 +21,7 @@ type TextInputProps = ComponentProps<typeof TextInput>;
  * tie it to a visible label Text (the web `<label htmlFor>`; Android reads it, iOS needs `accessibilityLabel`).
  */
 export type InputNativeProps = Omit<InputFieldProps, 'autoComplete'> &
+	InputFocusProps &
 	InputNativeOnlyProps & {
 		autoComplete?: TextInputProps['autoComplete'];
 		ref?: Ref<ComponentRef<typeof RNTextInput>>;

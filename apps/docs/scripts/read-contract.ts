@@ -135,7 +135,8 @@ export const readTypes = async (component: string, types: { type: string; part?:
 				type:
 					expand(e.type.replace(/ \| undefined$/, ''))
 						.replace(/^\((.*)\)$/, '$1')
-						.replace(/"([^"]*)"/g, "'$1'") + (part ? `, on ${part}` : ''),
+						.replace(/"([^"]*)"/g, "'$1'")
+						.replace(/ReactElement<unknown, [^>]*<any>>/g, 'ReactElement') + (part ? `, on ${part}` : ''),
 				required: e.required,
 				default: e.tags.find((t) => t.name === 'default')?.text.trim(),
 				text: e.description.trim(),

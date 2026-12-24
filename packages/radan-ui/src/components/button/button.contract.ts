@@ -44,6 +44,8 @@ export type ButtonProps = {
 export type ButtonWebOnlyProps = {
 	/** Renders the button as another element: a link with `render={<a href="/x" />}` (add `nativeButton={false}` and `role="link"`) or your router's `Link`. */
 	render?: ReactElement;
+	/** Tell Base UI the rendered element is not a `<button>` (a link): `false`. Use it with `render`. */
+	nativeButton?: boolean;
 };
 
 /** The grey placeholder shown while a button loads. */

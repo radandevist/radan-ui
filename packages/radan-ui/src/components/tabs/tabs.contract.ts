@@ -135,7 +135,10 @@ export type TabsCountSkeletonProps = {
 	className?: string;
 };
 
-/** The grey placeholder of a label or of a count while it loads. */
+/**
+ * The grey placeholder of a label or of a count while it loads.
+ * @deprecated Use `TabsLabelSkeletonProps` or `TabsCountSkeletonProps`.
+ */
 export type TabsSkeletonPartProps = {
 	/** A Tailwind width class. The label is `w-16` wide by default; the count is `w-8` (underline) or `w-3` (segmented). */
 	width?: string;

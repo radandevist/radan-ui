@@ -13,6 +13,7 @@ import type {
 	StepperProps,
 	StepperUnitProps,
 	StepperValueNativeOnlyProps,
+	StepperValueSharedProps,
 } from './stepper.contract';
 import { autoStep, clamp, formatNumber, parseNumber } from './stepper.math';
 import { StepperSkeleton } from './stepper.skeleton.native';
@@ -41,13 +42,14 @@ export type StepperNativeProps = Omit<StepperProps, 'aria-labelledby'> & Stepper
  * accessibility state: `invalid` is visual (the frame's ring) and keeps the typed text; say the error in words through
  * `accessibilityHint`.
  */
-export type StepperValueNativeProps = StepperValueNativeOnlyProps & {
-	/** The accessible name of the typed value ("Quantity"). */
-	accessibilityLabel: string;
-	/** Marks the field invalid (the form rejected it). While set, a blur keeps the typed text and does not clamp it. */
-	invalid?: boolean;
-	ref?: Ref<ComponentRef<typeof RNTextInput>>;
-};
+export type StepperValueNativeProps = StepperValueSharedProps &
+	StepperValueNativeOnlyProps & {
+		/** The accessible name of the typed value ("Quantity"). */
+		accessibilityLabel: string;
+		/** Marks the field invalid (the form rejected it). While set, a blur keeps the typed text and does not clamp it. */
+		invalid?: boolean;
+		ref?: Ref<ComponentRef<typeof RNTextInput>>;
+	};
 
 const asTyped = (text: string) => text;
 const noRef = { current: null };
