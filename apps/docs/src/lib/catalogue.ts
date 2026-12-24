@@ -1,7 +1,6 @@
-export type Page = { name: string; slug: string };
+import written from '../generated/written.json' with { type: 'json' };
 
-/** The pages that exist. Add a slug here when you add `content/docs/components/<slug>.mdx`; the others show greyed in the menu. */
-const written = new Set(['button']);
+export type Page = { name: string; slug: string };
 
 const kebab = (name: string) => name.replace(/\B([A-Z])/g, '-$1').toLowerCase();
 
@@ -9,10 +8,10 @@ const kebab = (name: string) => name.replace(/\B([A-Z])/g, '-$1').toLowerCase();
 export const start: { name: string; text: string; slug?: string }[] = [
 	{ name: 'Overview', text: 'What radan-ui is, for the web and for React Native.', slug: '' },
 	{ name: 'Install', text: 'Add the package and its theme to a web or Expo app.', slug: 'install' },
-	{ name: 'Theme', text: 'Colours, radius, shadows and type, as CSS variables.' },
-	{ name: 'Page transitions', text: 'Screen changes that feel native, on both sides.' },
-	{ name: 'For AI agents', text: 'Every page as Markdown, and one file with all of them.' },
-	{ name: 'What is new', text: 'What changed in each version, and what to update.' },
+	{ name: 'Theme', text: 'Colours, radius, shadows and type, as CSS variables.', slug: 'theme' },
+	{ name: 'Page transitions', text: 'Screen changes that feel native, on both sides.', slug: 'page-transitions' },
+	{ name: 'For AI agents', text: 'Every page as Markdown, and one file with all of them.', slug: 'for-ai-agents' },
+	{ name: 'What is new', text: 'What changed in each version, and what to update.', slug: 'what-is-new' },
 ];
 
 export const groups: { title: string; words: string; items: string[] }[] = [
@@ -47,11 +46,13 @@ export const groups: { title: string; words: string; items: string[] }[] = [
 /** The section a page belongs to, for the search results and the breadcrumb. */
 export const sectionOf = (slug: string) => (slug.startsWith('components/') ? 'Components' : 'Start');
 
-/** The lead of a page when the other platform is chosen, for the pages whose lead depends on it. */
-export const nativeLead = new Map([['install', 'For an Expo app with NativeWind 5.']]);
+/** The lead of a page that says one thing per platform. `web` is the description of its MDX file (checked by `check:output`). */
+export const leads = new Map([
+	['install', { web: 'For a React 19 app with Tailwind CSS 4.', native: 'For an Expo app with NativeWind 5.' }],
+]);
 
 export const slugOf = (name: string) => kebab(name.replace('TanStack adapter', 'tanstack-router'));
-export const isWritten = (slug: string) => written.has(slug);
+export const isWritten = (slug: string) => written.includes(slug);
 
 /** The pages that exist, in reading order: the Previous / Next buttons walk this list. */
 export const order: Page[] = [

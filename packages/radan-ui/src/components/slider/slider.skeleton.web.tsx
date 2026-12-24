@@ -1,6 +1,6 @@
 import { cn } from '../../lib/cn';
 import { Bone } from '../bone/bone.web';
-import type { SliderSkeletonProps } from './slider.contract';
+import type { SliderMarksSkeletonProps, SliderSkeletonProps } from './slider.contract';
 import {
 	sliderMarks,
 	sliderRoot,
@@ -24,7 +24,7 @@ export const SliderSkeleton = ({ className, children }: SliderSkeletonProps) => 
 );
 
 /** `Slider.Marks.Skeleton`: the scale's box, one line where the labels sit. */
-export const SliderMarksSkeleton = ({ className }: SliderSkeletonProps) => (
+export const SliderMarksSkeleton = ({ className }: SliderMarksSkeletonProps) => (
 	<div className={cn(sliderMarks, className)}>
 		<Bone className={sliderSkeletonLabels} />
 	</div>

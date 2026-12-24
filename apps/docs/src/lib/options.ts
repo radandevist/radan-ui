@@ -1,5 +1,6 @@
 import data from '@/generated/options.json';
-import type { Control, Value, Values } from '@/playground/kit';
+import { playgrounds } from '@/playground';
+import type { Control, Playground, Value, Values } from '@/playground/kit';
 
 /** One row of an options list: an option of the component, a compound part (`type` is `part`) or an option of a part. */
 export type Option = {
@@ -13,11 +14,28 @@ export type Option = {
 	text: string;
 	part?: string;
 	web?: boolean;
+	native?: boolean;
 };
 
-/** The options of a component, read from its contract at build time (scripts/options.ts). */
-export const optionsOf = (name: string): Option[] =>
-	Object.entries<Option[]>(data).find(([key]) => key === name)?.[1] ?? [];
+/** The options of a component: its contracts', read at build time (scripts/options.ts). A playground that names an option the contracts lack is a typo: the build fails. */
+export const optionsOf = (name: string): Option[] => {
+	const rows = Object.entries<Option[]>(data).find(([key]) => key === name)?.[1] ?? [];
+	const config = playgrounds[name];
+	const named = [
+		...Object.keys(config?.controls ?? {}),
+		...Object.entries(config?.sameAs ?? {}).flat(),
+		...(config?.webOnly ?? []),
+	];
+	const unknown = named.filter((k) => !rows.some((o) => o.key === k));
+	if (unknown.length > 0) {
+		throw new Error(`The ${name} playground names options the contracts do not have: ${unknown.join(', ')}`);
+	}
+	return rows;
+};
+
+/** Is the option shown on this platform? */
+export const shownOn = (o: Option, config: Playground, platform: 'web' | 'native') =>
+	platform === 'native' ? !(o.web || config.webOnly?.includes(o.key)) : !o.native;
 
 /** A pick control lists its values, which reads better than the name of a type alias. */
 export const typeOf = (o: Option, c?: Control) =>
@@ -43,10 +61,12 @@ export const attrsFor = (options: Option[], controls: Record<string, Control>, v
 		.map((o) => (o ? prop(o, v[o.key], controls[o.key]) : ''))
 		.join('');
 
-/** Controls first, in the order of the playground, then the other options in contract order. */
-export const split = (options: Option[], controls: Record<string, Control>) => ({
-	live: Object.keys(controls)
-		.map((k) => options.find((o) => o.key === k))
-		.filter((o) => o !== undefined),
-	rest: options.filter((o) => !(o.key in controls)),
-});
+/** Controls first, in the order of the playground (a part with a control brings its own rows along), then the other options in contract order. */
+export const split = (options: Option[], controls: Record<string, Control>) => {
+	const live = Object.keys(controls).flatMap((k) => {
+		const o = options.find((x) => x.key === k);
+		const own = o?.type === 'part' ? options.filter((x) => x.part === k && x !== o && !(x.key in controls)) : [];
+		return o ? [o, ...own] : [];
+	});
+	return { live, rest: options.filter((o) => !live.includes(o)) };
+};

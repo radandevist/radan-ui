@@ -17,7 +17,10 @@ const Item = ({ name, slug, onGo }: { name: string; slug?: string; onGo: () => v
 			activeOptions={{ exact: true }}
 			onClick={onGo}
 			className={`${row} hover:bg-foreground/6`}
-			activeProps={{ className: `${row} bg-primary font-medium text-primary-foreground`, 'aria-current': 'page' }}
+			activeProps={{
+				className: `${row} bg-primary font-medium text-primary-foreground hover:bg-primary`,
+				'aria-current': 'page',
+			}}
 		>
 			{name}
 		</Link>

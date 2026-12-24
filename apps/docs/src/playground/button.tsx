@@ -4,7 +4,8 @@ import { Button } from '@radandevist/radan-ui/button';
 import { bool, definePlayground, oneOf, pick, text, type Value } from './kit';
 
 const variants = ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'] as const;
-const sizes = ['default', 'xs', 'sm', 'lg', 'icon', 'icon-xs', 'icon-sm', 'icon-lg'] as const;
+// Small to large, as the picker and both « size » rows show them.
+const sizes = ['xs', 'sm', 'default', 'lg', 'icon-xs', 'icon-sm', 'icon', 'icon-lg'] as const;
 const isIcon = (size: Value | undefined) => String(size).startsWith('icon');
 
 export default definePlayground({
@@ -15,6 +16,7 @@ export default definePlayground({
 		loading: bool(),
 		disabled: bool(),
 	},
+	sameAs: { 'Button.Skeleton.size': 'size' },
 	view: (v) => (
 		<Button
 			variant={oneOf(variants, v.variant)}

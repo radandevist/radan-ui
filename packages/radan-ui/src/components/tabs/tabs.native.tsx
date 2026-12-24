@@ -16,7 +16,14 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { cn } from '../../lib/cn';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
 import { TabsVariantContext, useTabsVariant } from './tabs.context';
-import type { TabsCountProps, TabsVariant } from './tabs.contract';
+import type {
+	TabsCountProps,
+	TabsListProps,
+	TabsPanelProps,
+	TabsProps,
+	TabsTabNativeOnlyProps,
+	TabsTabProps,
+} from './tabs.contract';
 import { TabsCountSkeleton, TabsLabelSkeleton, TabsListSkeleton, TabsTabSkeleton } from './tabs.skeleton.native';
 import {
 	segmentedBox,
@@ -40,31 +47,11 @@ import {
 	underlineNativeLabelActive,
 } from './tabs.variants';
 
-// The web props come from Base UI (`value: any`, `render`, DOM attributes); native has its own, a string value.
-/** Controlled (`value` + `onValueChange`) or not (`defaultValue`). */
-export type TabsNativeProps = {
-	value?: string;
-	defaultValue?: string;
-	onValueChange?: (value: string) => void;
-	className?: string;
-	children?: ReactNode;
-};
-export type TabsListNativeProps = {
-	/** The look of the bar and of every `Tabs.Tab` in it, passed down by context (default `underline`). */
-	variant?: TabsVariant;
-	className?: string;
-	children?: ReactNode;
-};
-/** One tab: an icon and a label as children, then `Tabs.Count`. To navigate, change the screen in `onValueChange`. */
-export type TabsTabNativeProps = {
-	value: string;
-	disabled?: boolean;
-	/** The spoken name, when the label alone is not enough (an icon-only tab). */
-	accessibilityLabel?: string;
-	className?: string;
-	children?: ReactNode;
-};
-export type TabsPanelNativeProps = { value: string; className?: string; children?: ReactNode };
+// The props are the contract's: native has its own (a string value), the web ones come from Base UI.
+export type TabsNativeProps = TabsProps;
+export type TabsListNativeProps = TabsListProps;
+export type TabsTabNativeProps = TabsTabProps & TabsTabNativeOnlyProps;
+export type TabsPanelNativeProps = TabsPanelProps;
 
 type TabsState = {
 	value: string | undefined;

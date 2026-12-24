@@ -1,0 +1,19 @@
+---
+title: Tabs
+description: Switches between views of the same page.
+types: TabsProps, TabsListProps as Tabs.List, TabsListWebOnlyProps as Tabs.List, TabsTabProps as Tabs.Tab, TabsTabWebOnlyProps as Tabs.Tab, TabsTabNativeOnlyProps as Tabs.Tab, TabsCountProps as Tabs.Count, TabsPanelProps as Tabs.Panel, TabsListSkeletonProps as Tabs.List.Skeleton, TabsTabSkeletonProps as Tabs.Tab.Skeleton, TabsLabelSkeletonProps as Tabs.Tab.Label.Skeleton, TabsCountSkeletonProps as Tabs.Count.Skeleton
+---
+
+Use it for two to five views people compare. To pick a value in a form, use a choice field.
+
+<Notice level="note" title="Which look to choose">
+	Use `underline` for the content of a page, and `segmented` inside a panel, a drawer or a menu.
+</Notice>
+
+<Platform web>
+
+Name the bar so a screen reader says more than « tab list »: `<Tabs.List aria-label="Orders">`. The live example leaves it out because its code is shared with native, which has no name for the bar.
+
+</Platform>
+
+<Playground of="tabs" />

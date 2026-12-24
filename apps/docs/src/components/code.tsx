@@ -77,5 +77,8 @@ export const CodeBlock = ({ title, children }: { title?: string; children: strin
 };
 
 export const InlineCode = (props: ComponentProps<'code'>) => (
-	<code className="rounded-md bg-foreground/8 px-1.5 py-0.5 font-mono text-[0.9em]" {...props} />
+	<code
+		className="rounded-md bg-foreground/8 px-1.5 py-0.5 font-mono text-[0.9em] [overflow-wrap:anywhere]"
+		{...props}
+	/>
 );

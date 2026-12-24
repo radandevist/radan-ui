@@ -1,0 +1,71 @@
+---
+title: Page transitions
+description: Screen changes that feel native, on both sides.
+---
+
+Below the `md` breakpoint, a page change looks like a native app: the new screen slides over the old one, and the back arrow slides it away. Android gets the Material style, everything else the iPhone style. Reduced motion swaps screens at once.
+
+`@radandevist/radan-ui/page-transition` holds the parts that do not depend on a router: `MotionScript`, `PageBack` and the style setting. `@radandevist/radan-ui/page-transition-tanstack-router` binds them to TanStack Router: one transition per navigation, the next page's skeleton inside it, and the direction (push, back, fade) read from the real navigation.
+
+<Platform web>
+
+## Install
+
+The router is a peer dependency: add it if your app does not have it yet.
+
+```sh title="Terminal"
+pnpm add @tanstack/react-router
+```
+
+## Use it
+
+Add the stylesheet and `MotionScript` once. `MotionScript` sets the style before the first paint.
+
+```tsx title="main.tsx"
+import { MotionScript } from '@radandevist/radan-ui/page-transition';
+import '@radandevist/radan-ui/page-transition.css';
+
+<MotionScript />;
+<RouterProvider router={router} />;
+```
+
+Then spread the options into `createRouter`, and install after it.
+
+```ts title="router.ts"
+import { createPageTransitions } from '@radandevist/radan-ui/page-transition-tanstack-router';
+
+const pageTransitions = createPageTransitions();
+const router = createRouter({ routeTree, ...pageTransitions.routerOptions });
+pageTransitions.install(router);
+```
+
+Put a `PageBack` in the top bar of every screen below the top level. `useGoBack(fallback)` gives its handler.
+
+</Platform>
+
+<Platform native>
+
+## Use it
+
+`PageStack` plays the same styles on a phone. It does not depend on a navigation library: your app passes the key of the screen and its direction. It keeps the last 5 screens mounted, so a back shows the previous screen with its content and its scroll position.
+
+```tsx title="app.tsx"
+import { PageStack } from '@radandevist/radan-ui/page-transition';
+
+<PageStack screen={screenKey} direction="push">
+	<CurrentScreen />
+</PageStack>;
+```
+
+`PageBack` is the arrow. The Android back button calls the arrow of the current screen.
+
+</Platform>
+
+## The rules
+
+- A page change is a screen change of the whole viewport, top bar included.
+- Opening a screen adds one history entry. The direction comes from the real navigation, not from the button used.
+- On back, the leaving screen slides out over the previous one, which is already there with its content.
+- One navigation plays one transition. The header follows the page on screen, never the address.
+
+Read them in full: [native navigation](https://github.com/radandevist/radan-ui/blob/main/docs/rules/native-navigation.md), [navigation lessons](https://github.com/radandevist/radan-ui/blob/main/docs/rules/navigation.md) and [motion](https://github.com/radandevist/radan-ui/blob/main/docs/rules/motion.md).

@@ -3,10 +3,12 @@
 //   types: ButtonProps, ButtonSkeletonProps as Button.Skeleton
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
+import { changelogMdx } from './changelog.ts';
 import { parseTypes, type Row, readTypes } from './read-contract.ts';
 
 const options: Record<string, Row[]> = {};
 const captures: string[] = [];
+const written: string[] = [];
 // The sentences that only one platform shows, so the search never quotes the other platform's text.
 const only: Record<'web' | 'native', string[]> = { web: [], native: [] };
 const plain = (line: string) =>
@@ -35,6 +37,7 @@ for (const f of [...readdirSync(docs), ...readdirSync(new URL('components/', doc
 const dir = new URL('../content/docs/components/', import.meta.url);
 for (const file of readdirSync(dir).filter((f) => f.endsWith('.mdx'))) {
 	const name = file.replace(/\.mdx?$/, '');
+	written.push(name);
 	if (existsSync(new URL(`../public/captures/${name}.jpg`, import.meta.url))) {
 		captures.push(name);
 	}
@@ -45,6 +48,8 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.mdx'))) {
 	}
 	options[name] = await readTypes(name, parseTypes(line));
 }
+// « What is new » is written from the changelog of the package, each time.
+writeFileSync(new URL('../content/docs/what-is-new.mdx', import.meta.url), changelogMdx());
 mkdirSync(new URL('../src/generated/', import.meta.url), { recursive: true });
 type Generated = Record<string, Row[]> | string[];
 const write = (file: string, data: Generated) =>
@@ -52,5 +57,7 @@ const write = (file: string, data: Generated) =>
 write('options.json', options);
 // The native mode shows the phone capture of a component when apps/docs/public/captures/<name>.jpg exists.
 write('captures.json', captures);
+// The component pages that exist: the menu greys the others.
+write('written.json', written);
 mkdirSync(new URL('../src/generated/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../src/generated/only.json', import.meta.url), `${JSON.stringify(only, null, '\t')}\n`);

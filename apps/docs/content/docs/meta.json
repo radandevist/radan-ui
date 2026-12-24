@@ -1,1 +1,4 @@
-{ "title": "radan-ui", "pages": ["index", "install", "components"] }
+{
+	"title": "radan-ui",
+	"pages": ["index", "install", "theme", "page-transitions", "for-ai-agents", "what-is-new", "components"]
+}

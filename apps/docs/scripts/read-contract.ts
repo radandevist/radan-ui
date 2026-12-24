@@ -19,6 +19,8 @@ export type Row = {
 	part?: string;
 	/** Only on the web: hidden in native mode. */
 	web?: boolean;
+	/** Only on native: hidden in web mode. */
+	native?: boolean;
 };
 
 const root = new URL('../../../packages/radan-ui/', import.meta.url);
@@ -54,10 +56,33 @@ export const elementOf = (source: string, type: string) => {
 	return /(ComponentProps(?:WithRef|WithoutRef)?)<'(\w+)'>/.exec(body);
 };
 
-/** `export type Size = 'a' | 'b'` -> the union, so a row never shows an alias the reader cannot open. */
-const expand = (source: string, type: string) => {
-	const alias = new RegExp(`export type ${type} = ((?:'[^']+'(?: \\| )?)+);`).exec(source)?.[1];
-	return alias ?? type;
+// Every contract of the library: an alias may be declared in the contract of another component.
+const contracts = readdirSync(new URL('src/components/', root), { recursive: true, encoding: 'utf8' })
+	.filter((f) => f.endsWith('.contract.ts'))
+	.map((f) => readFileSync(new URL(`src/components/${f}`, root), 'utf8'));
+const literal = String.raw`(?:'[^']*'|-?\d+(?:\.\d+)?)`;
+
+/** `export type Size = 'a' | 'b'` (or numbers), in any contract -> the union, so a row never shows an alias the reader cannot open. */
+const expand = (type: string) => {
+	if (!/^\w+$/.test(type)) {
+		return type;
+	}
+	const re = new RegExp(`export type ${type} =\\s*(?:\\|\\s*)?(${literal}(?:\\s*\\|\\s*${literal})*);`);
+	for (const source of contracts) {
+		const union = re.exec(source)?.[1];
+		if (union) {
+			return union.replace(/\s*\|\s*/g, ' | ');
+		}
+	}
+	return type;
+};
+
+/** The platform a contract type is tagged with (`@platform web` in its JSDoc): its members exist there only. */
+export const platformOf = (source: string, type: string) => {
+	const before = source.slice(0, new RegExp(`export type ${type}\\b`).exec(source)?.index ?? 0);
+	const tag = /@platform (web|native)\b/.exec(before.slice(before.lastIndexOf('/**')))?.[1];
+	// SAFETY: the regex only matches `web` or `native`.
+	return tag as 'web' | 'native' | undefined;
 };
 
 /** Members declared in the contract; the DOM props it inherits become one row. */
@@ -80,15 +105,17 @@ export const readTypes = async (component: string, types: { type: string; part?:
 		if (!doc) {
 			throw new Error(`No ${type} in ${path}`);
 		}
+		const only = platformOf(source, type);
 		const at = (name: string) => (part ? `${part}.${name}` : name);
 		const anchor = (name: string) => (part ? `o-${part}-${name}` : `o-${name}`);
 		const add = (row: Row) => {
 			if (part) {
 				row.part = part;
 			}
-			rows.push(row);
+			rows.push(only ? { ...row, [only]: true } : row);
 		};
-		if (part) {
+		// A part with a second type (its platform-only members) is listed once.
+		if (part && !rows.some((r) => r.type === 'part' && r.key === part)) {
 			add({
 				id: `o-${part}`,
 				key: part,
@@ -106,8 +133,10 @@ export const readTypes = async (component: string, types: { type: string; part?:
 				name: e.name,
 				label: part ? `${e.name} (${part})` : e.name,
 				type:
-					expand(source, e.type.replace(/ \| undefined$/, '')).replace(/^\((.*)\)$/, '$1') +
-					(part ? `, on ${part}` : ''),
+					expand(e.type.replace(/ \| undefined$/, ''))
+						.replace(/^\((.*)\)$/, '$1')
+						.replace(/"([^"]*)"/g, "'$1'")
+						.replace(/ReactElement<unknown, [^>]*<any>>/g, 'ReactElement') + (part ? `, on ${part}` : ''),
 				required: e.required,
 				default: e.tags.find((t) => t.name === 'default')?.text.trim(),
 				text: e.description.trim(),

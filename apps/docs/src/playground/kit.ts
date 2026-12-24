@@ -14,8 +14,12 @@ export type Control = { start: Value } & (
 export type Playground = {
 	/** Options that have a control, in the order shown under « Options ». The others go under « More options », in contract order. */
 	controls: Record<string, Control>;
-	/** Options that only exist on the web: hidden in native mode. */
+	/** Options that print the values of another option's control (the skeleton's `size` reads the button's), so the list lives once. */
+	sameAs?: Record<string, string>;
+	/** Contract options the native component does not take (`name`): hidden in native mode. The members of one platform have their own contract type, tagged `@platform`. */
 	webOnly?: string[];
+	/** Brings the values back to what makes sense (a `max` below the `min`), before the example and the code read them. */
+	normalize?: (v: Values) => Values;
 	view: (v: Values) => ReactNode;
 	/** `attrs(names)` prints the options of the list whose value is not the library default, as JSX props. */
 	code: (v: Values, attrs: (names: string[]) => string) => string;
@@ -30,6 +34,9 @@ export const text = (start: string): Control => ({ kind: 'text', start });
 /** The value of a pick control as one of the allowed words: the first one if the value is something else. */
 export const oneOf = <T extends string>(list: readonly T[], value: Value | undefined): T =>
 	list.find((x) => x === value) ?? list[0]!;
+
+/** The control that tells an option's values: its own, or the one it is `sameAs`. */
+export const controlOf = (p: Playground, key: string) => p.controls[key] ?? p.controls[p.sameAs?.[key] ?? ''];
 
 export const starts = (p: Playground): Values =>
 	Object.fromEntries(Object.entries(p.controls).map(([k, c]) => [k, c.start]));

@@ -1,0 +1,38 @@
+import { Tabs } from '@radandevist/radan-ui/tabs';
+import { useState } from 'react';
+
+import { bool, definePlayground, oneOf, pick } from './kit';
+
+const variants = ['underline', 'segmented'] as const;
+
+const Example = ({ variant, count }: { variant: (typeof variants)[number]; count: boolean }) => {
+	const [tab, setTab] = useState('open');
+	return (
+		<div className="w-full max-w-sm">
+			<Tabs value={tab} onValueChange={setTab}>
+				<Tabs.List variant={variant}>
+					<Tabs.Tab value="open">
+						Open
+						{count && <Tabs.Count>12</Tabs.Count>}
+					</Tabs.Tab>
+					<Tabs.Tab value="done">
+						Done
+						{count && <Tabs.Count>3</Tabs.Count>}
+					</Tabs.Tab>
+				</Tabs.List>
+			</Tabs>
+		</div>
+	);
+};
+
+export default definePlayground({
+	controls: {
+		'Tabs.List.variant': pick('underline', ...variants),
+		'Tabs.Count': bool(true),
+	},
+	view: (v) => <Example variant={oneOf(variants, v['Tabs.List.variant'])} count={v['Tabs.Count'] === true} />,
+	code: (v) => {
+		const count = (n: number) => (v['Tabs.Count'] ? `<Tabs.Count>${n}</Tabs.Count>` : '');
+		return `import { Tabs } from '@radandevist/radan-ui/tabs';\n\n<Tabs value={view} onValueChange={setView}>\n  <Tabs.List variant="${v['Tabs.List.variant']}">\n    <Tabs.Tab value="open">Open${count(12)}</Tabs.Tab>\n    <Tabs.Tab value="done">Done${count(3)}</Tabs.Tab>\n  </Tabs.List>\n</Tabs>`;
+	},
+});

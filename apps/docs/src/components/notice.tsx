@@ -4,7 +4,7 @@ import { Icon } from './icon';
 
 export type Level = 'note' | 'tip' | 'warning' | 'danger';
 
-const icons: Record<Level, string> = {
+export const icons: Record<Level, string> = {
 	note: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 11v5M12 8h.01',
 	tip: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3',
 	warning: 'M12 4L2.5 20h19zM12 10v4M12 17h.01',

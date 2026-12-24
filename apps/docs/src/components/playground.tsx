@@ -1,8 +1,16 @@
 import captureList from '@/generated/captures.json';
-import { attrsFor, type Option, optionsOf, split, typeOf } from '@/lib/options';
+import { attrsFor, type Option, optionsOf, shownOn, split, typeOf } from '@/lib/options';
 import { usePlatform } from '@/lib/platform';
 import { playgrounds } from '@/playground';
-import { type Control, type Playground as Config, starts, tidy, type Value, type Values } from '@/playground/kit';
+import {
+	type Control,
+	controlOf,
+	type Playground as Config,
+	starts,
+	tidy,
+	type Value,
+	type Values,
+} from '@/playground/kit';
 import { Button } from '@radandevist/radan-ui/button';
 import { Input } from '@radandevist/radan-ui/input';
 import { Stepper } from '@radandevist/radan-ui/stepper';
@@ -115,11 +123,13 @@ const NativeNotice = ({ of }: { of: string }) =>
 	);
 
 const Body = ({ of, config }: { of: string; config: Config }) => {
-	const [v, setV] = useState<Values>(() => starts(config));
+	const [raw, setV] = useState<Values>(() => starts(config));
+	const v = config.normalize?.(raw) ?? raw;
 	const native = usePlatform().platform === 'native';
 	const reset = () => setV(starts(config));
 	const changed = JSON.stringify(v) !== JSON.stringify(starts(config));
-	const options = optionsOf(of).filter((o) => !(native && (o.web || config.webOnly?.includes(o.key))));
+	const all = optionsOf(of);
+	const options = all.filter((o) => shownOn(o, config, native ? 'native' : 'web'));
 	const { live, rest } = split(options, config.controls);
 	return (
 		<>
@@ -136,18 +146,20 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 					)}
 				</div>
 			</div>
-			<CodeBlock title={`${of}.tsx`}>{tidy(config.code(v, attrsFor(optionsOf(of), config.controls, v)))}</CodeBlock>
+			<CodeBlock title={`${of}.tsx`}>{tidy(config.code(v, attrsFor(all, config.controls, v)))}</CodeBlock>
 			<H2 id="options">Options</H2>
 			<p className="mt-3 leading-7">Change a value: the example and its code follow.</p>
 			<div className="mt-2 divide-y divide-border">
 				{live.map((o) => (
-					<Line key={o.key} o={o} c={config.controls[o.key]}>
-						<Field
-							name={o.key}
-							c={config.controls[o.key]!}
-							value={v[o.key]!}
-							set={(x) => setV((old) => ({ ...old, [o.key]: x }))}
-						/>
+					<Line key={o.key} o={o} c={controlOf(config, o.key)}>
+						{config.controls[o.key] && (
+							<Field
+								name={o.key}
+								c={config.controls[o.key]!}
+								value={v[o.key]!}
+								set={(x) => setV((old) => ({ ...old, [o.key]: x }))}
+							/>
+						)}
 					</Line>
 				))}
 			</div>
@@ -156,7 +168,7 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 					<H2 id="more">More options</H2>
 					<div className="mt-2 divide-y divide-border">
 						{rest.map((o) => (
-							<Line key={o.key} o={o} />
+							<Line key={o.key} o={o} c={controlOf(config, o.key)} />
 						))}
 					</div>
 				</>
