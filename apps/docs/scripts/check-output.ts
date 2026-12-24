@@ -6,7 +6,7 @@ import { component, palette, semantic } from '../../../packages/radan-ui/src/the
 import options from '../src/generated/options.json' with { type: 'json' };
 import { leads, order, start } from '../src/lib/catalogue.ts';
 import { radii, shadows, statuses, statusParts, swatches } from '../src/lib/theme-names.ts';
-import { elementOf } from './read-contract.ts';
+import { elementOf, entryOf } from './read-contract.ts';
 
 const out = new URL('../.output/public/', import.meta.url).pathname;
 const read = (file: string) => readFileSync(join(out, file), 'utf8');
@@ -76,7 +76,7 @@ for (const [name, rows] of Object.entries(options)) {
 		);
 	}
 	expect(
-		new RegExp(`\`\`\`tsx\nimport \\{ [\\w, ]+ \\} from '@radandevist/radan-ui/${name}';`).test(md),
+		new RegExp(`\`\`\`tsx\nimport \\{ [\\w, ]+ \\} from '@radandevist/radan-ui/${entryOf(name)}';`).test(md),
 		`${name}.md has no example code`,
 	);
 	expect(

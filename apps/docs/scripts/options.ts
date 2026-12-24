@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { changelogMdx } from './changelog.ts';
-import { parseTypes, type Row, readTypes } from './read-contract.ts';
+import { entryOf, parseTypes, type Row, readTypes } from './read-contract.ts';
 
 const options: Record<string, Row[]> = {};
 const captures: string[] = [];
@@ -46,7 +46,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.mdx'))) {
 	if (!line) {
 		throw new Error(`${file} has no \`types:\` line in its frontmatter`);
 	}
-	options[name] = await readTypes(name, parseTypes(line));
+	options[name] = await readTypes(entryOf(name), parseTypes(line));
 }
 // « What is new » is written from the changelog of the package, each time.
 writeFileSync(new URL('../content/docs/what-is-new.mdx', import.meta.url), changelogMdx());

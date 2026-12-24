@@ -22,6 +22,8 @@ export type Playground = {
 	webOnly?: string[];
 	/** Controls that do something only for some values (`tone` on one screen): the others are hidden while it does nothing. */
 	onlyWhen?: Record<string, (v: Values) => boolean>;
+	/** For something that exists on the web only and is not a component of the package (the router adapter): why, in native mode and in the Markdown. */
+	noNative?: string;
 	/** Brings the values back to what makes sense (a `max` below the `min`), before the example and the code read them. */
 	normalize?: (v: Values) => Values;
 	view: (v: Values) => ReactNode;
@@ -59,6 +61,9 @@ export const tidy = (code: string) =>
 		}
 		return `<${tag}\n  ${props.join('\n  ')}\n${selfClosing ? '/>' : '>'}`;
 	});
+
+/** A string as a JSX attribute value: quotes, or a string in braces when it holds a quote. */
+export const quote = (text: string) => (text.includes('"') ? `{${JSON.stringify(text)}}` : `"${text}"`);
 
 /** Text that goes between tags in the printed code: a string when it holds a brace or a bracket, so the code still compiles. */
 export const jsx = (text: Value | undefined) =>

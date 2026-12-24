@@ -4,10 +4,17 @@ import { Children, createContext, isValidElement, useContext, useId, useState } 
 import { cn } from '../../lib/cn';
 import { Collapse } from '../collapse/collapse.web';
 import type {
+	DisclosureContentProps,
+	DisclosureGroupProps,
+	DisclosureHeadingSharedProps,
+	DisclosureHeadingWebOnlyProps,
+	DisclosureIconProps,
+	DisclosureLabelProps,
 	DisclosureMetaIconProps,
 	DisclosureMetaProps,
-	DisclosurePartProps,
 	DisclosureProps,
+	DisclosureTriggerProps,
+	DisclosureWebOnlyProps,
 } from './disclosure.contract';
 import {
 	DisclosureGroupSkeleton,
@@ -41,11 +48,15 @@ const useDisclosure = () => {
 };
 
 /** Rows stacked with a hairline between them; the bordered block around them is the caller's. */
-const DisclosureGroup = ({ className, children }: DisclosurePartProps) => (
+const DisclosureGroup = ({ className, children }: DisclosureGroupProps) => (
 	<div className={cn(disclosureGroup, className)}>{children}</div>
 );
 
-export type DisclosureHeadingProps = DisclosurePartProps & { render?: useRender.ComponentProps<'h3'>['render'] };
+export type DisclosureHeadingProps = DisclosureHeadingSharedProps &
+	Omit<DisclosureHeadingWebOnlyProps, 'render'> & {
+		/** Renders the heading as another element: `render={<h2 />}` sets the level, or a function gets the props. An `h3` by default. */
+		render?: useRender.ComponentProps<'h3'>['render'];
+	};
 
 /**
  * A section that does not fold: the row's look as a heading (`h3`, or `render`), no chevron. A direct child of
@@ -59,7 +70,11 @@ const DisclosureHeading = ({ className, children, render }: DisclosureHeadingPro
 	});
 
 /** `render={<section />}` (Base UI's `useRender`) changes the element; a `div` by default. */
-export type DisclosureWebProps = DisclosureProps & { render?: useRender.ComponentProps<'div'>['render'] };
+export type DisclosureWebProps = DisclosureProps &
+	Omit<DisclosureWebOnlyProps, 'render'> & {
+		/** Renders the fold as another element: `render={<section />}`, or a function gets the props. A `div` by default. */
+		render?: useRender.ComponentProps<'div'>['render'];
+	};
 
 const DisclosureRoot = ({
 	open,
@@ -111,7 +126,7 @@ const Chevron = ({ open }: { open: boolean }) => (
 );
 
 /** The row that folds the content: a button (Enter / Space), `aria-expanded`, `aria-controls`; the chevron comes with it. */
-const DisclosureTrigger = ({ className, children }: DisclosurePartProps) => {
+const DisclosureTrigger = ({ className, children }: DisclosureTriggerProps) => {
 	const { open, toggle, contentId } = useDisclosure();
 	return (
 		<button
@@ -132,14 +147,14 @@ const DisclosureTrigger = ({ className, children }: DisclosurePartProps) => {
 };
 
 // The svg inside fills the 20 px slot.
-const DisclosureIcon = ({ className, children }: DisclosurePartProps) => (
+const DisclosureIcon = ({ className, children }: DisclosureIconProps) => (
 	<span aria-hidden className={cn(disclosureIcon, '[&_svg]:size-full', className)}>
 		{children}
 	</span>
 );
 
 /** The row's name; it also names the content region (`aria-labelledby`). */
-const DisclosureLabel = ({ className, children }: DisclosurePartProps) => {
+const DisclosureLabel = ({ className, children }: DisclosureLabelProps) => {
 	const { labelId } = useDisclosure();
 	return (
 		<span id={labelId} className={cn(disclosureLabel, className)}>
@@ -171,7 +186,7 @@ const DisclosureMeta = ({ tone = 'muted', className, children }: DisclosureMetaP
 };
 
 /** The folded content, a region named by `Disclosure.Label`, in the library's `Collapse` (mounted but inert while closed). */
-const DisclosureContent = ({ className, children }: DisclosurePartProps) => {
+const DisclosureContent = ({ className, children }: DisclosureContentProps) => {
 	const { open, labelId, contentId } = useDisclosure();
 	return (
 		<Collapse axis="y" open={open} className="[--collapse-gap:0px]">
@@ -201,10 +216,13 @@ export const Disclosure = Object.assign(DisclosureRoot, {
 export type {
 	DisclosureGroupSkeletonProps,
 	DisclosureIconSkeletonProps,
+	DisclosureLabelSkeletonProps,
 	DisclosureLineSkeletonProps,
 	DisclosureMetaIconProps,
 	DisclosureMetaProps,
+	DisclosureMetaSkeletonProps,
 	DisclosureMetaTone,
 	DisclosurePartProps,
 	DisclosureProps,
+	DisclosureSkeletonProps,
 } from './disclosure.contract';

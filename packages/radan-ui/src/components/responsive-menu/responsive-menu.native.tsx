@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, useState, type ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -6,9 +6,15 @@ import { Sheet, type SheetTriggerNativeProps } from '../sheet/sheet.native';
 import { MenuContext, useMenu } from './responsive-menu.context';
 import type {
 	ResponsiveMenuContentProps,
+	ResponsiveMenuHeadingProps,
+	ResponsiveMenuOptionIconProps,
+	ResponsiveMenuOptionLabelProps,
+	ResponsiveMenuOptionMetaProps,
 	ResponsiveMenuOptionProps,
-	ResponsiveMenuPartProps,
 	ResponsiveMenuProps,
+	ResponsiveMenuSeparatorProps,
+	ResponsiveMenuSubtitleProps,
+	ResponsiveMenuTitleProps,
 } from './responsive-menu.contract';
 import {
 	OptionIconSkeleton,
@@ -68,12 +74,12 @@ const ResponsiveMenuRoot = ({
 const ResponsiveMenuTrigger = (props: SheetTriggerNativeProps) => <Sheet.Trigger {...props} />;
 
 /** The sheet's title (a heading and a swipe zone): it draws `Content`'s `title` unless given children. */
-const ResponsiveMenuTitle = ({ className, children }: ResponsiveMenuPartProps) => (
+const ResponsiveMenuTitle = ({ className, children }: ResponsiveMenuTitleProps) => (
 	<Sheet.Title className={className}>{children}</Sheet.Title>
 );
 
 /** A muted line under the title. */
-const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuPartProps) => (
+const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuSubtitleProps) => (
 	<Sheet.Description className={className}>{children}</Sheet.Description>
 );
 
@@ -96,9 +102,9 @@ const ResponsiveMenuContent = ({ title, className, maxHeight, closeLabel, childr
 };
 
 /** The dropdown's head line: the sheet has its `Title` instead, so nothing is drawn on native (as in the web's sheet). */
-const ResponsiveMenuHeading = (_props: ResponsiveMenuPartProps) => null;
+const ResponsiveMenuHeading = (_props: ResponsiveMenuHeadingProps) => null;
 
-const ResponsiveMenuSeparator = ({ className }: { className?: string }) => (
+const ResponsiveMenuSeparator = ({ className }: ResponsiveMenuSeparatorProps) => (
 	<View accessibilityElementsHidden importantForAccessibility="no" className={cn(sheetSeparator, className)} />
 );
 
@@ -138,7 +144,7 @@ const ResponsiveMenuOption = ({ value, disabled = false, className, children }: 
 };
 
 /** The 20 px leading icon; the glyph gets `size-full` and the muted colour (see docs/rules/mobile-native.md « Icons on native »). */
-const OptionIcon = ({ className, children }: { className?: string; children?: ReactNode }) => (
+const OptionIcon = ({ className, children }: ResponsiveMenuOptionIconProps) => (
 	<View
 		accessibilityElementsHidden
 		importantForAccessibility="no-hide-descendants"
@@ -151,14 +157,14 @@ const OptionIcon = ({ className, children }: { className?: string; children?: Re
 );
 
 /** The label: one line, cut with an ellipsis when the row is short. */
-const OptionLabel = ({ className, children }: ResponsiveMenuPartProps) => (
+const OptionLabel = ({ className, children }: ResponsiveMenuOptionLabelProps) => (
 	<Text numberOfLines={1} className={cn(optionNativeLabel, className)}>
 		{children}
 	</Text>
 );
 
 /** The muted note on the right: it never shrinks, the label gives way. */
-const OptionMeta = ({ className, children }: ResponsiveMenuPartProps) => (
+const OptionMeta = ({ className, children }: ResponsiveMenuOptionMetaProps) => (
 	<Text numberOfLines={1} className={cn(optionNativeMeta, className)}>
 		{children}
 	</Text>
@@ -188,7 +194,20 @@ export type {
 	ResponsiveMenuAlign,
 	ResponsiveMenuContentProps,
 	ResponsiveMenuOptionProps,
+	ResponsiveMenuHeadingProps,
+	ResponsiveMenuIconSkeletonProps,
+	ResponsiveMenuMetaSkeletonNativeOnlyProps,
+	ResponsiveMenuMetaSkeletonProps,
+	ResponsiveMenuOptionIconProps,
+	ResponsiveMenuOptionLabelProps,
+	ResponsiveMenuOptionMetaProps,
+	ResponsiveMenuOptionSkeletonProps,
 	ResponsiveMenuPartProps,
 	ResponsiveMenuProps,
+	ResponsiveMenuSeparatorProps,
 	ResponsiveMenuSkeletonPartProps,
+	ResponsiveMenuSubtitleProps,
+	ResponsiveMenuTitleProps,
+	ResponsiveMenuTriggerNativeOnlyProps,
+	ResponsiveMenuTriggerSharedProps,
 } from './responsive-menu.contract';

@@ -129,22 +129,25 @@ const NativeNotice = ({ of }: { of: string }) =>
 		</Notice>
 	);
 
-const webOnlyReason = (of: string) =>
-	Object.entries<{ reason: string; issue: string }>(webOnly).find(([k]) => k === of)?.[1];
+const webOnlyReason = (of: string, config: Config) =>
+	Object.entries<{ reason: string; issue?: string }>(webOnly).find(([k]) => k === of)?.[1] ??
+	(config.noNative ? { reason: config.noNative } : undefined);
 
 /** A component with no native version: native mode says it, with the reason, instead of options that do not exist. */
-const WebOnlyNotice = ({ of, reason, issue }: { of: string; reason: string; issue: string }) => (
+const WebOnlyNotice = ({ of, reason, issue }: { of: string; reason: string; issue?: string }) => (
 	<>
 		<H2 id="example">Example</H2>
 		<Notice level="warning" title="This component is for the web only">
 			<p>
 				{componentName(of)} has no native version. {reason}.
 			</p>
-			<p className="mt-2">
-				<a href={issue} className="underline underline-offset-2">
-					Follow the work on GitHub
-				</a>
-			</p>
+			{issue && (
+				<p className="mt-2">
+					<a href={issue} className="underline underline-offset-2">
+						Follow the work on GitHub
+					</a>
+				</p>
+			)}
 		</Notice>
 	</>
 );
@@ -154,7 +157,7 @@ const Body = ({ of, config }: { of: string; config: Config }) => {
 	const v = config.normalize?.(raw) ?? raw;
 	const native = usePlatform().platform === 'native';
 	const reset = () => setV(starts(config));
-	const only = webOnlyReason(of);
+	const only = webOnlyReason(of, config);
 	const [box, setBox] = useState<HTMLDivElement | null>(null);
 	// The rows scroll clear of the sticky box, whatever its height (`belowExample`).
 	useEffect(() => {

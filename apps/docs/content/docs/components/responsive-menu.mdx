@@ -1,0 +1,26 @@
+---
+title: ResponsiveMenu
+description: A list of choices, as a bottom sheet on a phone and a dropdown on a wide screen.
+types: ResponsiveMenuProps, ResponsiveMenuTriggerSharedProps as ResponsiveMenu.Trigger, ResponsiveMenuTriggerNativeOnlyProps as ResponsiveMenu.Trigger, ResponsiveMenuContentProps as ResponsiveMenu.Content, ResponsiveMenuTitleProps as ResponsiveMenu.Title, ResponsiveMenuSubtitleProps as ResponsiveMenu.Subtitle, ResponsiveMenuHeadingProps as ResponsiveMenu.Heading, ResponsiveMenuSeparatorProps as ResponsiveMenu.Separator, ResponsiveMenuOptionProps as ResponsiveMenu.Option, ResponsiveMenuOptionIconProps as ResponsiveMenu.Option.Icon, ResponsiveMenuOptionLabelProps as ResponsiveMenu.Option.Label, ResponsiveMenuOptionMetaProps as ResponsiveMenu.Option.Meta, ResponsiveMenuOptionSkeletonProps as ResponsiveMenu.Option.Skeleton, ResponsiveMenuIconSkeletonProps as ResponsiveMenu.Option.Icon.Skeleton, ResponsiveMenuSkeletonPartProps as ResponsiveMenu.Option.Label.Skeleton, ResponsiveMenuMetaSkeletonProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonWebOnlyProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonNativeOnlyProps as ResponsiveMenu.Option.Meta.Skeleton
+---
+
+Use it to pick one value from a short list, or to open a menu of actions (set `value` to `''`: nothing is checked). For a field in a form, use a choice field.
+
+<Notice level="note" title="Name both surfaces">
+	`title` of `ResponsiveMenu.Content` is required, so the sheet and the dropdown always have a name. Draw it with
+	`ResponsiveMenu.Title` in the sheet and `ResponsiveMenu.Heading` in the dropdown.
+</Notice>
+
+<Platform web>
+
+Below `md` the menu is a bottom sheet, from `md` a dropdown. Narrow the window to see the sheet. `ResponsiveMenu.Trigger` also takes every prop of a `<button>`.
+
+</Platform>
+
+<Platform native>
+
+There is no `md` on a phone: the menu is always a bottom sheet. `ResponsiveMenu.Heading` draws nothing there, the sheet has its `Title`.
+
+</Platform>
+
+<Playground of="responsive-menu" />

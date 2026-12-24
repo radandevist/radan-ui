@@ -1,0 +1,22 @@
+---
+title: TanStack adapter
+description: Binds the page transitions to TanStack Router.
+types: PageTransitionsOptions as createPageTransitions
+---
+
+Use it when your app runs on TanStack Router: one transition per navigation, the skeleton of the next page inside it, and the direction (push, back, fade) read from the real navigation. The install steps are on [Page transitions](/page-transitions).
+
+<Notice level="warning" title="Spread routerOptions into createRouter">
+	It sets `defaultPendingMs: 0`, so the next page's skeleton shows from the click. Set one without the other and the old
+	page freezes until the session is read.
+</Notice>
+
+<Platform web>
+
+The adapter also gives three hooks. `useGoBack(fallback)` is the handler of `PageBack`: it goes back, or replaces with `fallback` when the app has no earlier page. `usePageTitle(title)` publishes the title of the page to the `PhoneTopBar`. `useShownPath()` is the path of the page on screen, never the one the router is loading: use it for anything that names the page.
+
+In the control below, write the names of the params, separated by commas.
+
+</Platform>
+
+<Playground of="tanstack-router" />

@@ -1,0 +1,26 @@
+---
+title: Sheet
+description: A panel that rises from the bottom of the screen.
+types: SheetProps, SheetTriggerProps as Sheet.Trigger, SheetTriggerNativeOnlyProps as Sheet.Trigger, SheetContentProps as Sheet.Content, SheetContentWebOnlyProps as Sheet.Content, SheetContentNativeOnlyProps as Sheet.Content, SheetTitleProps as Sheet.Title, SheetDescriptionProps as Sheet.Description, SheetHeaderProps as Sheet.Header, SheetCloseProps as Sheet.Close
+---
+
+Use it for a short task over the page: a list of choices, a confirmation, a few fields. For a long flow, use a page.
+
+<Notice level="note" title="It closes without a cross">
+	A sheet closes by a swipe down, a tap on the backdrop or Escape. Add `Sheet.Close` only when the header needs a
+	visible button.
+</Notice>
+
+<Platform web>
+
+The sheet is a real dialog: focus stays inside, and goes back to the trigger when it closes. `Sheet.Trigger` takes every prop of a `<button>`, and `render` can be a function.
+
+</Platform>
+
+<Platform native>
+
+The sheet is a `Modal`, a window over the app. Closing plays the exit to its end before the page behind shows.
+
+</Platform>
+
+<Playground of="sheet" />

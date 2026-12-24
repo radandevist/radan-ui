@@ -1,15 +1,21 @@
 import type { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
-import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useState } from 'react';
 
 import { cn } from '../../lib/cn';
 import { Sheet } from '../sheet/sheet.web';
 import { MenuContext, useMenu } from './responsive-menu.context';
 import type {
 	ResponsiveMenuContentProps,
+	ResponsiveMenuHeadingProps,
+	ResponsiveMenuOptionIconProps,
+	ResponsiveMenuOptionLabelProps,
+	ResponsiveMenuOptionMetaProps,
 	ResponsiveMenuOptionProps,
-	ResponsiveMenuPartProps,
 	ResponsiveMenuProps,
+	ResponsiveMenuSeparatorProps,
+	ResponsiveMenuSubtitleProps,
+	ResponsiveMenuTitleProps,
 } from './responsive-menu.contract';
 import {
 	OptionIconSkeleton,
@@ -187,7 +193,7 @@ const ResponsiveMenuContent = (props: ResponsiveMenuContentProps) => {
 };
 
 /** The sheet's title: it draws `Content`'s `title` unless given children, and is a swipe zone. Not drawn in the dropdown (see `Heading`). */
-const ResponsiveMenuTitle = ({ className, children }: ResponsiveMenuPartProps) => {
+const ResponsiveMenuTitle = ({ className, children }: ResponsiveMenuTitleProps) => {
 	if (useMenu().mode === 'dropdown') {
 		return null;
 	}
@@ -195,7 +201,7 @@ const ResponsiveMenuTitle = ({ className, children }: ResponsiveMenuPartProps) =
 };
 
 /** A line under the title in the sheet, a muted line above the options in the dropdown. */
-const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuPartProps) => {
+const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuSubtitleProps) => {
 	if (useMenu().mode === 'dropdown') {
 		return <div className={cn(dropdownSubtitle, className)}>{children}</div>;
 	}
@@ -203,14 +209,14 @@ const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuPartProps
 };
 
 /** The dropdown's muted head line; it also names the radio group for a screen reader. Not drawn in the sheet (see `Title`). */
-const ResponsiveMenuHeading = ({ className, children }: ResponsiveMenuPartProps) => {
+const ResponsiveMenuHeading = ({ className, children }: ResponsiveMenuHeadingProps) => {
 	if (useMenu().mode === 'sheet') {
 		return null;
 	}
 	return <Menu.GroupLabel className={cn(dropdownHeading, className)}>{children}</Menu.GroupLabel>;
 };
 
-const ResponsiveMenuSeparator = ({ className }: { className?: string }) => {
+const ResponsiveMenuSeparator = ({ className }: ResponsiveMenuSeparatorProps) => {
 	if (useMenu().mode === 'dropdown') {
 		return <Menu.Separator className={cn(dropdownSeparator, className)} />;
 	}
@@ -263,15 +269,15 @@ const ResponsiveMenuOption = ({ value, disabled, className, children }: Responsi
 	);
 };
 
-const OptionIcon = ({ className, children }: { className?: string; children?: ReactNode }) => (
+const OptionIcon = ({ className, children }: ResponsiveMenuOptionIconProps) => (
 	<span className={cn(useMenu().mode === 'sheet' ? optionIconSheet : optionIconDropdown, className)}>{children}</span>
 );
 
-const OptionLabel = ({ className, children }: ResponsiveMenuPartProps) => (
+const OptionLabel = ({ className, children }: ResponsiveMenuOptionLabelProps) => (
 	<span className={cn(optionLabel, className)}>{children}</span>
 );
 
-const OptionMeta = ({ className, children }: ResponsiveMenuPartProps) => (
+const OptionMeta = ({ className, children }: ResponsiveMenuOptionMetaProps) => (
 	<span className={cn(optionMeta, className)}>{children}</span>
 );
 
@@ -298,7 +304,20 @@ export type {
 	ResponsiveMenuAlign,
 	ResponsiveMenuContentProps,
 	ResponsiveMenuOptionProps,
+	ResponsiveMenuHeadingProps,
+	ResponsiveMenuMetaSkeletonProps,
+	ResponsiveMenuMetaSkeletonWebOnlyProps,
+	ResponsiveMenuOptionIconProps,
+	ResponsiveMenuOptionLabelProps,
+	ResponsiveMenuOptionMetaProps,
+	ResponsiveMenuOptionSkeletonProps,
 	ResponsiveMenuPartProps,
 	ResponsiveMenuProps,
+	ResponsiveMenuSeparatorProps,
 	ResponsiveMenuSkeletonPartProps,
+	ResponsiveMenuSubtitleProps,
+	ResponsiveMenuTitleProps,
+	ResponsiveMenuTriggerNativeOnlyProps,
+	ResponsiveMenuTriggerSharedProps,
+	ResponsiveMenuIconSkeletonProps,
 } from './responsive-menu.contract';
