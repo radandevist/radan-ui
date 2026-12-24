@@ -62,16 +62,21 @@ const contracts = readdirSync(new URL('src/components/', root), { recursive: tru
 	.map((f) => readFileSync(new URL(`src/components/${f}`, root), 'utf8'));
 const literal = String.raw`(?:'[^']*'|-?\d+(?:\.\d+)?)`;
 
-/** `export type Size = 'a' | 'b'` (or numbers), in any contract -> the union, so a row never shows an alias the reader cannot open. */
+/** `export type Size = 'a' | 'b'` (or numbers, or a one-line function type), in any contract -> its definition, so a row never shows an alias the reader cannot open. */
 const expand = (type: string) => {
 	if (!/^\w+$/.test(type)) {
 		return type;
 	}
 	const re = new RegExp(`export type ${type} =\\s*(?:\\|\\s*)?(${literal}(?:\\s*\\|\\s*${literal})*);`);
+	const fn = new RegExp(`export type ${type} = (\\([^\\n]*\\) => [^\\n;]+);`);
 	for (const source of contracts) {
 		const union = re.exec(source)?.[1];
 		if (union) {
 			return union.replace(/\s*\|\s*/g, ' | ');
+		}
+		const signature = fn.exec(source)?.[1];
+		if (signature) {
+			return signature;
 		}
 	}
 	return type;

@@ -9,7 +9,7 @@ export type BoneTextLineBaseProps = {
 	 * @default 'md'
 	 */
 	size?: BoneTextLineSize;
-	/** Extra classes. They go on the box AND on the bar (then `w-full`, the width and `m-0 p-0`): a height, width or radius reaches the bar, margins and padding stay on the box. */
+	/** Extra classes. A height, width or radius changes the bar itself; margins and padding move the whole line. */
 	className?: string;
 };
 
