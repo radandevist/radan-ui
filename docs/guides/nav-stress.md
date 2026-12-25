@@ -1,6 +1,6 @@
 # Running `nav-stress` and the transition walk in an app
 
-`@radandevist/radan-ui/qa` is a Node-only subpath: two functions the app calls from a ~25-line script. The tool owns the **invariants** (what a resting app must never show); the app owns what cannot be configured away (starting its server, seeding data, logging in, its routes, which requests are loaders). Spec: [`../specs/2026-11-21-page-transitions-design.md`](../specs/2026-11-21-page-transitions-design.md) §9; the lessons it enforces: [`../rules/navigation.md`](../rules/navigation.md) 14 and 15.
+`@radandevist/radan-ui/qa` is a Node-only subpath. This guide covers the two functions the app calls from a ~25-line script; the third, `tableScrollProblems`, runs inside a Playwright test of the app: [`../rules/table-scroll.md`](../rules/table-scroll.md). The tool owns the **invariants** (what a resting app must never show); the app owns what cannot be configured away (starting its server, seeding data, logging in, its routes, which requests are loaders). Spec: [`../specs/2026-11-21-page-transitions-design.md`](../specs/2026-11-21-page-transitions-design.md) §9; the lessons it enforces: [`../rules/navigation.md`](../rules/navigation.md) 14 and 15.
 
 Playwright is **not** a dependency of radan-ui. `playwright-core` is an optional peer (`>=1.60`), imported as types only; the app passes `launch`. Install it (or `@playwright/test`) in the app, and never import `@radandevist/radan-ui/qa` from web code.
 
