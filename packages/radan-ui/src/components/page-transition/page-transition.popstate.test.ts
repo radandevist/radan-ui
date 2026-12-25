@@ -9,9 +9,21 @@ import { resetMarksForTests } from './page-transition.marks';
 const place = (path: string, index: number): Place => ({ path, index, overlay: false });
 const location = { pathname: '/a', search: '' };
 // The router's push: the URL changes, no popstate.
+type FakeHistory = typeof history;
+// Like the native methods, they throw when called on anything but the history.
+const navigateTo = (self: FakeHistory, url: string) => {
+	if (self !== history) {
+		throw new TypeError('Illegal invocation');
+	}
+	location.pathname = url;
+};
 const history = {
-	pushState: (_state: null, _title: string, url: string) => void (location.pathname = url),
-	replaceState: (_state: null, _title: string, url: string) => void (location.pathname = url),
+	pushState(this: FakeHistory, _state: null, _title: string, url: string) {
+		navigateTo(this, url);
+	},
+	replaceState(this: FakeHistory, _state: null, _title: string, url: string) {
+		navigateTo(this, url);
+	},
 };
 let visits = 0;
 // A traversal the router sees: the URL changed.
@@ -78,5 +90,10 @@ describe('on popstate', () => {
 		location.pathname = '/a';
 		window.dispatchEvent(new Event('popstate'));
 		expect(begin()).toBeUndefined();
+	});
+
+	it('survives a detached pushState call (a router flushes with `this` undefined)', () => {
+		const { pushState } = window.history;
+		expect(() => pushState(null, '', '/a/1')).not.toThrow();
 	});
 });

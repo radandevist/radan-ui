@@ -48,8 +48,9 @@ export const listenForTraversals = () => {
 	for (const method of ['pushState', 'replaceState'] as const) {
 		const original = window.history?.[method];
 		if (original) {
-			window.history[method] = function (this: History, ...args: Parameters<History[typeof method]>) {
-				const result = original.apply(this, args);
+			window.history[method] = (...args: Parameters<History[typeof method]>) => {
+				// Bound to the history, not to `this`: a router flushes with a detached call.
+				const result = original.apply(window.history, args);
 				last = where();
 				return result;
 			};

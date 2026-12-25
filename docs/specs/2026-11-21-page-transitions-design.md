@@ -190,7 +190,7 @@ export const installPageTransitions: () => void;           // now also: applySto
 ```
 
 Marks (S1): the implementation of `markAppTraversal`, `markBackToParent`, `goBack`, `installPageTransitions`' listeners becomes **ShopKartOS's**, with the exported names kept (`clearMarks`/`clearBackToParent` stay
-exported as no-ops until S2 so the surface does not churn twice). Behaviour changes inside `directionOf` / `transitionFor`, each with the ported test:
+exported; since #57 `clearMarks(token)` acts on its own token, the marks carry a token + `userInitiated`, and `pushState`/`replaceState` are wrapped for the page lifetime to track the URL on screen). Behaviour changes inside `directionOf` / `transitionFor`, each with the ported test:
 
 1. Same path **and same `screen`** → overlay rule (open = push, close = back), else none (#303). The order is **ShopKartOS's** (`page-transitions.ts` `directionOf`): the same-path-and-screen check (overlay rule / none) comes **first**, then `via.toParent`; radan-ui's 0.7 order (`toParent` first) is replaced. They differ only for a `toParent` navigation onto an identical place, which the walk records.
 2. A different `screen` on the same path is a screen change (index → section push, section → index back, section → section push, in-place replace none).
@@ -591,7 +591,7 @@ calls `usePageTitle` (the h1 stays screen-reader-only below `md`, as in ShopKart
 
 The owner asked to be corrected where "ShopKartOS as it is today" is the wrong reference. In decreasing weight:
 
-1. **The marks (older copy) — S2, not S1.** `pending.appStarted` is armed by `markAppTraversal()` and cleared only by the next `take()`; a `history.back()` that produces
+1. **The marks (older copy) — S2, not S1.** `pending.appStarted` was armed by `markAppTraversal()` and cleared only by the next `take()` (since #57: tokens, `userInitiated` and URL tracking via a `pushState`/`replaceState` wrap shipped); a `history.back()` that produces
    no traversal leaves it armed, and a later Safari edge-swipe traversal then reads as app-started (double animation). radan-ui's version (TTL 1.5 s
    unconfirmed / 15 s confirmed, `clearMarks`, `goBack` rolling back on failure) is the one to end up with — **after** S1, as an explicit S2 change with its own marks tests on both the Navigation-API and popstate-only paths, because it changes behaviour (e.g. the notification-sheet close in `use-inbox-url.ts` calls `markAppTraversal()` directly: a close after an unconfirmed window, or two quick closes, would play a different direction). Likewise SK's `goBack` is synchronous and leaks `toParent`
    on a failed `navigate`.
