@@ -44,6 +44,10 @@ export type DataTableRowHeight = 44 | 48 | 52 | 56;
 /**
  * A list table from md, and the caller's cards below. The root draws nothing: it holds what the parts share (columns,
  * sort). `DataTable.Table` frames `Head`, `Body` and `Footer`; `DataTable.Cards` is the phone view.
+ *
+ * HARD rule, owner decision 25/12/2026 (docs/rules/table-scroll.md): the page scrolls up and down, never the table. Leave
+ * every box between the page's scroller and the table free to grow, and check the page with `tableScrollProblems`
+ * (`@radandevist/radan-ui/qa`).
  */
 export type DataTableProps = {
 	/** The columns, in display order. The header, the rows' cells and the totals follow them. */

@@ -314,7 +314,7 @@ fixed and what your app keeps: `docs/rules/app-shell.md`. Props and example:
 
 #### QA tools (Node only)
 
-`@radandevist/radan-ui/qa` has `runNavStress` (fast taps under delayed loaders and a throttled CPU, then "no skeleton, no pending match, no marks left at rest") and `runTransitionWalk` (per navigation kind: `startViewTransition` count, direction, style, so a refactor that must not change behaviour can be proved by a byte-identical diff). `panelLinkProblems(page, menuButton)` checks that every link of the `AppShell` panel can be reached at 1440, 820 and 390 px. The app keeps a ~25-line script; `playwright-core` (`>=1.60`) is an optional peer, types only. See `docs/guides/nav-stress.md`.
+`@radandevist/radan-ui/qa` has `runNavStress` (fast taps under delayed loaders and a throttled CPU, then "no skeleton, no pending match, no marks left at rest") and `runTransitionWalk` (per navigation kind: `startViewTransition` count, direction, style, so a refactor that must not change behaviour can be proved by a byte-identical diff). `tableScrollProblems(page)` checks, in a Playwright test of the app, that the page scrolls and never the table (`docs/rules/table-scroll.md`), and `panelLinkProblems(page, menuButton)` that every link of the `AppShell` panel can be reached at 1440, 820 and 390 px (`docs/rules/app-shell.md`). For the first two, the app keeps a ~25-line script; `playwright-core` (`>=1.60`) is an optional peer, types only. See `docs/guides/nav-stress.md`.
 
 #### Sheet
 

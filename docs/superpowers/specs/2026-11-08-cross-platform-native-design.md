@@ -145,7 +145,7 @@ each platform renders its own pattern:
 | Contract | Web | Native |
 |---|---|---|
 | `Drawer` / `FormPanel` | right drawer from `md`, bottom sheet below (main spec) | always a bottom sheet |
-| `DataTable` (later) | table, sticky header, contained scroll | FlashList of rows/cards from column `meta` hints |
+| `DataTable` (later) | table, sticky header, page scroll | FlashList of rows/cards from column `meta` hints |
 | `Menu` | dropdown on click | action sheet / long-press |
 | `Tooltip` | hover/focus hint | omitted or long-press (documented per component) |
 

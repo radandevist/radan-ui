@@ -5,5 +5,6 @@ export { QaSetupError } from './session';
 export type { AppConfig, Ua } from './session';
 export { runNavStress } from './stress';
 export type { NavStressConfig, NavStressRun } from './stress';
+export { tableScrollProblems } from './table-scroll';
 export { runTransitionWalk } from './walk';
 export type { WalkConfig, WalkRecord, WalkStep } from './walk';
