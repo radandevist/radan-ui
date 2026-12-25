@@ -15,8 +15,8 @@ sheets are always used (cross-platform native design, §5).
   Back restore the same view.
 - **Animations are progressive and scrubbed** with the gesture: no jump, no waiting for the end of a swipe.
 - **Targets clear 44px** for controls and rows; fields in a sheet are 44px tall with stacked actions.
-- **A detail page's back arrow replaces the menu button**, never both side by side; the edge swipe still opens the
-  drawer.
+- **A detail page's back arrow replaces the menu button**, never both side by side (see
+  [native-navigation.md](./native-navigation.md)).
 - **Page changes are screen changes** of the whole viewport: [native-navigation.md](./native-navigation.md).
 - Tablet and desktop (from `md`) keep dropdown menus, side panels and drawers.
 
