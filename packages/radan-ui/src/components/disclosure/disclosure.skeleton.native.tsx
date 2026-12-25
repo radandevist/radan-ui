@@ -8,8 +8,9 @@ import { Bone } from '../bone/bone.native';
 import type {
 	DisclosureGroupSkeletonProps,
 	DisclosureIconSkeletonProps,
-	DisclosureLineSkeletonProps,
-	DisclosurePartProps,
+	DisclosureLabelSkeletonProps,
+	DisclosureMetaSkeletonProps,
+	DisclosureSkeletonProps,
 } from './disclosure.contract';
 import {
 	disclosureChevron,
@@ -48,7 +49,7 @@ export const DisclosureGroupSkeleton = ({ label, className, children }: Disclosu
  * A row's skeleton, in the real row's frame: compose `Disclosure.Icon.Skeleton`, `Disclosure.Label.Skeleton` and
  * `Disclosure.Meta.Skeleton` inside; the chevron's bone comes with it, as the chevron comes with the Trigger.
  */
-export const DisclosureSkeleton = ({ className, children }: DisclosurePartProps) => (
+export const DisclosureSkeleton = ({ className, children }: DisclosureSkeletonProps) => (
 	<View className={cn(disclosureNativeRow, 'flex-row', className)}>
 		{children}
 		<View className={disclosureChevron}>
@@ -63,12 +64,12 @@ export const DisclosureIconSkeleton = ({ className }: DisclosureIconSkeletonProp
 );
 
 /** The label's bone: a 15 px text line in its 20 px line box. */
-export const DisclosureLabelSkeleton = ({ width = 'w-24', className }: DisclosureLineSkeletonProps) => (
+export const DisclosureLabelSkeleton = ({ width = 'w-24', className }: DisclosureLabelSkeletonProps) => (
 	<BoneTextLine size="md" width={width} className={cn('min-w-0 max-w-full', className)} />
 );
 
 /** The meta's bone: its 13 px text on the row's 20 px line, in the meta's frame (right-aligned, 4 px from the chevron). */
-export const DisclosureMetaSkeleton = ({ width = 'w-12', className }: DisclosureLineSkeletonProps) => (
+export const DisclosureMetaSkeleton = ({ width = 'w-12', className }: DisclosureMetaSkeletonProps) => (
 	<View
 		className={cn(disclosureMeta, 'flex-row', disclosureMetaFit.muted, disclosureNativeMetaBeforeChevron, className)}
 	>

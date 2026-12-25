@@ -16,11 +16,16 @@ import { cn } from '../../lib/cn';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
 import { Collapse } from '../collapse/collapse.native';
 import type {
+	DisclosureContentProps,
+	DisclosureGroupProps,
+	DisclosureHeadingSharedProps,
+	DisclosureIconProps,
+	DisclosureLabelProps,
 	DisclosureMetaIconProps,
 	DisclosureMetaProps,
 	DisclosureMetaTone,
-	DisclosurePartProps,
 	DisclosureProps,
+	DisclosureTriggerProps,
 } from './disclosure.contract';
 import {
 	DisclosureGroupSkeleton,
@@ -69,14 +74,14 @@ const glyph = (children: ReactNode, className: string) =>
 		: children;
 
 /** Rows stacked with a hairline between them; the bordered block around them is the caller's. */
-const DisclosureGroup = ({ className, children }: DisclosurePartProps) => (
+const DisclosureGroup = ({ className, children }: DisclosureGroupProps) => (
 	<View className={cn(disclosureGroup, className)}>
 		<DisclosureRows>{children}</DisclosureRows>
 	</View>
 );
 
 /** A section that does not fold: the row's look, announced as a heading, no chevron. Keeps the content open. */
-const DisclosureHeading = ({ className, children }: DisclosurePartProps) => (
+const DisclosureHeading = ({ className, children }: DisclosureHeadingSharedProps) => (
 	<View accessible accessibilityRole="header" className={cn(disclosureNativeRow, 'flex-row', className)}>
 		{children}
 	</View>
@@ -147,7 +152,7 @@ const Chevron = ({ open }: { open: boolean }) => {
 };
 
 /** The row that folds the content: a button announced with its expanded state; the chevron comes with it. */
-const DisclosureTrigger = ({ className, children }: DisclosurePartProps) => {
+const DisclosureTrigger = ({ className, children }: DisclosureTriggerProps) => {
 	const { open, toggle } = useDisclosure();
 	return (
 		<Pressable
@@ -163,7 +168,7 @@ const DisclosureTrigger = ({ className, children }: DisclosurePartProps) => {
 	);
 };
 
-const DisclosureIcon = ({ className, children }: DisclosurePartProps) => (
+const DisclosureIcon = ({ className, children }: DisclosureIconProps) => (
 	<View
 		accessibilityElementsHidden
 		importantForAccessibility="no-hide-descendants"
@@ -174,7 +179,7 @@ const DisclosureIcon = ({ className, children }: DisclosurePartProps) => (
 );
 
 /** The row's name; it also names the content (`accessibilityLabelledBy`, read by Android). */
-const DisclosureLabel = ({ className, children }: DisclosurePartProps) => (
+const DisclosureLabel = ({ className, children }: DisclosureLabelProps) => (
 	<Text
 		nativeID={useDisclosure().labelId}
 		numberOfLines={1}
@@ -224,7 +229,7 @@ const DisclosureMeta = ({ tone = 'muted', className, children }: DisclosureMetaP
  * The folded content in the library's `Collapse` (its height animates; mounted but hidden while closed). Zero gap given
  * back: the content sits right under its row (`0.01px`: react-native-css reads a zero variable as unset).
  */
-const DisclosureContent = ({ className, children }: DisclosurePartProps) => {
+const DisclosureContent = ({ className, children }: DisclosureContentProps) => {
 	const { open, labelId } = useDisclosure();
 	return (
 		<Collapse axis="y" open={open} className="[--collapse-gap:0.01px]">
@@ -254,10 +259,13 @@ export const Disclosure = Object.assign(DisclosureRoot, {
 export type {
 	DisclosureGroupSkeletonProps,
 	DisclosureIconSkeletonProps,
+	DisclosureLabelSkeletonProps,
 	DisclosureLineSkeletonProps,
 	DisclosureMetaIconProps,
 	DisclosureMetaProps,
+	DisclosureMetaSkeletonProps,
 	DisclosureMetaTone,
 	DisclosurePartProps,
 	DisclosureProps,
+	DisclosureSkeletonProps,
 } from './disclosure.contract';

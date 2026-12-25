@@ -16,4 +16,4 @@ export const BoneTextLine = ({ size, width, className, style, ...props }: BoneTe
 	);
 };
 
-export type { BoneTextLineProps, BoneTextLineSize } from './bone-text-line.contract';
+export type { BoneTextLineProps, BoneTextLineSize, BoneTextLineWebProps } from './bone-text-line.contract';

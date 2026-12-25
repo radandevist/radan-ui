@@ -3,8 +3,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { component, palette, semantic } from '../../../packages/radan-ui/src/theme/tokens.ts';
+import only from '../src/generated/only.json' with { type: 'json' };
 import options from '../src/generated/options.json' with { type: 'json' };
 import { leads, order, start } from '../src/lib/catalogue.ts';
+import { entryOf } from '../src/lib/entry.ts';
 import { radii, shadows, statuses, statusParts, swatches } from '../src/lib/theme-names.ts';
 import { elementOf } from './read-contract.ts';
 
@@ -76,7 +78,7 @@ for (const [name, rows] of Object.entries(options)) {
 		);
 	}
 	expect(
-		new RegExp(`\`\`\`tsx\nimport \\{ [\\w, ]+ \\} from '@radandevist/radan-ui/${name}';`).test(md),
+		new RegExp(`\`\`\`tsx\nimport \\{ [\\w, ]+ \\} from '@radandevist/radan-ui/${entryOf(name)}';`).test(md),
 		`${name}.md has no example code`,
 	);
 	expect(
@@ -198,6 +200,19 @@ const records = Object.values(search.docs.docs);
 expect(
 	records.some((r) => r.type === 'heading' && r.content === 'loading' && r.url === '/components/button#o-loading'),
 	'the search index has no option « loading »',
+);
+
+// A multi-line web-only Notice (LoadGuard) is one record with line breaks: it must count as web-only, and no sentence is both.
+const collapse = (t: string) => t.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+for (const platform of ['web', 'native'] as const) {
+	const other = platform === 'web' ? 'native' : 'web';
+	for (const r of records.filter((x) => x.type === 'text' && only[platform].includes(collapse(x.content)))) {
+		expect(!only[other].includes(collapse(r.content)), `a ${platform} block repeats ${other} text`);
+	}
+}
+expect(
+	records.some((r) => r.type === 'text' && r.content.includes('undoes both') && only.web.includes(collapse(r.content))),
+	'the web-only LoadGuard Notice is not a web-only sentence: Native search would quote it',
 );
 
 // The pages of a static site fetch their data under the base, not from the root of the domain.

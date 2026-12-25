@@ -1,8 +1,7 @@
-import webOnly from '@/generated/web-only.json';
 import { playgrounds } from '@/playground';
 import { controlOf, type Playground, starts, tidy } from '@/playground/kit';
 
-import { componentName, groups, isWritten, slugOf, start } from './catalogue';
+import { componentName, groups, isWritten, slugOf, start, webOnlyOf } from './catalogue';
 import { installCommand } from './install';
 import { attrsFor, type Option, optionsOf, split, typeOf } from './options';
 import { radii, shadows, statuses, statusParts, swatches } from './theme-names';
@@ -29,9 +28,13 @@ const playground = (of: string) => {
 		(o) =>
 			`| \`${o.name}\` | \`${cell(typeOf(o, controlOf(config, o.key)))}\` | ${o.default ? `\`${cell(o.default)}\`` : ''} | ${o.required ? '**Required.** ' : ''}${platformOf(o, config)}${cell(o.text)} |`,
 	);
-	const only = Object.entries<{ reason: string; issue: string }>(webOnly).find(([k]) => k === of)?.[1];
+	const only = webOnlyOf(of);
 	return [
-		...(only ? [`> **Web only.** ${componentName(of)} has no native version. ${only.reason}. ${only.issue}`] : []),
+		...(only
+			? [
+					`> **Web only.** ${componentName(of)} has no native version. ${only.reason}.${only.issue ? ` ${only.issue}` : ''}`,
+				]
+			: []),
 		'## Example',
 		`\`\`\`tsx\n${tidy(config.code(starts(config), attrsFor(options, config.controls, starts(config))))}\n\`\`\``,
 		'## Options',

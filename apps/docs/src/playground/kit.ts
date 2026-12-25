@@ -60,6 +60,9 @@ export const tidy = (code: string) =>
 		return `<${tag}\n  ${props.join('\n  ')}\n${selfClosing ? '/>' : '>'}`;
 	});
 
+/** A string as a JSX attribute value: quotes, or a string in braces when it holds a quote. */
+export const quote = (text: string) => (text.includes('"') ? `{${JSON.stringify(text)}}` : `"${text}"`);
+
 /** Text that goes between tags in the printed code: a string when it holds a brace or a bracket, so the code still compiles. */
 export const jsx = (text: Value | undefined) =>
 	/[<>{}]/.test(String(text)) ? `{${JSON.stringify(String(text))}}` : String(text);

@@ -1,0 +1,14 @@
+---
+title: BoneLine
+description: A placeholder for one line of text. Deprecated.
+types: BoneLineProps
+---
+
+Do not use it in new code: use [BoneTextLine](/components/bone-text-line) for one line and [BoneText](/components/bone-text) for a paragraph.
+
+<Notice level="warning" title="Deprecated: stacked lines touch">
+	`BoneLine` has no line box, so two lines placed one under the other touch, which real text does not. `BoneTextLine` is
+	as tall as the real line, with the bar centred inside it.
+</Notice>
+
+<Playground of="bone-line" />

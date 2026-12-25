@@ -3,6 +3,7 @@
 //   types: ButtonProps, ButtonSkeletonProps as Button.Skeleton
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
+import { entryOf } from '../src/lib/entry.ts';
 import { changelogMdx } from './changelog.ts';
 import { parseTypes, type Row, readTypes } from './read-contract.ts';
 
@@ -18,12 +19,12 @@ const plain = (line: string) =>
 		.trim();
 const collect = (text: string) => {
 	for (const [, platform, body] of text.matchAll(/<Platform (web|native)>\n([\s\S]*?)<\/Platform>/g)) {
-		const prose = body!.replace(/```[\s\S]*?```/g, '');
+		const prose = body!.replace(/```[\s\S]*?```/g, '').replace(/^\s*<\/?\w[^>]*>\s*$/gm, '\n');
 		// SAFETY: the regex only matches `web` or `native`.
 		only[platform as 'web' | 'native'].push(
 			...prose
-				.split('\n')
-				.map(plain)
+				.split(/\n\s*\n/)
+				.map((p) => plain(p.replace(/\s+/g, ' ')))
 				.filter((l) => l && !l.startsWith('<') && !l.startsWith('#')),
 		);
 	}
@@ -46,7 +47,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.mdx'))) {
 	if (!line) {
 		throw new Error(`${file} has no \`types:\` line in its frontmatter`);
 	}
-	options[name] = await readTypes(name, parseTypes(line));
+	options[name] = await readTypes(entryOf(name), parseTypes(line));
 }
 // « What is new » is written from the changelog of the package, each time.
 writeFileSync(new URL('../content/docs/what-is-new.mdx', import.meta.url), changelogMdx());
@@ -64,5 +65,9 @@ writeFileSync(
 	new URL('../src/generated/web-only.json', import.meta.url),
 	readFileSync(new URL('../../../packages/radan-ui/src/components/web-only.json', import.meta.url)),
 );
-mkdirSync(new URL('../src/generated/', import.meta.url), { recursive: true });
+// The same for what exports no component (the router adapter, LoadGuard): web by construction.
+writeFileSync(
+	new URL('../src/generated/headless.json', import.meta.url),
+	readFileSync(new URL('../../../packages/radan-ui/src/components/headless.json', import.meta.url)),
+);
 writeFileSync(new URL('../src/generated/only.json', import.meta.url), `${JSON.stringify(only, null, '\t')}\n`);
