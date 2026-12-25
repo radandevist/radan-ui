@@ -45,7 +45,11 @@ export type ResponsiveMenuTriggerNativeOnlyProps = {
 export type ResponsiveMenuContentProps = {
 	/** The accessible name of the sheet and the dropdown (required, so both are always named); a bare `<ResponsiveMenu.Title />` draws it. */
 	title: string;
-	/** Classes for the surface: the sheet below `md`, the dropdown from `md` (e.g. `min-w-[max(220px,var(--anchor-width))]`). */
+	/**
+	 * Classes for the surface: the sheet below `md`, the dropdown from `md` (e.g. `min-w-[max(220px,var(--anchor-width))]`).
+	 * Web: to change their layer, set `--sheet-layer` on `:root` (default 50): the dropdown follows it, unless you set
+	 * `--menu-layer` too. Never set `--menu-layer` below `--sheet-layer`: a menu in a sheet would open behind it.
+	 */
 	className?: string;
 	/**
 	 * The sheet's tallest height (a CSS length): its options scroll beyond it.

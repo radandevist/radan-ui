@@ -159,8 +159,9 @@ const isEmpty = (node: ReactNode) => isValidElement(node) && node.type === DataT
 /**
  * The scrolling rows (`Row`s and `Group`s), then a spacer that takes the height left and carries the vertical lines.
  * Without rows the `Empty` child shows instead. Its scroll carries the pinned header and totals along.
+ * Extra props land on the scroller.
  */
-const DataTableBody = ({ children }: DataTableBodyProps) => {
+const DataTableBody = ({ className, onScroll, children, ...props }: DataTableBodyProps) => {
 	const { columns, setScroller, pinned, grid, scroller } = useTableState();
 	useGridNavigation(scroller, grid);
 	const parts = Children.toArray(children);
@@ -168,10 +169,12 @@ const DataTableBody = ({ children }: DataTableBodyProps) => {
 	const empty = parts.find(isEmpty);
 	return (
 		<div
+			{...props}
 			ref={setScroller}
-			className="min-h-0 flex-1 overflow-x-auto [container-type:inline-size]"
+			className={cn('min-h-0 flex-1 overflow-x-auto [container-type:inline-size]', className)}
 			onScroll={(e) => {
 				followScroll(pinned.current, e.currentTarget.scrollLeft);
+				onScroll?.(e);
 			}}
 		>
 			{/* Full height only once the spacer is there: while the page streams in (a slow link), the rows that

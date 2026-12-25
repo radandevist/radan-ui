@@ -11,10 +11,14 @@ export type RecordListPartProps = {
 /** The list: a `ul` on the web. It holds `RecordList.Item`s. Inside `DataTable.Cards` it is the phone view of a table. */
 export type RecordListProps = RecordListPartProps;
 
-/** One row: a title, a status and details. It is static text, or one button when it has `onPress`. */
+/**
+ * One row: a title, a status and details. It is static text, or one button when it has `onPress`. A `RecordList.Lead` and a
+ * `RecordList.Action` stand beside that button: write them as direct children of the row (a fragment is fine).
+ * `className` covers the whole row, its lead and its action included.
+ */
 export type RecordListItemProps = RecordListPartProps & {
 	/**
-	 * Makes the whole row one button (the same cross-platform press prop as `Button`). Without it the row is static text.
+	 * Makes the whole row one button, except its `RecordList.Lead` and `RecordList.Action` (the same cross-platform press prop as `Button`). Without it the row is static text.
 	 * Web: a `<button type="button">` inside the `li`, so only phrasing content (text, `span`s) goes in the row.
 	 */
 	onPress?: () => void;
@@ -28,6 +32,19 @@ export type RecordListTitleProps = RecordListPartProps;
 export type RecordListStatusProps = RecordListPartProps;
 /** The muted line under the title: a few facts joined with dots. Two lines at most, then cut. */
 export type RecordListDetailsProps = RecordListPartProps;
+
+/**
+ * What stands before a row, outside its button: a checkbox. Give the control its own accessible name.
+ * Write it as a direct child of `RecordList.Item` (a fragment is fine): wrapped in a component of yours, it would land
+ * inside the button.
+ */
+export type RecordListLeadProps = RecordListPartProps;
+/**
+ * What stands after a row, outside its button: the button of a menu, a switch. Give the control its own accessible name.
+ * Write it as a direct child of `RecordList.Item` (a fragment is fine): wrapped in a component of yours, it would land
+ * inside the button.
+ */
+export type RecordListActionProps = RecordListPartProps;
 
 /** The skeleton of a list is a loading region: it holds the skeletons of the rows. */
 export type RecordListSkeletonProps = RecordListPartProps & {
@@ -67,4 +84,18 @@ export type RecordListDetailsSkeletonProps = {
 	width?: string;
 	/** Extra classes. */
 	className?: string;
+};
+/** The skeleton of a lead: a bone of the size of a checkbox. */
+export type RecordListLeadSkeletonProps = {
+	/** Extra classes. */
+	className?: string;
+	/** Your own bone, when the control is not a 16 px checkbox. */
+	children?: ReactNode;
+};
+/** The skeleton of an action: a bone of the size of an icon button. */
+export type RecordListActionSkeletonProps = {
+	/** Extra classes. */
+	className?: string;
+	/** Your own bone, when the control is not a 32 px button. */
+	children?: ReactNode;
 };
