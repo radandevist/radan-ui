@@ -35,6 +35,7 @@ conflict-free parallel work) is **CONTRIBUTING.md, "Adding a component"**: follo
   `pnpm-lock.yaml` for one component is wrong: send it back.
 - Dependencies for the v1 list are already optional peers (`@base-ui/react`, nine `@rn-primitives/*`); a new one is the
   owner's decision (also add it to `apps/expo-consumer/package.json` if native, to the package's devDependencies if web).
+- Every component has a docs page and a catalogue entry (`apps/docs`); `pnpm check` fails otherwise (`apps/docs/scripts/options.ts`).
 - A native side may lag: `src/components/web-only.json` with a reason and an issue; the list must shrink.
 - Visual baselines are produced by the `Visual baselines` workflow, never locally; review the four PNGs of a new page.
 - The native tests and the real React Native typecheck run in `apps/expo-consumer` (`bash scripts/spike-native.sh`, CI job `native`).

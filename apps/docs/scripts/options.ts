@@ -47,6 +47,11 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.mdx'))) {
 	if (!line) {
 		throw new Error(`${file} has no \`types:\` line in its frontmatter`);
 	}
+	if (!existsSync(new URL(`../../../packages/radan-ui/src/components/${entryOf(name)}/`, import.meta.url))) {
+		throw new Error(
+			`Docs page components/${file} names no component: no folder src/components/${entryOf(name)}. Rename or delete the page.`,
+		);
+	}
 	options[name] = await readTypes(entryOf(name), parseTypes(line));
 }
 // « What is new » is written from the changelog of the package, each time.
@@ -71,3 +76,35 @@ writeFileSync(
 	readFileSync(new URL('../../../packages/radan-ui/src/components/headless.json', import.meta.url)),
 );
 writeFileSync(new URL('../src/generated/only.json', import.meta.url), `${JSON.stringify(only, null, '\t')}\n`);
+// Guard: the components of the package, the pages and the catalogue are the same list (it runs in the build, so in `pnpm check`).
+const folders = readdirSync(new URL('../../../packages/radan-ui/src/components/', import.meta.url), {
+	withFileTypes: true,
+})
+	.filter((d) => d.isDirectory())
+	.map((d) => d.name);
+// The catalogue reads the files written above, so it is imported last.
+const { groups, slugOf } = await import('../src/lib/catalogue.ts');
+const listed = groups.flatMap((g) => g.items).map((n) => entryOf(slugOf(n)));
+const problems = [
+	...folders.flatMap((f) => {
+		const slug = [...written, ...listed].find((s) => entryOf(s) === f) ?? f;
+		return [
+			...(written.some((w) => entryOf(w) === f)
+				? []
+				: [
+						`Component « ${f} » has no docs page: add apps/docs/content/docs/components/${slug}.mdx (copy stepper.mdx).`,
+					]),
+			...(listed.includes(f)
+				? []
+				: [`Component « ${f} » is not in the catalogue: list its name in a group of apps/docs/src/lib/catalogue.ts.`]),
+		];
+	}),
+	...listed
+		.filter((l) => !folders.includes(l))
+		.map(
+			(l) => `The catalogue lists « ${l} » but src/components/${l} does not exist: fix or remove it in catalogue.ts.`,
+		),
+];
+if (problems.length) {
+	throw new Error(`The docs and the components do not match:\n- ${problems.join('\n- ')}`);
+}
