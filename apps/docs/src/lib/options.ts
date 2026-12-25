@@ -1,6 +1,6 @@
 import data from '@/generated/options.json';
 import { playgrounds } from '@/playground';
-import type { Control, Playground, Value, Values } from '@/playground/kit';
+import { type Control, type Playground, quote, type Value, type Values } from '@/playground/kit';
 
 /** One row of an options list: an option of the component, a compound part (`type` is `part`) or an option of a part. */
 export type Option = {
@@ -58,7 +58,7 @@ const prop = (o: Option, x: Value | undefined, c?: Control) => {
 		}
 		return d === 'true' ? ` ${o.name}={false}` : '';
 	}
-	return c?.kind === 'num' ? ` ${o.name}={${x}}` : ` ${o.name}="${x}"`;
+	return c?.kind === 'num' ? ` ${o.name}={${x}}` : ` ${o.name}=${quote(String(x))}`;
 };
 export const attrsFor = (options: Option[], controls: Record<string, Control>, v: Values) => (keys: string[]) =>
 	keys

@@ -62,16 +62,21 @@ const contracts = readdirSync(new URL('src/components/', root), { recursive: tru
 	.map((f) => readFileSync(new URL(`src/components/${f}`, root), 'utf8'));
 const literal = String.raw`(?:'[^']*'|-?\d+(?:\.\d+)?)`;
 
-/** `export type Size = 'a' | 'b'` (or numbers), in any contract -> the union, so a row never shows an alias the reader cannot open. */
+/** `export type Size = 'a' | 'b'` (or numbers, or a one-line function type), in any contract -> its definition, so a row never shows an alias the reader cannot open. */
 const expand = (type: string) => {
 	if (!/^\w+$/.test(type)) {
 		return type;
 	}
 	const re = new RegExp(`export type ${type} =\\s*(?:\\|\\s*)?(${literal}(?:\\s*\\|\\s*${literal})*);`);
+	const fn = new RegExp(`export type ${type} = (\\([^\\n]*\\) => [^\\n;]+);`);
 	for (const source of contracts) {
 		const union = re.exec(source)?.[1];
 		if (union) {
 			return union.replace(/\s*\|\s*/g, ' | ');
+		}
+		const signature = fn.exec(source)?.[1];
+		if (signature) {
+			return signature;
 		}
 	}
 	return type;
@@ -160,6 +165,10 @@ export const readTypes = async (component: string, types: { type: string; part?:
 	const taken = new Set(rows.map((r) => r.id).filter((id, i, all) => all.indexOf(id) !== i));
 	return rows.map((r) => {
 		const on = r.web ? 'web' : 'native';
-		return taken.has(r.id) ? { ...r, id: `${r.id}-${on}`, label: r.label.replace(/\)$/, `, ${on})`) } : r;
+		if (!taken.has(r.id)) {
+			return r;
+		}
+		const label = r.label.endsWith(')') ? r.label.replace(/\)$/, `, ${on})`) : `${r.label} (${on})`;
+		return { ...r, id: `${r.id}-${on}`, label };
 	});
 };

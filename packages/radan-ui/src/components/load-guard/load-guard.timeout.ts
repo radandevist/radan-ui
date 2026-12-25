@@ -1,3 +1,7 @@
+import type { IsLoaderCall, LoadTimeoutOptions } from './load-guard.contract';
+
+export type { IsLoaderCall } from './load-guard.contract';
+
 export const FETCH_LIMIT_MS = 20_000;
 /** The Error message the app maps to its error screen. */
 export const LOAD_TIMEOUT = 'load_timeout';
@@ -7,8 +11,6 @@ export const NO_LOAD_TIMEOUT = 'x-no-load-timeout';
 /** For a query layer's retry policy: no retry on a timeout. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a catch block / query-layer error is unknown by nature; it is only compared
 export const isLoadTimeout = (error: unknown) => error instanceof Error && error.message === LOAD_TIMEOUT;
-
-export type IsLoaderCall = (input: RequestInfo | URL, init?: RequestInit) => boolean;
 
 const urlOf = (input: RequestInfo | URL) => {
 	if (input instanceof Request) {
@@ -28,7 +30,7 @@ export const isServerFnGet: IsLoaderCall = (input, init) => {
 
 /** `fetch` that gives a call `isLoaderCall` accepts `limitMs`; anything else is untouched. */
 export const withLoadTimeout =
-	(inner: typeof fetch, options: { isLoaderCall: IsLoaderCall; limitMs?: number }): typeof fetch =>
+	(inner: typeof fetch, options: LoadTimeoutOptions): typeof fetch =>
 	async (input, init) => {
 		if (!options.isLoaderCall(input, init)) {
 			return inner(input, init);
