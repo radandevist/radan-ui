@@ -307,7 +307,7 @@ hairline: pass `isScrolledPast(y, HEADER_BORDER_THRESHOLD)` from the screen's `o
 
 #### QA tools (Node only)
 
-`@radandevist/radan-ui/qa` has `runNavStress` (fast taps under delayed loaders and a throttled CPU, then "no skeleton, no pending match, no marks left at rest") and `runTransitionWalk` (per navigation kind: `startViewTransition` count, direction, style, so a refactor that must not change behaviour can be proved by a byte-identical diff). The app keeps a ~25-line script; `playwright-core` (`>=1.60`) is an optional peer, types only. See `docs/guides/nav-stress.md`.
+`@radandevist/radan-ui/qa` has `runNavStress` (fast taps under delayed loaders and a throttled CPU, then "no skeleton, no pending match, no marks left at rest") and `runTransitionWalk` (per navigation kind: `startViewTransition` count, direction, style, so a refactor that must not change behaviour can be proved by a byte-identical diff). `tableScrollProblems(page)` checks, in a Playwright test of the app, that the page scrolls and never the table (`docs/rules/table-scroll.md`). For the first two, the app keeps a ~25-line script; `playwright-core` (`>=1.60`) is an optional peer, types only. See `docs/guides/nav-stress.md`.
 
 #### Sheet
 
