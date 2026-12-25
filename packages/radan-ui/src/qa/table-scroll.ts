@@ -159,12 +159,12 @@ export const tableScrollProblems = async (page: Page): Promise<string[]> => {
 		return { problems: found, ...count };
 	});
 	if (tested === 0) {
-		const reason =
-			tables === 0
-				? 'no DataTable on this page: wait for its rows, a skeleton does not count'
-				: shown === 0
-					? 'no DataTable is shown: below md (768 px) the cards take its place, use a wider viewport'
-					: 'every table fits its scroller: seed more rows or use a lower viewport';
+		let reason = 'every table fits its scroller: seed more rows or use a lower viewport';
+		if (tables === 0) {
+			reason = 'no DataTable on this page: wait for its rows, a skeleton does not count';
+		} else if (shown === 0) {
+			reason = 'no DataTable is shown: below md (768 px) the cards take its place, use a wider viewport';
+		}
 		throw new QaSetupError(`${reason}. The check would pass for nothing (${RULE})`);
 	}
 	return problems.map((problem) => `${problem} (${RULE})`);
