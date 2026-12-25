@@ -39,3 +39,14 @@ The skeleton of a compound component is compound too — parts composed through 
 ```
 
 A page skeleton then only composes component skeletons (header, tabs, N × component skeleton).
+
+## Page skeletons
+
+- **No generic « detail / list / form » page skeleton.** A shared composite that stands in for whole sections is a grey
+  block in disguise. Each page has its own skeleton, composed from component skeletons.
+- **A page skeleton is the route's pending component**, beside its page, and mirrors it: the real header controls, tabs
+  and table columns. The skeleton file imports only other skeletons, bones and shared constants — never the real
+  component, or the page's code is dragged into the entry chunk.
+- **The reload skeleton shows the current route's own pending component**, never a shared one.
+- **Guard it with tests**: nothing outside the library imports the base bone primitive or defines its own bone; and a
+  mirror test checks that each page skeleton mirrors its loaded page (real columns, tabs, header controls).

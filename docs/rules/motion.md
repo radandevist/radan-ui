@@ -9,6 +9,14 @@ element changing shape morphs, and both respect reduced motion.
 - **One element changing shape = a morph**, not a cross-fade into a copy: the parts both states share stay mounted
   and glide to their new place and size; what belongs to one state appears or fades under them; the element's height
   follows its content so the elements below slide instead of jumping.
+- **Morphs use Motion**, one pinned version: `LazyMotion` in strict mode (the `m` component only, never `motion.*`) and
+  `MotionConfig reducedMotion="user"`. Its features load in their own chunk after the first paint; until they arrive, a
+  change applies at once, without animation.
+- **Morph timings and curves equal the CSS tokens** (`ease-enter`, `ease-exit`, the durations): define them once in the
+  morph module and guard it with a test that compares them to the CSS, so the two never drift.
+- **In an accordion swap, the opening element waits for the other's fade-out.** A shared part whose content changes size
+  switches once, in place, when the glide has settled.
+- **One animated-height path** for drawers and sheets, shared; no second one.
 - **Sequence**: closing, what leaves fades out first and fast, then the shape glides; opening, the shape glides at
   once, then what arrives fades in — a moving part never crosses text that is on screen. `Collapse` is the
   exception: at 240 ms in all, its content fades (120ms) while its room already closes.
