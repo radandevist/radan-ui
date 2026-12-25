@@ -31,8 +31,8 @@ export const groups: { title: string; words: string; items: string[] }[] = [
 	{ title: 'Feedback', words: 'Notes, short messages and error screens.', items: ['Callout', 'Toast', 'AppState'] },
 	{
 		title: 'Navigation',
-		words: 'Tabs, menus, the phone bar and page changes.',
-		items: ['Tabs', 'PhoneTopBar', 'ResponsiveMenu', 'PageTransition', 'TanStack adapter'],
+		words: 'The frame, tabs, menus, the phone bar and page changes.',
+		items: ['AppShell', 'Tabs', 'PhoneTopBar', 'ResponsiveMenu', 'PageTransition', 'TanStack adapter'],
 	},
 	{
 		title: 'Opening and closing',

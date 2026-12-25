@@ -1,0 +1,26 @@
+---
+title: AppShell
+description: The frame around every page, with an icon rail, a side panel, a top bar and the page area.
+types: AppShellProps, AppShellRailProps as AppShell.Rail, AppShellRailHomeProps as AppShell.Rail.Home, AppShellRailItemProps as AppShell.Rail.Item, AppShellRailBadgeProps as AppShell.Rail.Badge, AppShellPanelProps as AppShell.Panel, AppShellPanelGroupProps as AppShell.Panel.Group, AppShellPanelTitleProps as AppShell.Panel.Title, AppShellPanelItemProps as AppShell.Panel.Item, AppShellPanelCountProps as AppShell.Panel.Count, AppShellBodyProps as AppShell.Body, AppShellTopBarProps as AppShell.TopBar, AppShellPanelToggleProps as AppShell.PanelToggle, AppShellMainProps as AppShell.Main, AppShellSkeletonProps as AppShell.Rail.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Home.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Item.Skeleton, AppShellSkeletonProps as AppShell.Panel.Skeleton, AppShellSkeletonProps as AppShell.Panel.Group.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Title.Skeleton, AppShellPanelItemSkeletonProps as AppShell.Panel.Item.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Count.Skeleton, AppShellSkeletonProps as AppShell.TopBar.Skeleton, AppShellSkeletonIconProps as AppShell.PanelToggle.Skeleton
+---
+
+Use it once, around all the pages of an app. It owns the boxes, the sizes, the colours and the movement of the panel. Your app keeps its links, its words, its permissions and its counts.
+
+<Notice level="warning" title="Below md, your app opens its own navigation">
+	On a phone the rail and the panel are hidden and the whole page scrolls. Put a `PhoneTopBar.Menu` in the bar and open
+	your links from it: every link of the panel must stay reachable at every width.
+</Notice>
+
+`AppShell.Main` is a real `<main>` and the only thing that scrolls from `md`. Do not put another scroller around a page.
+
+A page without a panel leaves out `AppShell.Panel` and `AppShell.PanelToggle`.
+
+Keep `panelOpen` in a cookie: the server then draws the right state in the first image, and nothing moves on load.
+
+While a page loads, keep the real frame and put the skeleton of the page in `AppShell.Main`. If you do not know who the user is yet, build the frame from the skeletons of the parts: they have the same boxes, with no link and no name.
+
+Set `--rail-layer` (1) or `--tooltip-layer` (50) on `:root` to change the `z-index` of the rail or of its tooltips.
+
+The [frame rule](https://github.com/radandevist/radan-ui/blob/main/docs/rules/app-shell.md) says what is fixed and what is yours, and gives the check to run in your app: `panelLinkProblems`.
+
+<Playground of="app-shell" />
