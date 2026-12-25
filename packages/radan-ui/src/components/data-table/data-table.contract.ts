@@ -79,9 +79,8 @@ export type DataTableProps = {
  */
 export type DataTableCardsProps = ComponentPropsWithoutRef<'div'>;
 /**
- * The table, from md. It fills the height left (at least 320 px) and the page scrolls it. In a parent with a fixed height
- * the rows scroll inside the table instead, and the header and the totals stay aligned with them. Compose
- * `DataTable.Head`, `DataTable.Footer` and `DataTable.Body` inside it. Every prop of a `div` passes through: name a grid with `aria-label`.
+ * The table, from md. It fills the height left (at least 320 px) and the page scrolls it. Compose `DataTable.Head`,
+ * `DataTable.Footer` and `DataTable.Body` inside it. Every prop of a `div` passes through: name a grid with `aria-label`.
  */
 export type DataTableTableProps = ComponentPropsWithoutRef<'div'>;
 
@@ -100,7 +99,7 @@ export type DataTableHeadProps = {
 
 /**
  * The scrolling rows (`DataTable.Row`s and `DataTable.Group`s). Without rows its `DataTable.Empty` child shows instead.
- * Every prop of a `div` passes through to the box that scrolls the rows: a `data-testid`, an `onScroll`.
+ * Every prop of a `div` passes through to the box that scrolls the rows sideways: a `data-testid`, an `onScroll`.
  */
 export type DataTableBodyProps = {
 	/** The rows and groups, or one `DataTable.Empty`. */

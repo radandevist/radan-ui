@@ -293,44 +293,6 @@ describe('DataTable slots', () => {
 		expect(screen.getByTestId('head').scrollLeft).toBe(60);
 	});
 
-	it('narrows the header and the totals by the vertical scrollbar of the rows, and only while there is one', () => {
-		let resize = () => {};
-		vi.stubGlobal(
-			'ResizeObserver',
-			class {
-				constructor(callback: () => void) {
-					resize = callback;
-				}
-				observe() {}
-				disconnect() {}
-			},
-		);
-		const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(15);
-		const table = (withRows: boolean) => (
-			<DataTable columns={columns}>
-				<DataTable.Table>
-					<DataTable.Head />
-					{withRows && <DataTable.Body />}
-				</DataTable.Table>
-			</DataTable>
-		);
-		const { container, rerender } = render(table(true));
-		const frame = container.querySelector<HTMLElement>('.rounded-card')!;
-		resize();
-		expect(frame.style.getPropertyValue('--table-scrollbar')).toBe('15px');
-		width.mockReturnValue(0);
-		resize();
-		expect(frame.style.getPropertyValue('--table-scrollbar')).toBe('');
-		// The rows leave while the frame stays: the width goes with them.
-		width.mockReturnValue(15);
-		resize();
-		rerender(table(false));
-		expect(container.querySelector('.rounded-card')).toBe(frame);
-		expect(frame.style.getPropertyValue('--table-scrollbar')).toBe('');
-		width.mockRestore();
-		vi.unstubAllGlobals();
-	});
-
 	it('skeleton: totals row by default, none with totals={false}; className on the frame; a bone for the lead', () => {
 		const lead = <input type="checkbox" aria-label="Select all" />;
 		const { container, rerender } = render(<DataTable.Skeleton columns={columns} />);

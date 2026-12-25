@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn';
 import { usePinnedRef, useTableState } from './data-table.context';
 import type { DataTableColumn, DataTableHeadProps, DataTableSorting, SortDirection } from './data-table.contract';
 import { TableShell } from './data-table.shell.web';
-import { besideScrollbar, headCell } from './data-table.variants';
+import { headCell } from './data-table.variants';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 const OTHER: Record<SortDirection, SortDirection> = { asc: 'desc', desc: 'asc' };
@@ -67,12 +67,7 @@ export const DataTableHead = ({ top = 'md:top-0', onMove, className, ...props }:
 			{...props}
 			ref={pinnedRef}
 			// A scroll-state container: once stuck, the header draws the top border it hides (Chrome 133+; elsewhere none).
-			className={cn(
-				'sticky z-10 shrink-0 overflow-hidden [container-type:scroll-state]',
-				besideScrollbar,
-				top,
-				className,
-			)}
+			className={cn('sticky z-10 shrink-0 overflow-hidden [container-type:scroll-state]', top, className)}
 		>
 			<TableShell columns={columns}>
 				<thead role={grid ? 'rowgroup' : undefined}>

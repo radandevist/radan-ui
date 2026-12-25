@@ -54,34 +54,6 @@ export const useNoHoverWhileScrolling = (el: HTMLDivElement | null) => {
 	}, [el]);
 };
 
-/**
- * When the rows scroll inside the table (a parent with a fixed height), their vertical scrollbar takes width from the rows
- * only. The frame carries that width in `--table-scrollbar`, unset while there is no scrollbar: see `besideScrollbar`.
- */
-export const useScrollbarWidth = (frame: HTMLElement | null, scroller: HTMLElement | null) => {
-	useEffect(() => {
-		// jsdom has no ResizeObserver.
-		if (!frame || !scroller || !window.ResizeObserver) {
-			return;
-		}
-		const measure = () => {
-			const width = scroller.offsetWidth - scroller.clientWidth;
-			if (width > 0) {
-				frame.style.setProperty('--table-scrollbar', `${width}px`);
-			} else {
-				frame.style.removeProperty('--table-scrollbar');
-			}
-		};
-		// A scrollbar that comes or goes changes the content box, so the observer sees it.
-		const observer = new ResizeObserver(measure);
-		observer.observe(scroller);
-		return () => {
-			observer.disconnect();
-			frame.style.removeProperty('--table-scrollbar');
-		};
-	}, [frame, scroller]);
-};
-
 /** What the body last wrote into each pinned box, to tell a scroll it caused from one the browser did on its own. */
 const pushed = new WeakMap<HTMLElement, number>();
 

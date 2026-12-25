@@ -12,7 +12,7 @@ import type {
 } from './data-table.contract';
 import { useGridNavigation } from './data-table.grid';
 import { DataTableHead } from './data-table.head.web';
-import { followScroll, useEdgeScroll, useNoHoverWhileScrolling, useScrollbarWidth } from './data-table.hooks';
+import { followScroll, useEdgeScroll, useNoHoverWhileScrolling } from './data-table.hooks';
 import {
 	DataTableCell,
 	DataTableGroup,
@@ -25,7 +25,7 @@ import {
 } from './data-table.rows.web';
 import { TableShell } from './data-table.shell.web';
 import { DataTableSkeleton } from './data-table.skeleton.web';
-import { besideScrollbar, footCell, frame } from './data-table.variants';
+import { footCell, frame } from './data-table.variants';
 
 let warned = false;
 
@@ -74,8 +74,8 @@ const DataTableCards = ({ className, children, ...props }: DataTableCardsProps) 
 };
 
 /**
- * The table from md: it fills the height left (min 320 px) and the page scrolls it; in a parent with a fixed height the
- * rows scroll inside it. Compose `Head`, `Footer` and `Body` inside it. While the page scrolls the table ignores the pointer (no hover repaints). With `navigation="grid"` it is
+ * The table from md: it fills the height left (min 320 px) and the page scrolls it. Compose `Head`, `Footer` and `Body`
+ * inside it. While the page scrolls the table ignores the pointer (no hover repaints). With `navigation="grid"` it is
  * the grid (head, rows and totals belong to it): name it with `aria-label`.
  */
 const DataTableTable = ({ className, children, ...props }: DataTableTableProps) => {
@@ -92,7 +92,6 @@ const DataTableTable = ({ className, children, ...props }: DataTableTableProps) 
 	const [box, setBox] = useState<HTMLDivElement | null>(null);
 	useNoHoverWhileScrolling(box);
 	useEdgeScroll(scroller);
-	useScrollbarWidth(box, scroller);
 	if (view === 'cards') {
 		return null;
 	}
@@ -120,12 +119,7 @@ const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTabl
 		<div
 			ref={pinnedRef}
 			data-grid-foot
-			className={cn(
-				'sticky z-10 order-last shrink-0 overflow-hidden bg-background',
-				besideScrollbar,
-				bottom,
-				className,
-			)}
+			className={cn('sticky z-10 order-last shrink-0 overflow-hidden bg-background', bottom, className)}
 		>
 			<TableShell columns={columns}>
 				<tbody role={grid ? 'rowgroup' : undefined}>

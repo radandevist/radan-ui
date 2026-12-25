@@ -260,9 +260,8 @@ const FluidGrid = () => (
 	</DataTable>
 );
 
-// Only with ?fixtures. A selectable list in a parent of 420 px: the rows scroll inside the table, the header and the totals
-// stay aligned with them; "select all" is the `lead` of the first column.
-const codes = Array.from({ length: 24 }, (_, i) => `B-${i + 1}`);
+// Only with ?fixtures. A selectable list: "select all" is the `lead` of the first column.
+const codes = Array.from({ length: 6 }, (_, i) => `B-${i + 1}`);
 const box = 'size-4 shrink-0 accent-primary';
 
 const Selectable = () => {
@@ -292,7 +291,7 @@ const Selectable = () => {
 			: column,
 	);
 	return (
-		<div className="flex h-[420px] flex-col" data-demo="selectable">
+		<div data-demo="selectable">
 			<DataTable columns={selectable} sorting={sorting} onSorting={setSorting}>
 				<DataTable.Table>
 					<DataTable.Head data-testid="orders-head" />
@@ -358,7 +357,7 @@ const DataTablePage = () => (
 		{/* Only with ?fixtures: the visual baselines of this page stay as they are. */}
 		{new URLSearchParams(location.search).has('fixtures') && (
 			<>
-				<Section title="Fixed height: the rows scroll inside; a select-all checkbox as the column's lead">
+				<Section title="Selection: a select-all checkbox as the column's lead">
 					<Selectable />
 				</Section>
 				<Section title="Its skeleton: totals={false}, a bone for the lead, className">
