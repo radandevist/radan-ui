@@ -3,6 +3,7 @@
 //   types: ButtonProps, ButtonSkeletonProps as Button.Skeleton
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
+import { listComponents } from '../../../packages/radan-ui/scripts/components.ts';
 import { entryOf } from '../src/lib/entry.ts';
 import { changelogMdx } from './changelog.ts';
 import { parseTypes, type Row, readTypes } from './read-contract.ts';
@@ -52,7 +53,13 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.mdx'))) {
 			`Docs page components/${file} names no component: no folder src/components/${entryOf(name)}. Rename or delete the page.`,
 		);
 	}
-	options[name] = await readTypes(entryOf(name), parseTypes(line));
+	try {
+		options[name] = await readTypes(entryOf(name), parseTypes(line));
+	} catch (error) {
+		throw new Error(`components/${file}: ${error instanceof Error ? error.message : error} Fix its \`types:\` line.`, {
+			cause: error,
+		});
+	}
 }
 // « What is new » is written from the changelog of the package, each time.
 writeFileSync(new URL('../content/docs/what-is-new.mdx', import.meta.url), changelogMdx());
@@ -76,33 +83,52 @@ writeFileSync(
 	readFileSync(new URL('../../../packages/radan-ui/src/components/headless.json', import.meta.url)),
 );
 writeFileSync(new URL('../src/generated/only.json', import.meta.url), `${JSON.stringify(only, null, '\t')}\n`);
-// Guard: the components of the package, the pages and the catalogue are the same list (it runs in the build, so in `pnpm check`).
-const folders = readdirSync(new URL('../../../packages/radan-ui/src/components/', import.meta.url), {
-	withFileTypes: true,
-})
-	.filter((d) => d.isDirectory())
-	.map((d) => d.name);
+// Guard: the components of the package, the pages, the menu list (meta.json) and the catalogue are the same list (it runs in the build, so in `pnpm check`).
+const folders = listComponents();
 // The catalogue reads the files written above, so it is imported last.
 const { groups, slugOf } = await import('../src/lib/catalogue.ts');
-const listed = groups.flatMap((g) => g.items).map((n) => entryOf(slugOf(n)));
+const names = groups.flatMap((g) => g.items);
+const slugs = names.map(slugOf);
+const pascal = (f: string) => f.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
+// SAFETY: meta.json is ours, `pages` is a list of slugs.
+const meta: string[] = JSON.parse(readFileSync(new URL('meta.json', dir), 'utf8')).pages;
 const problems = [
+	...names.filter((n, i) => names.indexOf(n) !== i).map((n) => `The catalogue lists « ${n} » twice in catalogue.ts.`),
 	...folders.flatMap((f) => {
-		const slug = [...written, ...listed].find((s) => entryOf(s) === f) ?? f;
+		const slug = slugs.find((s) => entryOf(s) === f) ?? f;
 		return [
-			...(written.some((w) => entryOf(w) === f)
+			...(written.includes(slug)
 				? []
 				: [
 						`Component « ${f} » has no docs page: add apps/docs/content/docs/components/${slug}.mdx (copy stepper.mdx).`,
 					]),
-			...(listed.includes(f)
+			...(slugs.includes(slug)
 				? []
-				: [`Component « ${f} » is not in the catalogue: list its name in a group of apps/docs/src/lib/catalogue.ts.`]),
+				: [
+						`Component « ${f} » is not in the catalogue: add « ${pascal(f)} » to a group of apps/docs/src/lib/catalogue.ts.`,
+					]),
 		];
 	}),
-	...listed
-		.filter((l) => !folders.includes(l))
+	...slugs.flatMap((s, i) =>
+		folders.includes(entryOf(s))
+			? []
+			: [
+					`The catalogue lists « ${names[i]} » but src/components/${entryOf(s)} does not exist: fix or remove it in catalogue.ts.`,
+				],
+	),
+	// A page named after the folder instead of the slug (the adapter) is an orphan: the menu and the order skip it.
+	...written.flatMap((w) => {
+		const slug = slugs.find((s) => entryOf(s) === w);
+		return slug && slug !== w ? [`Docs page components/${w}.mdx must be named ${slug}.mdx (the catalogue slug).`] : [];
+	}),
+	...written
+		.filter((w) => !meta.includes(w))
+		.map((w) => `Page « ${w} » is not in \`pages\` of apps/docs/content/docs/components/meta.json: add it.`),
+	...meta
+		.filter((m) => !written.includes(m))
 		.map(
-			(l) => `The catalogue lists « ${l} » but src/components/${l} does not exist: fix or remove it in catalogue.ts.`,
+			(m) =>
+				`apps/docs/content/docs/components/meta.json lists « ${m} » but components/${m}.mdx does not exist: remove it.`,
 		),
 ];
 if (problems.length) {

@@ -39,8 +39,9 @@ The [PR template](.github/pull_request_template.md) lists the gates.
 
 ## Adding a component
 
-Everything a component needs lives in its own folder plus three satellite files, so parallel agents never edit the
-same file. Nothing is registered anywhere: the export map (one `./*` pattern in `package.json`), the tsdown entries,
+Everything a component needs lives in its own folder plus a few satellite files. Two docs files are shared lists, one
+line each (`catalogue.ts` and `meta.json`, step 5): parallel agents add their own line and merge. Nothing else is
+registered: the export map (one `./*` pattern in `package.json`), the tsdown entries,
 the guards, the catalog and the visual tests all discover `src/components/<name>/` by themselves. Copy `button` (the
 model: every file below exists there).
 
@@ -64,15 +65,17 @@ model: every file below exists there).
 4. **Catalog page**: `apps/catalog/pages/<name>.page.tsx`, default export = the page (copy `button.page.tsx`): every
    variant, size and state, no randomness or clocks. It is auto-listed at `/?page=<name>` and gets four visual tests
    (light/dark × phone 390×844 / desktop 1440×900) from `apps/catalog/tests/pages.spec.ts`.
-5. **Docs page**: `apps/docs/content/docs/components/<name>.mdx` (copy `stepper.mdx`; the folder `<name>` is the slug).
+5. **Docs page**: `apps/docs/content/docs/components/<name>.mdx` (copy `stepper.mdx`; the file name is the slug, equal to the folder name except for the TanStack adapter, `tanstack-router`).
    - Frontmatter: `title`, `description`, and `types:` — the contract types to document, root first, then the parts
      (`StepperFrameProps as Stepper.Frame`). The site reads the options table from them.
-   - Put a JSDoc sentence on every member of the contract (the docs print it), and `@platform web` or `@platform native`
-     on a member that only one side has.
+   - Put a JSDoc sentence on every member of the contract (the docs print it). Members only one side has go in their own
+     `<Name>WebOnlyProps` / `<Name>NativeOnlyProps` type, tagged `@platform web` or `@platform native` in the JSDoc of
+     the type (see `StepperNativeOnlyProps`), and listed in `types:` too. A tag on a single member is ignored.
    - The live example: `apps/docs/src/playground/<name>.tsx` (copy `stepper.tsx`), shown with `<Playground of="<name>" />`.
    - The catalogue: list the component name in a group of `apps/docs/src/lib/catalogue.ts`.
+   - The menu list: add the slug to `pages` in `apps/docs/content/docs/components/meta.json`.
    - `pnpm docs:dev` to look at it. `pnpm check` fails (with what to add) if a component has no page or no catalogue
-     entry, if a page or entry names a missing component, or if `types:` names a type the contract does not export.
+     entry or meta.json line, if a page or entry names a missing component, or if `types:` names a type the contract does not export.
 6. **Changeset**: `.changeset/<name>-component.md`, bump `minor`, one file per component (never edit another's).
 7. **Gates**: `pnpm check`; `pnpm catalog:build`; `pnpm test:visual --update-snapshots=none --grep "<name> page"`
    (pixel diffs on other pages and a missing baseline for yours are expected locally, the fonts differ); the native
