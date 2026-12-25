@@ -128,7 +128,8 @@ test('the tooltip of a rail entry shows on hover and on focus, on its right', as
 	await page.getByRole('link', { name: 'Orders, 3 to check' }).focus();
 	await page.keyboard.press('Tab');
 	await expect(entry).toBeFocused();
-	await expect(tooltip).toHaveText('Deliveries');
+	// The tooltip of the entry before it may still be fading out.
+	await expect(tooltip.filter({ hasText: 'Deliveries' })).toBeVisible();
 });
 
 test('the names a screen reader gets: the label and the count apart, the badge said once', async ({ page }) => {
