@@ -1,5 +1,11 @@
 # @radandevist/radan-ui
 
+## 0.29.0
+
+### Minor Changes
+
+- [#194](https://github.com/radandevist/radan-ui/pull/194) [`92aaca2`](https://github.com/radandevist/radan-ui/commit/92aaca2abe5b3ef41e6e1a722ad22ea1abadb444) Thanks [@radandevist](https://github.com/radandevist)! - Add `AppShell` (web): the frame around every page, with an icon rail, a side panel you open and close, a top bar and the page area, and a skeleton with the same boxes for each part. New binding rule, `docs/rules/app-shell.md`. `panelLinkProblems(page, menuButton)`, in `@radandevist/radan-ui/qa`, checks with Playwright that every link of the panel can be reached at 1440, 820 and 390 px.
+
 ## 0.28.0
 
 ### Minor Changes
