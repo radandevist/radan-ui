@@ -95,7 +95,8 @@ const meta: string[] = JSON.parse(readFileSync(new URL('meta.json', dir), 'utf8'
 const problems = [
 	...names.filter((n, i) => names.indexOf(n) !== i).map((n) => `The catalogue lists « ${n} » twice in catalogue.ts.`),
 	...folders.flatMap((f) => {
-		const slug = slugs.find((s) => entryOf(s) === f) ?? f;
+		// The page name of a folder: the catalogue slug, else the page that exists, else the folder (the adapter has its own slug).
+		const slug = slugs.find((s) => entryOf(s) === f) ?? written.find((w) => entryOf(w) === f) ?? f;
 		return [
 			...(written.includes(slug)
 				? []
@@ -105,7 +106,7 @@ const problems = [
 			...(slugs.includes(slug)
 				? []
 				: [
-						`Component « ${f} » is not in the catalogue: add « ${pascal(f)} » to a group of apps/docs/src/lib/catalogue.ts.`,
+						`Component « ${f} » is not in the catalogue: add an entry whose slug is « ${slug} »${slug === f ? ` (« ${pascal(f)} »)` : ''} to a group of apps/docs/src/lib/catalogue.ts.`,
 					]),
 		];
 	}),
@@ -121,6 +122,10 @@ const problems = [
 		const slug = slugs.find((s) => entryOf(s) === w);
 		return slug && slug !== w ? [`Docs page components/${w}.mdx must be named ${slug}.mdx (the catalogue slug).`] : [];
 	}),
+	// Every page is a catalogue slug (the folder message above already covers a component without any entry).
+	...written
+		.filter((w) => !slugs.includes(w) && !slugs.some((s) => entryOf(s) === w) && !folders.includes(entryOf(w)))
+		.map((w) => `Docs page components/${w}.mdx is not a slug of the catalogue: rename or delete it.`),
 	...written
 		.filter((w) => !meta.includes(w))
 		.map((w) => `Page « ${w} » is not in \`pages\` of apps/docs/content/docs/components/meta.json: add it.`),
