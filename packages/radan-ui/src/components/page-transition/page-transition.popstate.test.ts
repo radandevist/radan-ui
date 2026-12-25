@@ -9,7 +9,10 @@ import { resetMarksForTests } from './page-transition.marks';
 const place = (path: string, index: number): Place => ({ path, index, overlay: false });
 const location = { pathname: '/a', search: '' };
 // The router's push: the URL changes, no popstate.
-type FakeHistory = typeof history;
+interface FakeHistory {
+	pushState(state: null, title: string, url: string): void;
+	replaceState(state: null, title: string, url: string): void;
+}
 // Like the native methods, they throw when called on anything but the history.
 const navigateTo = (self: FakeHistory, url: string) => {
 	if (self !== history) {
@@ -17,7 +20,7 @@ const navigateTo = (self: FakeHistory, url: string) => {
 	}
 	location.pathname = url;
 };
-const history = {
+const history: FakeHistory = {
 	pushState(this: FakeHistory, _state: null, _title: string, url: string) {
 		navigateTo(this, url);
 	},
