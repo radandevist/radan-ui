@@ -1,6 +1,6 @@
 import { Tooltip } from '@base-ui/react/tooltip';
 import { useRender } from '@base-ui/react/use-render';
-import { useContext, useId, useMemo } from 'react';
+import { useContext, useEffect, useId, useMemo, useState } from 'react';
 
 import { cn } from '../../lib/cn';
 import { PhoneTopBar } from '../phone-top-bar/phone-top-bar.web';
@@ -57,14 +57,12 @@ export * from './app-shell.contract';
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring';
 const entryState = `${focusRing} hover:text-sidebar-accent-foreground`;
 
-const Root = ({ panelOpen = true, className, children }: AppShellProps) => {
+const Root = ({ panelOpen = true, className, ...props }: AppShellProps) => {
 	const panelId = useId();
 	const shell = useMemo(() => ({ panelOpen, panelId }), [panelOpen, panelId]);
 	return (
 		<AppShellContext value={shell}>
-			<div data-slot="app-shell" className={cn(shellRoot, className)}>
-				{children}
-			</div>
+			<div data-slot="app-shell" className={cn(shellRoot, className)} {...props} />
 		</AppShellContext>
 	);
 };
@@ -95,7 +93,7 @@ const RailItem = ({ active = false, render, className, ...props }: AppShellRailI
 		<Tooltip.Root>
 			<Tooltip.Trigger delay={0} render={link} />
 			<Tooltip.Portal>
-				<Tooltip.Positioner side="right" sideOffset={4} className="z-(--tooltip-layer,50)">
+				<Tooltip.Positioner side="inline-end" sideOffset={4} className="z-(--tooltip-layer,50)">
 					<Tooltip.Popup data-slot="app-shell-tooltip" className={shellTooltip}>
 						{props['aria-label']}
 					</Tooltip.Popup>
@@ -105,10 +103,8 @@ const RailItem = ({ active = false, render, className, ...props }: AppShellRailI
 	);
 };
 
-const RailBadge = ({ children }: AppShellRailBadgeProps) => (
-	<span aria-hidden className={shellRailBadge}>
-		{children}
-	</span>
+const RailBadge = ({ className, ...props }: AppShellRailBadgeProps) => (
+	<span aria-hidden className={cn(shellRailBadge, className)} {...props} />
 );
 
 /** Stays mounted while closed, so it slides both ways. */
@@ -117,22 +113,34 @@ const Panel = ({ className, ...props }: AppShellPanelProps) => {
 	return <nav data-slot="app-shell-panel" className={cn(shellPanel(panelOpen), className)} {...props} id={panelId} />;
 };
 
-const PanelGroup = ({ className, children }: AppShellPanelGroupProps) => {
+const PanelGroup = ({ className, ...props }: AppShellPanelGroupProps) => {
 	const titleId = useId();
+	const [titled, setTitled] = useState(false);
+	const group = useMemo(() => ({ titleId, setTitled }), [titleId]);
 	return (
-		<PanelGroupContext value={titleId}>
-			<div role="group" aria-labelledby={titleId} className={cn(shellPanelGroup, className)}>
-				{children}
-			</div>
+		<PanelGroupContext value={group}>
+			<div
+				role="group"
+				aria-labelledby={titled ? titleId : undefined}
+				className={cn(shellPanelGroup, className)}
+				{...props}
+			/>
 		</PanelGroupContext>
 	);
 };
 
-const PanelTitle = ({ className, children }: AppShellPanelTitleProps) => (
-	<div id={useContext(PanelGroupContext)} className={cn(shellPanelTitle, className)}>
-		{children}
-	</div>
-);
+const PanelTitle = ({ className, children, ...props }: AppShellPanelTitleProps) => {
+	const { titleId, setTitled } = useContext(PanelGroupContext);
+	useEffect(() => {
+		setTitled(true);
+		return () => setTitled(false);
+	}, [setTitled]);
+	return (
+		<div className={cn(shellPanelTitle, className)} {...props} id={titleId}>
+			<span className="truncate">{children}</span>
+		</div>
+	);
+};
 
 const PanelItem = ({ active = false, render, className, ...props }: AppShellPanelItemProps) =>
 	useRender({
@@ -146,21 +154,19 @@ const PanelItem = ({ active = false, render, className, ...props }: AppShellPane
 	});
 
 /** The space takes no room in the row, and keeps the name of the entry "Late 3", never "Late3". */
-const PanelCount = ({ children }: AppShellPanelCountProps) => (
+const PanelCount = ({ className, ...props }: AppShellPanelCountProps) => (
 	<>
 		{' '}
-		<span className={shellPanelCount}>{children}</span>
+		<span className={cn(shellPanelCount, className)} {...props} />
 	</>
 );
 
-const Body = ({ className, children }: AppShellBodyProps) => (
-	<div data-slot="app-shell-body" className={cn(shellBody, className)}>
-		{children}
-	</div>
+const Body = ({ className, ...props }: AppShellBodyProps) => (
+	<div data-slot="app-shell-body" className={cn(shellBody, className)} {...props} />
 );
 
-const TopBar = ({ className, children }: AppShellTopBarProps) => (
-	<PhoneTopBar className={cn(shellTopBar, className)}>{children}</PhoneTopBar>
+const TopBar = ({ className, ...props }: AppShellTopBarProps) => (
+	<PhoneTopBar className={cn(shellTopBar, className)} {...props} />
 );
 
 const PanelToggle = ({ className, children, ...props }: AppShellPanelToggleProps) => {
@@ -197,7 +203,7 @@ const Main = ({ className, ...props }: AppShellMainProps) => (
 );
 
 /**
- * The application frame from md: `Rail` (56 px), `Panel` (247 px, `panelOpen` is yours), then `Body` with `TopBar` (64 px)
+ * The application frame from md: `Rail` (56 px), `Panel` (247 px, `panelOpen` is yours), then `Body` with `TopBar` (68 px)
  * and `Main`, the only scroller. Below md the rail and the panel are hidden, the window scrolls, and the app opens its own
  * navigation. No router, text or data: links come through `render`.
  */

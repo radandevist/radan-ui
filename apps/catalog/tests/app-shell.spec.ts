@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { panelLinkProblems } from '@radandevist/radan-ui/qa';
+import { panelLinkProblems, tableScrollProblems } from '@radandevist/radan-ui/qa';
 
 // docs/rules/app-shell.md in a real browser: jsdom has no layout.
 const open = async (page: Page, demo: string, width: number, height = 700) => {
@@ -17,14 +17,14 @@ const scrolls = (page: Page) =>
 	});
 
 for (const width of [768, 820, 1440]) {
-	test(`${width} px: rail 56, panel 247, bar 64, the page takes the rest and is the only scroller`, async ({
+	test(`${width} px: rail 56, panel 247, bar 68, the page takes the rest and is the only scroller`, async ({
 		page,
 	}) => {
 		await open(page, 'open', width);
 		expect(await box(page, 'rail')).toEqual({ x: 0, y: 0, width: 56, height: 700 });
 		expect(await box(page, 'panel')).toEqual({ x: 56, y: 0, width: 247, height: 700 });
-		expect(await page.locator('header').boundingBox()).toEqual({ x: 303, y: 0, width: width - 303, height: 64 });
-		expect(await box(page, 'main')).toEqual({ x: 303, y: 64, width: width - 303, height: 636 });
+		expect(await page.locator('header').boundingBox()).toEqual({ x: 303, y: 0, width: width - 303, height: 68 });
+		expect(await box(page, 'main')).toEqual({ x: 303, y: 68, width: width - 303, height: 632 });
 		expect(await scrolls(page)).toEqual({ main: true, window: false });
 	});
 }
@@ -144,6 +144,41 @@ test('the names a screen reader gets: the label and the count apart, the badge s
 	expect(links).toEqual(expect.arrayContaining(names));
 });
 
+test('right to left: the rail is on the right, the panel slides under it', async ({ page }) => {
+	await open(page, 'open', 1440);
+	await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+	expect((await box(page, 'rail')).x).toBe(1440 - 56);
+	expect((await box(page, 'main')).width).toBe(1440 - 303);
+	const widths = await page.getByRole('button', { name: 'Side panel' }).evaluate(async (toggle: HTMLElement) => {
+		toggle.click();
+		const seen: number[] = [];
+		const main = document.querySelector('main')!;
+		while (seen.at(-1) !== innerWidth - 56 && seen.length < 200) {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			seen.push(main.getBoundingClientRect().width);
+		}
+		return seen;
+	});
+	expect(widths.at(-1)).toBe(1440 - 56);
+	// Some frames in between: it slides.
+	expect(widths.filter((width) => width > 1440 - 303 && width < 1440 - 56).length).toBeGreaterThan(1);
+});
+
+test('a long page prints whole, without the rail and the panel', async ({ page }) => {
+	await open(page, 'open', 1440);
+	const pdf = (await page.pdf({ format: 'A4' })).toString('latin1');
+	expect(pdf.match(/\/Type\s*\/Page\b/g)?.length).toBeGreaterThan(1);
+	await page.emulateMedia({ media: 'print' });
+	await expect(slot(page, 'rail')).toBeHidden();
+	await expect(slot(page, 'panel')).toBeHidden();
+});
+
+test('a long title of a group stays on one line', async ({ page }) => {
+	await open(page, 'open', 1440);
+	const title = page.getByText('Follow-up after the delivery');
+	expect(await title.evaluate((el) => [el.scrollWidth > el.clientWidth, el.clientHeight])).toEqual([true, 20]);
+});
+
 test('a long label is cut, its count stays', async ({ page }) => {
 	await open(page, 'open', 1440);
 	const long = page.getByRole('link', { name: /second signature/ });
@@ -156,19 +191,9 @@ test('a long label is cut, its count stays', async ({ page }) => {
 	expect(count!.x + count!.width).toBe(item!.x + item!.width - 8);
 });
 
-test('a long table straight in Main: the page scrolls it, its header stays pinned', async ({ page }) => {
+test('a long table straight in Main: the page scrolls, never the table', async ({ page }) => {
 	await open(page, 'table', 1440);
-	const table = await page.evaluate(() => {
-		const main = document.querySelector('main')!;
-		const rows = document.querySelector('tr[data-spacer]')!.closest('table')!.parentElement!;
-		main.scrollTop = 1000;
-		return {
-			scrolled: main.scrollTop,
-			hidden: rows.scrollHeight - rows.clientHeight,
-			head: document.querySelector('thead')!.getBoundingClientRect().top - main.getBoundingClientRect().top,
-		};
-	});
-	expect(table).toEqual({ scrolled: 1000, hidden: 0, head: 0 });
+	expect(await tableScrollProblems(page)).toEqual([]);
 });
 
 test.describe('panelLinkProblems', () => {
@@ -178,11 +203,23 @@ test.describe('panelLinkProblems', () => {
 		test(`${demo}: every link of the panel can be reached at each width`, async ({ page }) => {
 			await open(page, demo, 1000);
 			expect(await panelLinkProblems(page, menu(page))).toEqual([]);
+			// Everything is as it was: the size, the panel, the phone navigation.
 			expect(page.viewportSize()).toEqual({ width: 1000, height: 700 });
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+			await expect(slot(page, 'panel')).toBeVisible({ visible: demo === 'open' });
 		});
 	}
 
-	test('a panel that waits for 1024 px, with no button before, is caught', async ({ page }) => {
+	test('entries cut off by a box that does not scroll are caught', async ({ page }) => {
+		await open(page, 'cut', 1000);
+		const problems = await panelLinkProblems(page, menu(page));
+		const wide = problems.filter((problem) => problem.startsWith('1440')).map((problem) => problem.split('#')[1]);
+		expect(wide).toEqual(['signature', 'late', 'archive']);
+	});
+
+	test('a panel that waits for 1024 px, with no button before, is caught even if the page has the same links', async ({
+		page,
+	}) => {
 		await open(page, 'hole', 1000);
 		const problems = await panelLinkProblems(page, menu(page));
 		expect(problems).toContainEqual(expect.stringMatching(/^820 px: no way to reach .*#all$/));

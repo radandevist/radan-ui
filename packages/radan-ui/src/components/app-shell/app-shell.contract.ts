@@ -1,15 +1,16 @@
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 
-/** The frame around every page of an app: the icon rail, the side panel, the top bar and the page area. */
-export type AppShellProps = {
+/**
+ * The frame around every page of an app: the icon rail, the side panel, the top bar and the page area. Never give it
+ * `transform`, `contain`, `filter` or `will-change`: they would move the fixed elements of your pages.
+ */
+export type AppShellProps = ComponentProps<'div'> & {
 	/**
 	 * Whether the side panel is open. Your app owns it and remembers it (a cookie lets the server draw the right state
 	 * at once). A page without a panel leaves `AppShell.Panel` out.
 	 * @default true
 	 */
 	panelOpen?: boolean;
-	/** Extra classes. Never `transform`, `contain`, `filter` or `will-change`: they would move the fixed elements of your pages. */
-	className?: string;
 	/** `AppShell.Rail`, the optional `AppShell.Panel`, then `AppShell.Body`. */
 	children?: ReactNode;
 };
@@ -48,7 +49,7 @@ export type AppShellRailItemProps = Omit<ComponentProps<'a'>, 'aria-label'> & {
 };
 
 /** The small count on a rail icon. Hidden from screen readers: put the count in the name of the entry. Leave it out to show none. */
-export type AppShellRailBadgeProps = {
+export type AppShellRailBadgeProps = ComponentProps<'span'> & {
 	/** The count, short: "9+", not "1 204". */
 	children?: ReactNode;
 };
@@ -62,17 +63,13 @@ export type AppShellPanelProps = Omit<ComponentProps<'nav'>, 'aria-label' | 'id'
 };
 
 /** A block of the panel, closed by a line. A screen reader names it after its `AppShell.Panel.Title`. */
-export type AppShellPanelGroupProps = {
-	/** Extra classes. */
-	className?: string;
+export type AppShellPanelGroupProps = ComponentProps<'div'> & {
 	/** An `AppShell.Panel.Title`, then the `AppShell.Panel.Item`s. */
 	children?: ReactNode;
 };
 
-/** The title of a group. */
-export type AppShellPanelTitleProps = {
-	/** Extra classes. */
-	className?: string;
+/** The title of a group, on one line: cut with an ellipsis when it is too long. */
+export type AppShellPanelTitleProps = Omit<ComponentProps<'div'>, 'id'> & {
 	/** The text. */
 	children?: ReactNode;
 };
@@ -91,23 +88,19 @@ export type AppShellPanelItemProps = ComponentProps<'a'> & {
 };
 
 /** The count at the right of an entry, whatever it is given (0 too). Leave it out to show none. */
-export type AppShellPanelCountProps = {
+export type AppShellPanelCountProps = ComponentProps<'span'> & {
 	/** The number. */
 	children?: ReactNode;
 };
 
-/** The column of the page: `AppShell.TopBar`, then `AppShell.Main`. */
-export type AppShellBodyProps = {
-	/** Extra classes. Never `transform`, `contain`, `filter` or `will-change`: they would move the fixed elements of your pages. */
-	className?: string;
+/** The column of the page. Never give it `transform`, `contain`, `filter` or `will-change`, as for `AppShell`. */
+export type AppShellBodyProps = ComponentProps<'div'> & {
 	/** `AppShell.TopBar`, a banner if you have one, then `AppShell.Main`. */
 	children?: ReactNode;
 };
 
-/** The bar above the page, 64 px from md. It is `PhoneTopBar`: put its parts inside for the phone (`PhoneTopBar.Menu`, `.Title`…). */
-export type AppShellTopBarProps = {
-	/** Extra classes. */
-	className?: string;
+/** The bar above the page, 68 px from md. It is `PhoneTopBar`: put its parts inside for the phone (`PhoneTopBar.Menu`, `.Title`…). */
+export type AppShellTopBarProps = ComponentProps<'header'> & {
 	/** `AppShell.PanelToggle`, the parts of `PhoneTopBar`, your breadcrumb and your controls. */
 	children?: ReactNode;
 };
@@ -127,25 +120,24 @@ export type AppShellMainProps = ComponentProps<'main'> & {
 };
 
 /** The boxes of a part while it loads, with no name, link or text: it can be served before you know who the user is. */
-export type AppShellSkeletonProps = {
-	/** Extra classes. */
-	className?: string;
+export type AppShellSkeletonProps = ComponentProps<'div'> & {
 	/** The skeletons of the parts inside. */
 	children?: ReactNode;
 };
 
-/** The grey placeholder of an icon, in the box of the real one. */
-export type AppShellSkeletonIconProps = {
-	/** Extra classes. */
-	className?: string;
+/** The real bar while it loads, with the grey placeholder of the phone's menu button. */
+export type AppShellTopBarSkeletonProps = ComponentProps<'header'> & {
+	/** `AppShell.PanelToggle.Skeleton`, then the bones of your title and controls. */
+	children?: ReactNode;
 };
 
+/** The grey placeholder of an icon, in the box of the real one. */
+export type AppShellSkeletonIconProps = Omit<ComponentProps<'div'>, 'children'>;
+
 /** The grey placeholder of a line of the panel, in the box of the real one. */
-export type AppShellSkeletonLineProps = {
+export type AppShellSkeletonLineProps = Omit<ComponentProps<'div'>, 'children'> & {
 	/** A Tailwind width class for the text: `w-20` for a title, `w-28` for an entry, `w-5` for a count. */
 	width?: string;
-	/** Extra classes. */
-	className?: string;
 };
 
 /** The grey placeholder of an entry of the panel: its icon and its text, in the box of the real one. */

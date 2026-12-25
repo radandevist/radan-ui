@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 /** The top bar of a phone: the menu button or the back arrow, the title, then the controls on the right. From `md` it is the app's own header. */
 export type PhoneTopBarProps = {
@@ -7,6 +7,12 @@ export type PhoneTopBarProps = {
 	/** The parts: `PhoneTopBar.Menu`, `.Back`, `.Title`, `.Actions`, and whatever the app keeps in its header from md. */
 	children?: ReactNode;
 };
+
+/**
+ * What only the web `PhoneTopBar` takes.
+ * @platform web
+ */
+export type PhoneTopBarWebOnlyProps = Omit<ComponentProps<'header'>, keyof PhoneTopBarProps>;
 
 /** The navigation toggle, below md only; it hides while a page's back arrow (`data-page-back`) is mounted. */
 export type PhoneTopBarMenuProps = {

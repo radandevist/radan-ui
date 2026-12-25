@@ -118,6 +118,60 @@ test('the skeletons hold no landmark but the header, no link, no name and no tex
 	expect(container.querySelector('[data-slot=app-shell-panel]')?.className).toContain('invisible');
 });
 
+test('a group without a title points at no id, a skeleton is what the toggle controls while it stands for the panel', () => {
+	render(
+		<AppShell>
+			<AppShell.Panel.Skeleton data-testid="panel">
+				<AppShell.Panel.Group data-testid="group" />
+			</AppShell.Panel.Skeleton>
+			<AppShell.PanelToggle aria-label="Side panel" />
+		</AppShell>,
+	);
+	expect(screen.getByTestId('group').hasAttribute('aria-labelledby')).toBe(false);
+	const controls = screen.getByRole('button', { name: 'Side panel' }).getAttribute('aria-controls');
+	expect(controls).toBe(screen.getByTestId('panel').id);
+	expect(controls).not.toBe('');
+});
+
+// What an app puts on a part: a test id, `inert` on a frame that waits, a class.
+const own = (id: string) => ({ 'data-testid': id, inert: true, 'aria-hidden': true, className: 'own' });
+const { Rail, Panel, Body, TopBar, PanelToggle, Main } = AppShell;
+
+test('every part and every skeleton passes the props of its element', () => {
+	const parts = new Map<string, ReactNode>([
+		['shell', <AppShell key="1" {...own('shell')} />],
+		['rail', <Rail key="2" aria-label="a" {...own('rail')} />],
+		['rail-home', <Rail.Home key="3" aria-label="a" {...own('rail-home')} />],
+		['rail-item', <Rail.Item key="4" aria-label="a" {...own('rail-item')} />],
+		['rail-badge', <Rail.Badge key="5" {...own('rail-badge')} />],
+		['panel', <Panel key="6" aria-label="a" {...own('panel')} />],
+		['panel-group', <Panel.Group key="7" {...own('panel-group')} />],
+		['panel-title', <Panel.Title key="8" {...own('panel-title')} />],
+		['panel-item', <Panel.Item key="9" {...own('panel-item')} />],
+		['panel-count', <Panel.Count key="10" {...own('panel-count')} />],
+		['body', <Body key="11" {...own('body')} />],
+		['top-bar', <TopBar key="12" {...own('top-bar')} />],
+		['toggle', <PanelToggle key="13" aria-label="a" {...own('toggle')} />],
+		['main', <Main key="14" {...own('main')} />],
+		['rail-bones', <Rail.Skeleton key="15" {...own('rail-bones')} />],
+		['home-bones', <Rail.Home.Skeleton key="16" {...own('home-bones')} />],
+		['item-bones', <Rail.Item.Skeleton key="17" {...own('item-bones')} />],
+		['panel-bones', <Panel.Skeleton key="18" {...own('panel-bones')} />],
+		['group-bones', <Panel.Group.Skeleton key="19" {...own('group-bones')} />],
+		['title-bones', <Panel.Title.Skeleton key="20" {...own('title-bones')} />],
+		['entry-bones', <Panel.Item.Skeleton key="21" {...own('entry-bones')} />],
+		['count-bones', <Panel.Count.Skeleton key="22" {...own('count-bones')} />],
+		['bar-bones', <TopBar.Skeleton key="23" {...own('bar-bones')} />],
+		['toggle-bones', <PanelToggle.Skeleton key="24" {...own('toggle-bones')} />],
+	]);
+	render([...parts.values()]);
+	const lost = [...parts.keys()].filter((id) => {
+		const part = screen.queryByTestId(id);
+		return !part?.hasAttribute('inert') || part.getAttribute('aria-hidden') !== 'true' || !part.matches('.own');
+	});
+	expect(lost).toEqual([]);
+});
+
 // Each of these on the frame would make it the containing block of the page's fixed elements.
 test('no transform, contain, filter or will-change on the root and the body', () => {
 	render(<Frame />);

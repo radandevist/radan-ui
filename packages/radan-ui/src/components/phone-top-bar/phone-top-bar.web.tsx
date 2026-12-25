@@ -11,6 +11,7 @@ import type {
 	PhoneTopBarMenuProps,
 	PhoneTopBarProps,
 	PhoneTopBarTitleProps,
+	PhoneTopBarWebOnlyProps,
 } from './phone-top-bar.contract';
 import { HEADER_BORDER_THRESHOLD, useScrolledPast } from './phone-top-bar.scrolled';
 import { PhoneTopBarSkeleton } from './phone-top-bar.skeleton.web';
@@ -69,12 +70,12 @@ const ArrowIcon = () => (
  * the right-hand controls. Below md the header is two layers: a backdrop (the background and the scrolled border) and
  * the header's buttons above it. From md the app keeps its own controls in the same header.
  */
-const PhoneTopBarRoot = ({ className, children }: PhoneTopBarProps) => {
+const PhoneTopBarRoot = ({ className, ...props }: PhoneTopBarProps & PhoneTopBarWebOnlyProps) => {
 	const scrolled = useScrolledPast(HEADER_BORDER_THRESHOLD);
 	return (
 		<>
 			<div aria-hidden data-scrolled={scrolled || undefined} className={phoneTopBarBackdropVariants()} />
-			<header className={cn(phoneTopBarVariants(), className)}>{children}</header>
+			<header className={cn(phoneTopBarVariants(), className)} {...props} />
 		</>
 	);
 };

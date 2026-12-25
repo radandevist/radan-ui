@@ -38,7 +38,7 @@ const groups = [
 		],
 	},
 	{
-		title: 'Follow-up',
+		title: 'Follow-up after the delivery',
 		items: [
 			{ to: 'late', label: 'Late', count: 0 },
 			{ to: 'archive', label: 'Archive' },
@@ -86,7 +86,7 @@ const Bar = ({ onToggle, children }: { onToggle?: () => void; children?: ReactNo
 		{onToggle && <AppShell.PanelToggle aria-label="Side panel" onClick={onToggle} />}
 		<PhoneTopBar.Title path="/orders" fallback="All orders" pageName="Orders" />
 		<PhoneTopBar.Actions>
-			<span className="flex size-8 items-center justify-center rounded-full bg-secondary text-xs">AB</span>
+			<span className="flex size-9 items-center justify-center rounded-full bg-secondary text-xs">AB</span>
 		</PhoneTopBar.Actions>
 	</AppShell.TopBar>
 );
@@ -188,17 +188,26 @@ const Full = ({ closed = false, children }: { closed?: boolean; children: ReactN
 	);
 };
 
-/** A frame that breaks the rule on purpose: the panel waits for 1024 px, and nothing opens it below. */
-const Hole = () => (
+/**
+ * A frame that breaks the rule on purpose: `md:max-lg:hidden`, the panel waits for 1024 px and nothing opens it below;
+ * `h-[100px] overflow-hidden`, its last entries are cut off. Its page links to the same places, as an overview does.
+ */
+const Broken = ({ panel }: { panel: string }) => (
 	<AppShell>
 		<Rail />
-		<AppShell.Panel aria-label="Orders" className="md:max-lg:hidden">
+		<AppShell.Panel aria-label="Orders" className={panel}>
 			<Links />
 		</AppShell.Panel>
 		<AppShell.Body>
 			<Bar />
 			<AppShell.Main className="p-5">
-				<Text />
+				{groups
+					.flatMap(({ items }) => items)
+					.map(({ to, label }) => (
+						<a key={to} href={`#${to}`} className="block underline">
+							{label}
+						</a>
+					))}
 			</AppShell.Main>
 		</AppShell.Body>
 	</AppShell>
@@ -258,7 +267,8 @@ const demos = new Map<string, ReactNode>([
 	],
 	['loading', <Loading key="loading" />],
 	['no-panel', <NoPanel key="no-panel" />],
-	['hole', <Hole key="hole" />],
+	['hole', <Broken key="hole" panel="md:max-lg:hidden" />],
+	['cut', <Broken key="cut" panel="h-[100px] overflow-hidden" />],
 ]);
 /** `?fixtures=<name>`: one full-screen frame alone, for app-shell.spec.ts. */
 export const demoOf = (name: string | null) => demos.get(name ?? '');

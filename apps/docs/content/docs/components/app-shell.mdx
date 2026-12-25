@@ -1,7 +1,7 @@
 ---
 title: AppShell
 description: The frame around every page, with an icon rail, a side panel, a top bar and the page area.
-types: AppShellProps, AppShellRailProps as AppShell.Rail, AppShellRailHomeProps as AppShell.Rail.Home, AppShellRailItemProps as AppShell.Rail.Item, AppShellRailBadgeProps as AppShell.Rail.Badge, AppShellPanelProps as AppShell.Panel, AppShellPanelGroupProps as AppShell.Panel.Group, AppShellPanelTitleProps as AppShell.Panel.Title, AppShellPanelItemProps as AppShell.Panel.Item, AppShellPanelCountProps as AppShell.Panel.Count, AppShellBodyProps as AppShell.Body, AppShellTopBarProps as AppShell.TopBar, AppShellPanelToggleProps as AppShell.PanelToggle, AppShellMainProps as AppShell.Main, AppShellSkeletonProps as AppShell.Rail.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Home.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Item.Skeleton, AppShellSkeletonProps as AppShell.Panel.Skeleton, AppShellSkeletonProps as AppShell.Panel.Group.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Title.Skeleton, AppShellPanelItemSkeletonProps as AppShell.Panel.Item.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Count.Skeleton, AppShellSkeletonProps as AppShell.TopBar.Skeleton, AppShellSkeletonIconProps as AppShell.PanelToggle.Skeleton
+types: AppShellProps, AppShellRailProps as AppShell.Rail, AppShellRailHomeProps as AppShell.Rail.Home, AppShellRailItemProps as AppShell.Rail.Item, AppShellRailBadgeProps as AppShell.Rail.Badge, AppShellPanelProps as AppShell.Panel, AppShellPanelGroupProps as AppShell.Panel.Group, AppShellPanelTitleProps as AppShell.Panel.Title, AppShellPanelItemProps as AppShell.Panel.Item, AppShellPanelCountProps as AppShell.Panel.Count, AppShellBodyProps as AppShell.Body, AppShellTopBarProps as AppShell.TopBar, AppShellPanelToggleProps as AppShell.PanelToggle, AppShellMainProps as AppShell.Main, AppShellSkeletonProps as AppShell.Rail.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Home.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Item.Skeleton, AppShellSkeletonProps as AppShell.Panel.Skeleton, AppShellSkeletonProps as AppShell.Panel.Group.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Title.Skeleton, AppShellPanelItemSkeletonProps as AppShell.Panel.Item.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Count.Skeleton, AppShellTopBarSkeletonProps as AppShell.TopBar.Skeleton, AppShellSkeletonIconProps as AppShell.PanelToggle.Skeleton
 ---
 
 Use it once, around all the pages of an app. It owns the boxes, the sizes, the colours and the movement of the panel. Your app keeps its links, its words, its permissions and its counts.
@@ -14,6 +14,8 @@ Use it once, around all the pages of an app. It owns the boxes, the sizes, the c
 `AppShell.Main` is a real `<main>` and the only thing that scrolls from `md`. Do not put another scroller around a page.
 
 A page without a panel leaves out `AppShell.Panel` and `AppShell.PanelToggle`.
+
+Every part, and every skeleton, passes the props of its element: a test id, `inert`, `aria-hidden`.
 
 Keep `panelOpen` in a cookie: the server then draws the right state in the first image, and nothing moves on load.
 
