@@ -34,3 +34,5 @@ Related: [mobile-native.md](./mobile-native.md), [visual-consistency.md](./visua
 
 Exception: a page change below `md` is a screen transition, owned by [native-navigation.md](./native-navigation.md),
 not by `Collapse`.
+
+Exception: the side panel of `AppShell` slides under the rail, inside the component ([app-shell.md](./app-shell.md)).

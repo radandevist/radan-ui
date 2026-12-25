@@ -3,8 +3,13 @@
 	{ "path": "dist/theme.css", "limit": "8 kB" },
 	{ "path": "dist/web/page-transition-tanstack-router.js", "limit": "4.7 kB" },
 	{ "path": "dist/web/load-guard.js", "limit": "1.7 kB" },
-	{ "path": "dist/web/phone-top-bar.js", "limit": "2.8 kB" },
+	{ "path": ["dist/web/phone-top-bar.js", "dist/web/_chunks/phone-top-bar.web-*.js"], "limit": "2.8 kB" },
 	{ "path": "dist/web/app-state.js", "limit": "3.6 kB" },
+	{
+		"name": "app-shell.js (24 parts and skeletons, each passes the props of its element)",
+		"path": "dist/web/app-shell.js",
+		"limit": "3.2 kB"
+	},
 	{ "path": "dist/web/data-table.js", "limit": "7.8 kB" },
 	{ "path": ["dist/web/collapse.js", "dist/web/_chunks/collapse.web-*.js"], "limit": "1.5 kB" },
 	{ "path": "dist/web/toast.js", "limit": "4 kB" },

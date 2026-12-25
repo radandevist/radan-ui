@@ -1,4 +1,8 @@
 {
+	"app-shell": {
+		"reason": "The rail and the side panel are for wide screens in a browser; a phone app has its own navigation",
+		"issue": "https://github.com/radandevist/radan-ui/issues/193"
+	},
 	"data-table": {
 		"reason": "The list table is a web desktop layout (sticky header, sideways scroll, hover); the phone shows the caller's cards",
 		"issue": "https://github.com/radandevist/radan-ui/issues/96"

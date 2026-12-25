@@ -13,6 +13,7 @@
 		"callout",
 		"toast",
 		"app-state",
+		"app-shell",
 		"tabs",
 		"phone-top-bar",
 		"responsive-menu",
