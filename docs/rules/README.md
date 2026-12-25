@@ -23,6 +23,8 @@ holds the rule in full.
   with the bug that taught it and the test that enforces it. [`navigation.md`](./navigation.md)
 - **Forms in a drawer, never a modal** — right drawer from `md`, bottom sheet below, sticky footer; modals only for
   confirmations. [`forms-in-drawer.md`](./forms-in-drawer.md)
+- **The page scrolls, never the table** — a table only scrolls sideways; its header and totals stay pinned in the page, or
+  in the drawer that holds it; no layout change caused by scrolling, a button does it. [`table-scroll.md`](./table-scroll.md)
 - **One appear/disappear animation** — everything that appears or disappears goes through `Collapse`; one element
   changing shape morphs; reduced motion respected; page transitions are the one exception
   ([`native-navigation.md`](./native-navigation.md)). [`motion.md`](./motion.md)

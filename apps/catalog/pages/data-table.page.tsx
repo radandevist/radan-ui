@@ -3,6 +3,8 @@ import { BonePill } from '@radandevist/radan-ui/bone-pill';
 import { DataTable, type DataTableColumn, type DataTableSorting } from '@radandevist/radan-ui/data-table';
 import { useState } from 'react';
 
+import { isTableScrollDemo, TableScrollDemo } from './table-scroll-demo';
+
 // A catalog page: the list table in each of its states, statically (no clock, no randomness). From md the table, below
 // it the cards the app supplies (`DataTable.Cards`).
 // A 24-viewBox stroke icon, like the ones the apps pass.
@@ -260,7 +262,7 @@ const FluidGrid = () => (
 	</DataTable>
 );
 
-const DataTablePage = () => (
+const States = () => (
 	<main className="mx-auto max-w-6xl p-6">
 		<h1 className="mb-6 text-xl font-semibold">DataTable</h1>
 		<Section title="Rows: sortable headers (Total descending), pinned first column, totals row">
@@ -281,5 +283,11 @@ const DataTablePage = () => (
 		</Section>
 	</main>
 );
+
+// `?fixtures=<demo>`: one long table alone, for table-scroll.spec.ts.
+const DataTablePage = () => {
+	const demo = new URLSearchParams(location.search).get('fixtures');
+	return isTableScrollDemo(demo) ? <TableScrollDemo demo={demo} /> : <States />;
+};
 
 export default DataTablePage;

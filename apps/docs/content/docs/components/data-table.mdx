@@ -10,4 +10,11 @@ Use it for a long list on a desktop screen: many records, the same fields, sorte
 	The table never sorts. It reports a click on a header through `onSorting`: sort the rows yourself.
 </Notice>
 
+<Notice level="warning" title="Hard rule: the page scrolls, never the table">
+	Owner decision, 25/12/2026. The table only scrolls sideways; its header and totals stay pinned in the page. Leave
+	every box between the page and the table free to grow. The [table
+	rule](https://github.com/radandevist/radan-ui/blob/main/docs/rules/table-scroll.md) covers a toolbar, a pager, a
+	drawer and a card, and gives the check to run in your app: `tableScrollProblems`.
+</Notice>
+
 <Playground of="data-table" />
