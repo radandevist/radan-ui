@@ -12,17 +12,20 @@ import { AccessibilityInfo, Platform, Pressable, ScrollView, Text, View } from '
 
 import { cn } from '../../lib/cn';
 import type {
-	EmptyStateActionsProps,
+	EmptyStateActionsSharedProps,
 	EmptyStatePictogramProps,
-	EmptyStateProps,
+	EmptyStateSharedProps,
 	EmptyStateSize,
-	EmptyStateTextProps,
-	ErrorStateActionsProps,
-	ErrorStateDescriptionProps,
+	EmptyStateTextSharedProps,
+	ErrorStateActionsSharedProps,
+	ErrorStateDescriptionSharedProps,
 	ErrorStateDetailsProps,
 	ErrorStatePictogramProps,
-	ErrorStateProps,
+	ErrorStateSharedProps,
+	ErrorStateTitleProps,
 	StateIcon,
+	StateNativeOnlyProps,
+	StateTitleNativeOnlyProps,
 	StateTone,
 } from './app-state.contract';
 import { AlertTriangleIcon, LockIcon, ServerOffIcon, WifiOffIcon, ZoomQuestionIcon } from './app-state.icons.native';
@@ -38,17 +41,13 @@ import {
 	stateTones,
 } from './app-state.variants';
 
-// The contract's props are the web's (`div`, `p`); native takes the platform-free ones: role, className, children.
-export type ErrorStateNativeProps = Pick<ErrorStateProps, 'role' | 'className' | 'children'> & { testID?: string };
-export type ErrorStatePartNativeProps = Pick<ErrorStateDescriptionProps, 'className' | 'children'>;
-export type EmptyStateNativeProps = Pick<EmptyStateProps, 'size' | 'className' | 'children'> & { testID?: string };
-export type EmptyStatePartNativeProps = Pick<EmptyStateTextProps, 'className' | 'children'>;
+// The contract's web props are `div`s and `p`s; native takes the platform-free ones, plus its own.
+export type ErrorStateNativeProps = ErrorStateSharedProps & StateNativeOnlyProps;
+export type ErrorStatePartNativeProps = ErrorStateDescriptionSharedProps;
+export type EmptyStateNativeProps = EmptyStateSharedProps & StateNativeOnlyProps;
+export type EmptyStatePartNativeProps = EmptyStateTextSharedProps;
 /** `header` (default) announces the title as a heading, the web's `h1` / `h2`; `text` is the web's `render={<div />}`. */
-export type StateTitleNativeProps = {
-	children: ReactNode;
-	className?: string;
-	accessibilityRole?: 'header' | 'text';
-};
+export type StateTitleNativeProps = ErrorStateTitleProps & StateTitleNativeOnlyProps;
 
 const EmptyStateSizeContext = createContext<EmptyStateSize>('default');
 const useEmptyStateSize = () => useContext(EmptyStateSizeContext);
@@ -137,7 +136,7 @@ const ErrorStateDescription = ({ className, children }: ErrorStatePartNativeProp
 };
 
 /** The actions, stacked full width (the phone's layout; the web goes side by side from `sm`). */
-const ErrorStateActions = ({ className, children }: Pick<ErrorStateActionsProps, 'className' | 'children'>) => (
+const ErrorStateActions = ({ className, children }: ErrorStateActionsSharedProps) => (
 	<View className={cn(errorStateNative.actions, className)}>{children}</View>
 );
 
@@ -209,7 +208,7 @@ const EmptyStateText = ({ className, children }: EmptyStatePartNativeProps) => {
 	return <Text className={cn(emptyStateNative.text, emptyStateNativeParts.text[size], className)}>{children}</Text>;
 };
 
-const EmptyStateActions = ({ className, children }: Pick<EmptyStateActionsProps, 'className' | 'children'>) => (
+const EmptyStateActions = ({ className, children }: EmptyStateActionsSharedProps) => (
 	<View className={cn(emptyStateFixed.actions, emptyStateNative.actions, className)}>{children}</View>
 );
 
@@ -227,7 +226,7 @@ export const ErrorState = Object.assign(ErrorStateRoot, {
 });
 
 // Each ready-made screen pairs a pictogram and a tone; `testID` carries the web's `data-kind` (the captures' hook).
-const page = (kind: string, icon: StateIcon, tone: StateTone, role: ErrorStateProps['role'] = 'alert') => {
+const page = (kind: string, icon: StateIcon, tone: StateTone, role: ErrorStateSharedProps['role'] = 'alert') => {
 	const Page = ({ children, className }: Omit<ErrorStateNativeProps, 'role' | 'testID'>) => (
 		<ErrorState role={role} testID={kind} className={className}>
 			<ErrorState.Pictogram icon={icon} tone={tone} />

@@ -146,6 +146,7 @@ export const Toast = Object.assign(ToastRoot, {
 
 export type {
 	ToastActionProps,
+	ToastData,
 	ToasterBaseProps,
 	ToasterLabels,
 	ToastPartProps,

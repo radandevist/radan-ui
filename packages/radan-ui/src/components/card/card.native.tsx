@@ -1,7 +1,14 @@
 import { Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
-import type { CardPartProps, CardProps } from './card.contract';
+import type {
+	CardLabelNativeOnlyProps,
+	CardLabelProps,
+	CardPartProps,
+	CardProps,
+	CardTitleNativeOnlyProps,
+	CardTitleProps,
+} from './card.contract';
 import {
 	CardBodySkeleton,
 	CardDescriptionSkeleton,
@@ -37,7 +44,7 @@ const CardIcon = ({ className, children }: CardPartProps) => (
 	<View className={cn(cardIcon, className)}>{children}</View>
 );
 /** `accessibilityRole="header"` announces the label as a heading (the native counterpart of the web `render={<h2 />}`). */
-export type CardLabelNativeProps = CardPartProps & { accessibilityRole?: 'header' };
+export type CardLabelNativeProps = CardLabelProps & CardLabelNativeOnlyProps;
 const CardLabel = ({ className, children, accessibilityRole }: CardLabelNativeProps) => (
 	<Text accessibilityRole={accessibilityRole} numberOfLines={1} className={cn(cardLabel, 'shrink', className)}>
 		{children}
@@ -48,7 +55,7 @@ const CardBody = ({ className, children }: CardPartProps) => (
 );
 
 /** Announced as a heading (the native counterpart of the web `h3`). */
-export type CardTitleNativeProps = CardPartProps & { accessibilityRole?: 'header' };
+export type CardTitleNativeProps = CardTitleProps & CardTitleNativeOnlyProps;
 const CardTitle = ({ className, children, accessibilityRole = 'header' }: CardTitleNativeProps) => (
 	<Text
 		accessibilityRole={accessibilityRole}

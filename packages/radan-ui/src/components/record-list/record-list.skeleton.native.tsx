@@ -5,7 +5,13 @@ import { cn } from '../../lib/cn';
 import { BonePill } from '../bone-pill/bone-pill.native';
 import { BoneRegion } from '../bone-region/bone-region.native';
 import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
-import type { RecordListLineSkeletonProps, RecordListPartProps, RecordListSkeletonProps } from './record-list.contract';
+import type {
+	RecordListDetailsSkeletonProps,
+	RecordListItemSkeletonProps,
+	RecordListSkeletonProps,
+	RecordListStatusSkeletonProps,
+	RecordListTitleSkeletonProps,
+} from './record-list.contract';
 import {
 	recordList,
 	recordListDetails,
@@ -40,26 +46,26 @@ export const RecordListSkeleton = ({ label, className, children }: RecordListSke
 	</BoneRegion>
 );
 
-export const RecordListItemSkeleton = ({ className, children }: RecordListPartProps) => (
+export const RecordListItemSkeleton = ({ className, children }: RecordListItemSkeletonProps) => (
 	<View className={cn(recordListItem, 'flex-row', className)}>{children}</View>
 );
 
 /** The title's bone: a 15 px text line in the title's own box. */
-export const RecordListTitleSkeleton = ({ width = 'w-2/3', className }: RecordListLineSkeletonProps) => (
+export const RecordListTitleSkeleton = ({ width = 'w-2/3', className }: RecordListTitleSkeletonProps) => (
 	<View className={cn(recordListTitle, className)}>
 		<BoneTextLine size="md" width={width} />
 	</View>
 );
 
 /** The status' bone: a 24 px pill. */
-export const RecordListStatusSkeleton = ({ width = 'w-16', className }: RecordListLineSkeletonProps) => (
+export const RecordListStatusSkeleton = ({ width = 'w-16', className }: RecordListStatusSkeletonProps) => (
 	<View className={cn(recordListStatus, className)}>
 		<BonePill width={width} />
 	</View>
 );
 
 /** The details' bone: a 13 px text line on its own full line. */
-export const RecordListDetailsSkeleton = ({ width = 'w-1/2', className }: RecordListLineSkeletonProps) => (
+export const RecordListDetailsSkeleton = ({ width = 'w-1/2', className }: RecordListDetailsSkeletonProps) => (
 	<View className={cn(recordListDetails, className)}>
 		<BoneTextLine size="sm" width={width} />
 	</View>

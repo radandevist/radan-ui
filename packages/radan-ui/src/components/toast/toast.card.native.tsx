@@ -4,7 +4,13 @@ import { useNativeVariable } from 'react-native-css/native';
 
 import { cn } from '../../lib/cn';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
-import type { ToastPartProps, ToastProps, ToastType } from './toast.contract';
+import type {
+	ToastActionNativeOnlyProps,
+	ToastActionSharedProps,
+	ToastPartProps,
+	ToastProps,
+	ToastType,
+} from './toast.contract';
 import {
 	toastIconVariants,
 	toastNativeAction,
@@ -23,13 +29,7 @@ import {
 } from './toast.variants';
 
 /** The action chip's props on native (the web takes the `button` element's). */
-export type ToastActionNativeProps = {
-	onPress?: () => void;
-	/** The accessible name when the label alone is not enough. */
-	accessibilityLabel?: string;
-	className?: string;
-	children?: ReactNode;
-};
+export type ToastActionNativeProps = ToastActionSharedProps & ToastActionNativeOnlyProps;
 
 // The glyphs are drawn (no svg on native), each in its tone and in the web's (Tabler's) shape: a ring with a check
 // (success), a ring with « i » (info), a triangle with « ! » (warning), an octagon with « ! » (error), the platform

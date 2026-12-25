@@ -6,8 +6,12 @@ import { BoneRegion } from '../bone-region/bone-region.native';
 import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
 import { Bone } from '../bone/bone.native';
 import type {
+	DataRowHintSkeletonProps,
 	DataRowIconSkeletonProps,
-	DataRowLineSkeletonProps,
+	DataRowLabelSkeletonProps,
+	DataRowSecondarySkeletonProps,
+	DataRowSkeletonProps,
+	DataRowValueSkeletonProps,
 	DataRowListSkeletonProps,
 	DataRowListVariant,
 	DataRowPartProps,
@@ -68,7 +72,7 @@ export const DataRowListSkeleton = ({ label, variant, className, children }: Dat
 	</BoneRegion>
 );
 
-export const DataRowSkeleton = ({ className, children }: DataRowPartProps) => (
+export const DataRowSkeleton = ({ className, children }: DataRowSkeletonProps) => (
 	<View className={useDataRowClass(className)}>{children}</View>
 );
 
@@ -78,7 +82,7 @@ export const DataRowIconSkeleton = ({ className }: DataRowIconSkeletonProps) => 
 );
 
 /** A hint's bone: a 12 px line in its 16 px box. */
-export const DataRowHintSkeleton = ({ width = 'w-20', className }: DataRowLineSkeletonProps) => (
+export const DataRowHintSkeleton = ({ width = 'w-20', className }: DataRowHintSkeletonProps) => (
 	<BoneTextLine size="xs" width={width} className={className} />
 );
 
@@ -91,7 +95,7 @@ export const DataRowLabelSkeleton = ({
 	size = 'md',
 	className,
 	children,
-}: DataRowLineSkeletonProps) => {
+}: DataRowLabelSkeletonProps) => {
 	const slots = labelSlots(children, { icon: DataRowIconSkeleton, mark: DataRowMarkPart, hint: DataRowHintSkeleton });
 	return (
 		<View className={cn(dataRowLabel, 'flex-row', className)}>
@@ -109,12 +113,12 @@ export const DataRowLabelSkeleton = ({
 };
 
 /** A value's bone (secondary or main): a text line of the value's size (15 px by default). */
-export const DataRowValueSkeleton = ({ width = 'w-14', size = 'md', className }: DataRowLineSkeletonProps) => (
+export const DataRowValueSkeleton = ({ width = 'w-14', size = 'md', className }: DataRowValueSkeletonProps) => (
 	<BoneTextLine size={size} width={width} className={cn('shrink-0', className)} />
 );
 
 /** The secondary value's bone: its 13 px text on the row's 20 px line (`sm` bar). */
-export const DataRowSecondarySkeleton = ({ width = 'w-10', size = 'sm', className }: DataRowLineSkeletonProps) => (
+export const DataRowSecondarySkeleton = ({ width = 'w-10', size = 'sm', className }: DataRowSecondarySkeletonProps) => (
 	<BoneTextLine size={size} width={width} className={cn('shrink-0', className)} />
 );
 

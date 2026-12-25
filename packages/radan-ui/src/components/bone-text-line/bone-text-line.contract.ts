@@ -2,12 +2,41 @@ import type { ComponentProps } from 'react';
 
 export type BoneTextLineSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'title';
 
-/**
- * One text line, as tall as the real line box of its text size, with the bar centred inside, so two stacked lines keep the
- * space real text has between them. `width`: a Tailwind width class (`w-2/3`) or a number of px; without one the bar fills the line.
- * `className` goes on the box AND on the bar (then `w-full`, the width class, `m-0 p-0`): height, width and radius overrides
- * reach the bar, margins and padding stay on the box. Web takes the rest of the div props; native takes `className` only.
- */
-export type BoneTextLineProps = { size?: BoneTextLineSize; width?: string | number; className?: string };
+/** What both platforms take. */
+export type BoneTextLineBaseProps = {
+	/**
+	 * The text size it stands for: the line is as tall as the real line box (16 px for `xs`, up to 32 px for `title`), and the bar is centred inside it, so two stacked lines keep the space real text has.
+	 * @default 'md'
+	 */
+	size?: BoneTextLineSize;
+	/** Extra classes. A height, width or radius changes the bar itself; margins and padding move the whole line. */
+	className?: string;
+};
 
-export type BoneTextLineWebProps = Omit<ComponentProps<'div'>, 'className'> & BoneTextLineProps;
+/**
+ * What only the web takes, on top of every prop of a `<div>`.
+ * @platform web
+ */
+export type BoneTextLineWebOnlyProps = Omit<ComponentProps<'div'>, 'className'> & {
+	/**
+	 * A Tailwind width class (`w-2/3`) or a number of px. Without one the bar fills the line.
+	 */
+	width?: string | number;
+};
+
+/**
+ * What only native takes.
+ * @platform native
+ */
+export type BoneTextLineNativeOnlyProps = {
+	/**
+	 * A Tailwind width class (`w-24`, `w-[120px]`): a number is not taken. Without one the bar fills the line.
+	 */
+	width?: string;
+};
+
+/** One text line, as tall as the real line box of its text size, with the bar centred inside. */
+export type BoneTextLineProps = BoneTextLineBaseProps & { width?: string | number };
+
+export type BoneTextLineWebProps = BoneTextLineBaseProps & BoneTextLineWebOnlyProps;
+export type BoneTextLineNativeProps = BoneTextLineBaseProps & BoneTextLineNativeOnlyProps;

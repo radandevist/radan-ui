@@ -1,0 +1,13 @@
+---
+title: DataTable
+description: A list table with a pinned header, sorting and totals.
+types: DataTableProps, DataTableColumn as Column, DataTableTableProps as DataTable.Table, DataTableCardsProps as DataTable.Cards, DataTableHeadProps as DataTable.Head, DataTableBodyProps as DataTable.Body, DataTableEmptyProps as DataTable.Empty, DataTableFooterProps as DataTable.Footer, DataTableRowProps as DataTable.Row, DataTableCellProps as DataTable.Cell, DataTableGroupProps as DataTable.Group, DataTableGroupHeadProps as DataTable.Group.Head, DataTableGroupLinesProps as DataTable.Group.Lines, DataTableGroupLineProps as DataTable.Group.Line, DataTableGroupFootProps as DataTable.Group.Foot, DataTableSkeletonProps as DataTable.Skeleton
+---
+
+Use it for a long list on a desktop screen: many records, the same fields, sorted and totalled. Below md the caller's cards show instead.
+
+<Notice level="warning" title="The rows come sorted from you">
+	The table never sorts. It reports a click on a header through `onSorting`: sort the rows yourself.
+</Notice>
+
+<Playground of="data-table" />

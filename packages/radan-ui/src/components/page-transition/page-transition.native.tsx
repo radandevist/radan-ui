@@ -5,7 +5,13 @@ import { cn } from '../../lib/cn';
 import { CurrentScreen, useIsCurrentScreen } from '../../lib/current-screen.native';
 import { useReducedMotion } from '../../lib/reduced-motion.native';
 import { createTapGuard } from './page-transition.back';
-import type { AppliedStyle, Direction, PageBackProps, TransitionStyle } from './page-transition.contract';
+import type {
+	AppliedStyle,
+	Direction,
+	PageBackProps,
+	PageStackProps,
+	TransitionStyle,
+} from './page-transition.contract';
 import { PageBackSkeleton } from './page-transition.skeleton.native';
 import {
 	pageBackNativeArrow,
@@ -106,21 +112,6 @@ const MATERIAL = {
 	fadeIn: 210,
 };
 const linear = (t: number) => t;
-
-export type PageStackProps = {
-	/** The current screen's key: a change of key is a screen change. */
-	screen: string;
-	/**
-	 * How the current screen was reached, from the app's own navigation (`directionOf` can compute it): `push`, `back`,
-	 * `fade` (between two top-level sections), or undefined for none (first screen, a replace).
-	 */
-	direction?: Direction;
-	/** The device's setting (the app stores it under `STORAGE_KEY`); `auto` by default. */
-	transitionStyle?: TransitionStyle;
-	className?: string;
-	/** The current screen. A back to a kept screen shows it as it was left; past the 5 kept, it must render at once from the app's cache (its real content, not a skeleton). */
-	children: ReactNode;
-};
 
 type Entry = { key: string; node: ReactNode };
 

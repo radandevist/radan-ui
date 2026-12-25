@@ -1,5 +1,5 @@
 import { useRender } from '@base-ui/react/use-render';
-import { createContext, type ComponentProps, type ReactNode, useContext } from 'react';
+import { createContext, useContext } from 'react';
 
 import { cn } from '../../lib/cn';
 import type {
@@ -8,11 +8,15 @@ import type {
 	EmptyStateProps,
 	EmptyStateSize,
 	EmptyStateTextProps,
+	EmptyStateTitleProps,
+	EmptyStateTitleWebOnlyProps,
 	ErrorStateActionsProps,
 	ErrorStateDescriptionProps,
 	ErrorStateDetailsProps,
 	ErrorStatePictogramProps,
 	ErrorStateProps,
+	ErrorStateTitleProps,
+	ErrorStateTitleWebOnlyProps,
 	StateIcon,
 	StateTone,
 } from './app-state.contract';
@@ -45,11 +49,11 @@ const ErrorStatePictogram = ({ icon: IconComponent, tone = 'info', className }: 
 	);
 };
 
-export type ErrorStateTitleWebProps = {
-	children: ReactNode;
-	className?: string;
-	render?: useRender.ComponentProps<'h1'>['render'];
-} & Omit<ComponentProps<'h1'>, 'children' | 'className' | 'render'>;
+export type ErrorStateTitleWebProps = ErrorStateTitleProps &
+	Omit<ErrorStateTitleWebOnlyProps, 'render'> & {
+		/** Replaces the element: `render={<h2 />}` keeps the look and changes the tag, or a function gets the props. */
+		render?: useRender.ComponentProps<'h1'>['render'];
+	};
 
 /** `h1` by default; `render={<h2 />}` (or a `div`) keeps the look for an inline caller. */
 const ErrorStateTitle = ({ className, children, render, ...props }: ErrorStateTitleWebProps) =>
@@ -116,11 +120,11 @@ const EmptyStatePictogram = ({ icon: IconComponent, className }: EmptyStatePicto
 	);
 };
 
-export type EmptyStateTitleWebProps = {
-	children: ReactNode;
-	className?: string;
-	render?: useRender.ComponentProps<'h2'>['render'];
-} & Omit<ComponentProps<'h2'>, 'children' | 'className' | 'render'>;
+export type EmptyStateTitleWebProps = EmptyStateTitleProps &
+	Omit<EmptyStateTitleWebOnlyProps, 'render'> & {
+		/** Replaces the element: `render={<h2 />}` keeps the look and changes the tag, or a function gets the props. */
+		render?: useRender.ComponentProps<'h2'>['render'];
+	};
 
 /** `h2` by default; `render={<div />}` lets an inline caller keep the look without a heading. */
 const EmptyStateTitle = ({ className, children, render, ...props }: EmptyStateTitleWebProps) => {

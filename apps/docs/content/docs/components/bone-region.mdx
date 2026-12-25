@@ -1,0 +1,26 @@
+---
+title: BoneRegion
+description: The region that holds a skeleton and tells a screen reader it is loading.
+types: BoneRegionProps
+---
+
+Use it once around a whole skeleton: a screen, or the skeleton of a card. It stacks the bones in a column with a 16 px gap.
+
+<Notice level="warning" title="One region for the whole skeleton">
+	The region is marked busy and a screen reader says « Loading… » once. A region inside another one adds nothing, so a
+	component skeleton can bring its own and still be placed in a screen skeleton.
+</Notice>
+
+<Platform web>
+
+The text sits in a visually hidden `status` element beside the busy region, because a busy live region may hold its announcement back.
+
+</Platform>
+
+<Platform native>
+
+The region is one accessible node that reads the label and is busy; its bones are hidden from the screen reader. Android reads it as a polite live region. iOS has none, so the label is announced once when the region appears.
+
+</Platform>
+
+<Playground of="bone-region" />

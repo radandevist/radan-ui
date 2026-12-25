@@ -1,6 +1,6 @@
 import data from '@/generated/options.json';
 import { playgrounds } from '@/playground';
-import type { Control, Playground, Value, Values } from '@/playground/kit';
+import { type Control, type Playground, quote, type Value, type Values } from '@/playground/kit';
 
 /** One row of an options list: an option of the component, a compound part (`type` is `part`) or an option of a part. */
 export type Option = {
@@ -37,9 +37,14 @@ export const optionsOf = (name: string): Option[] => {
 export const shownOn = (o: Option, config: Playground, platform: 'web' | 'native') =>
 	platform === 'native' ? !(o.web || config.webOnly?.includes(o.key)) : !o.native;
 
-/** A pick control lists its values, which reads better than the name of a type alias. */
-export const typeOf = (o: Option, c?: Control) =>
-	c?.kind === 'pick' ? c.values.map((v) => `'${v}'`).join(' | ') + (o.part ? `, on ${o.part}` : '') : o.type;
+/** The contract's type. A pick control only sorts a union (small to large): when it offers other values, the type stays as written. */
+export const typeOf = (o: Option, c?: Control) => {
+	const [union = '', part] = o.type.split(', on ');
+	const members = union.split(' | ');
+	const values = c?.kind === 'pick' ? c.values.map((v) => (/^\d+$/.test(v) ? v : `'${v}'`)) : [];
+	const same = values.length === members.length && values.every((v) => members.includes(v));
+	return same ? values.join(' | ') + (part ? `, on ${part}` : '') : o.type;
+};
 
 /** Prints the options whose value is not the library default, as JSX props. A switch that is off prints nothing. */
 const prop = (o: Option, x: Value | undefined, c?: Control) => {
@@ -53,7 +58,7 @@ const prop = (o: Option, x: Value | undefined, c?: Control) => {
 		}
 		return d === 'true' ? ` ${o.name}={false}` : '';
 	}
-	return c?.kind === 'num' ? ` ${o.name}={${x}}` : ` ${o.name}="${x}"`;
+	return c?.kind === 'num' ? ` ${o.name}={${x}}` : ` ${o.name}=${quote(String(x))}`;
 };
 export const attrsFor = (options: Option[], controls: Record<string, Control>, v: Values) => (keys: string[]) =>
 	keys

@@ -1,0 +1,19 @@
+---
+title: Toast
+description: A short message that goes away on its own.
+types: ToasterBaseProps as Toaster, ToastData as toast, ToastProps as Toast, ToastIconProps as Toast.Icon, ToastContentProps as Toast.Content, ToastLabelProps as Toast.Label, ToastTitleProps as Toast.Title, ToastDescriptionProps as Toast.Description, ToastTimeProps as Toast.Time, ToastActionSharedProps as Toast.Action, ToastActionProps as Toast.Action, ToastActionNativeOnlyProps as Toast.Action, ToastSkeletonProps as Toast.Skeleton, ToastIconSkeletonProps as Toast.Icon.Skeleton, ToastContentSkeletonProps as Toast.Content.Skeleton, ToastLabelSkeletonProps as Toast.Label.Skeleton, ToastTitleSkeletonProps as Toast.Title.Skeleton, ToastDescriptionSkeletonProps as Toast.Description.Skeleton, ToastTimeSkeletonProps as Toast.Time.Skeleton, ToastActionSkeletonProps as Toast.Action.Skeleton
+---
+
+Use it to say that something happened: saved, sent, failed. For a note that stays on the page, use a Callout.
+
+<Notice level="warning" title="Put one Toaster near the root">
+	Render `Toaster` once. Then call `toast` from anywhere. A toast with a form to fill is not a toast: use a sheet.
+</Notice>
+
+<Platform web>
+
+The web `Toaster` also takes every prop of sonner's `Toaster` (`position`, `hotkey`, `offset`, `expand`...), except the ones the card owns.
+
+</Platform>
+
+<Playground of="toast" />

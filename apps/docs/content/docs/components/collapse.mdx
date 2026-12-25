@@ -1,0 +1,14 @@
+---
+title: Collapse
+description: Opens and closes anything that appears or disappears.
+types: CollapseProps
+---
+
+Use it for everything that appears or disappears in a bar or a page: a button, a banner, a block of a form. A fold with a title is a Disclosure.
+
+<Notice level="warning" title="Never write your own transition">
+	A hand-made `width`, `height` or `opacity` transition breaks the rhythm of the app and ignores reduced motion. Closed,
+	the content stays mounted but is `inert` and `aria-hidden`.
+</Notice>
+
+<Playground of="collapse" />
