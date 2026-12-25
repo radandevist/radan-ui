@@ -19,7 +19,14 @@ const XsLine = ({ width }: { width: string }) => (
 const noop = () => undefined;
 
 /** The table while it loads: the real frame, columns and totals, one bone per element; the rows are the caller's `Row`/`Group` children. */
-export const DataTableSkeleton = ({ columns, rowHeight, label, children }: DataTableSkeletonProps) => {
+export const DataTableSkeleton = ({
+	columns,
+	rowHeight,
+	totals = true,
+	label,
+	className,
+	children,
+}: DataTableSkeletonProps) => {
 	const pinned = useRef(new Set<HTMLElement>());
 	const state: TableState = {
 		columns,
@@ -34,7 +41,7 @@ export const DataTableSkeleton = ({ columns, rowHeight, label, children }: DataT
 	};
 	return (
 		<TableContext value={state}>
-			<BoneRegion label={label} className={cn(frame, 'gap-0')}>
+			<BoneRegion label={label} className={cn(frame, 'gap-0', className)}>
 				<div className="min-h-0 flex-1 overflow-x-auto">
 					<TableShell columns={columns}>
 						<thead>
@@ -42,6 +49,7 @@ export const DataTableSkeleton = ({ columns, rowHeight, label, children }: DataT
 								{columns.map((column, i) => (
 									<th key={column.id} className={cn(headCell, i === 0 && 'left-0 z-4')}>
 										<span className="flex items-center gap-1.5">
+											{column.lead ? <Bone className="mr-0.5 size-4 shrink-0 rounded-sm" /> : null}
 											<Bone className="size-3.5 shrink-0 rounded-sm" />
 											<XsLine width="w-16" />
 										</span>
@@ -52,19 +60,21 @@ export const DataTableSkeleton = ({ columns, rowHeight, label, children }: DataT
 						<tbody>{children}</tbody>
 					</TableShell>
 				</div>
-				<div className="shrink-0 overflow-hidden bg-background">
-					<TableShell columns={columns}>
-						<tbody>
-							<tr className="h-10">
-								{columns.map((column) => (
-									<td key={column.id} className={footCell}>
-										<XsLine width="w-16" />
-									</td>
-								))}
-							</tr>
-						</tbody>
-					</TableShell>
-				</div>
+				{totals && (
+					<div className="shrink-0 overflow-hidden bg-background">
+						<TableShell columns={columns}>
+							<tbody>
+								<tr className="h-10">
+									{columns.map((column) => (
+										<td key={column.id} className={footCell}>
+											<XsLine width="w-16" />
+										</td>
+									))}
+								</tr>
+							</tbody>
+						</TableShell>
+					</div>
+				)}
 			</BoneRegion>
 		</TableContext>
 	);

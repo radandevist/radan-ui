@@ -1,39 +1,39 @@
-import { Children, cloneElement, Fragment, isValidElement, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { cn } from '../../lib/cn';
 import { BonePill } from '../bone-pill/bone-pill.native';
 import { BoneRegion } from '../bone-region/bone-region.native';
 import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
+import { Bone } from '../bone/bone.native';
 import type {
+	RecordListActionSkeletonProps,
 	RecordListDetailsSkeletonProps,
 	RecordListItemSkeletonProps,
+	RecordListLeadSkeletonProps,
 	RecordListSkeletonProps,
 	RecordListStatusSkeletonProps,
 	RecordListTitleSkeletonProps,
 } from './record-list.contract';
+import { flatten, slotsOf } from './record-list.slots';
 import {
 	recordList,
+	recordListAction,
+	recordListActionBone,
 	recordListDetails,
 	recordListItem,
+	recordListItemBeside,
+	recordListLead,
+	recordListLeadBone,
 	recordListNativeDivider,
+	recordListSlotted,
 	recordListStatus,
 	recordListTitle,
 } from './record-list.variants';
 
-/** The rows, through fragments and arrays (a fragment is transparent in the web `ul` too); keys stay unique by path. */
-const rowsOf = (children: ReactNode, path = ''): ReactNode[] =>
-	Children.toArray(children).flatMap((child) => {
-		if (!isValidElement<{ children?: ReactNode }>(child)) {
-			return [child];
-		}
-		const key = `${path}${String(child.key)}`;
-		return child.type === Fragment ? rowsOf(child.props.children, `${key}/`) : [cloneElement(child, { key })];
-	});
-
 /** The rows with the hairline between them (the web's `divide-y`). */
 export const RecordListRows = ({ children }: { children?: ReactNode }) =>
-	rowsOf(children).flatMap((row, i) =>
+	flatten(children).flatMap((row, i) =>
 		i > 0
 			? [<View key={`divider-${i}`} importantForAccessibility="no" className={recordListNativeDivider} />, row]
 			: [row],
@@ -46,9 +46,29 @@ export const RecordListSkeleton = ({ label, className, children }: RecordListSke
 	</BoneRegion>
 );
 
-export const RecordListItemSkeleton = ({ className, children }: RecordListItemSkeletonProps) => (
-	<View className={cn(recordListItem, 'flex-row', className)}>{children}</View>
+/** The lead's bone: a 16 px checkbox, unless given children. */
+export const RecordListLeadSkeleton = ({ className, children }: RecordListLeadSkeletonProps) => (
+	<View className={cn(recordListLead, className)}>{children ?? <Bone className={recordListLeadBone} />}</View>
 );
+
+/** The action's bone: a 32 px icon button, unless given children. */
+export const RecordListActionSkeleton = ({ className, children }: RecordListActionSkeletonProps) => (
+	<View className={cn(recordListAction, className)}>{children ?? <Bone className={recordListActionBone} />}</View>
+);
+
+export const RecordListItemSkeleton = ({ className, children }: RecordListItemSkeletonProps) => {
+	const { lead, action, content, beside } = slotsOf(children, RecordListLeadSkeleton, RecordListActionSkeleton);
+	if (!beside) {
+		return <View className={cn(recordListItem, 'flex-row', className)}>{children}</View>;
+	}
+	return (
+		<View className={cn(recordListSlotted, 'flex-row', className)}>
+			{lead}
+			<View className={cn(recordListItem, 'flex-row', recordListItemBeside)}>{content}</View>
+			{action}
+		</View>
+	);
+};
 
 /** The title's bone: a 15 px text line in the title's own box. */
 export const RecordListTitleSkeleton = ({ width = 'w-2/3', className }: RecordListTitleSkeletonProps) => (

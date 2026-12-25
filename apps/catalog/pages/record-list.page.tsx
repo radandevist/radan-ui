@@ -1,5 +1,7 @@
+import { Button } from '@radandevist/radan-ui/button';
 import { DataTable, type DataTableColumn } from '@radandevist/radan-ui/data-table';
 import { RecordList } from '@radandevist/radan-ui/record-list';
+import { ResponsiveMenu } from '@radandevist/radan-ui/responsive-menu';
 import { useState } from 'react';
 
 // A catalog page: the phone list in each of its states (pressable, static, long title, no status, no details, French text
@@ -118,6 +120,84 @@ const Pressable = () => {
 	);
 };
 
+// Only with ?fixtures. A checkbox before the row, a menu after it: both beside the row's button, never in it.
+const Beside = ({ onPress }: { onPress?: (code: string) => void }) => {
+	const [picked, setPicked] = useState<readonly string[]>(['V-117']);
+	const toggle = (code: string) =>
+		setPicked((now) => (now.includes(code) ? now.filter((c) => c !== code) : [...now, code]));
+	return (
+		<RecordList>
+			{sales.slice(0, 3).map((sale) => (
+				<RecordList.Item key={sale.code} onPress={onPress && (() => onPress(sale.code))}>
+					<RecordList.Lead>
+						<input
+							type="checkbox"
+							aria-label={`Sélectionner ${sale.code}`}
+							className="size-4 accent-primary"
+							checked={picked.includes(sale.code)}
+							onChange={() => toggle(sale.code)}
+						/>
+					</RecordList.Lead>
+					<RecordList.Title>
+						{sale.code} · {sale.item}
+					</RecordList.Title>
+					<RecordList.Status>
+						<Pill tone={sale.tone}>{sale.status}</Pill>
+					</RecordList.Status>
+					<RecordList.Details>
+						{sale.who} · {sale.total} · {sale.date}
+					</RecordList.Details>
+					<RecordList.Action>
+						<ResponsiveMenu value="" onChange={() => {}} align="end">
+							<ResponsiveMenu.Trigger
+								render={<Button variant="ghost" size="icon-sm" accessibilityLabel={`Actions de ${sale.code}`} />}
+							>
+								…
+							</ResponsiveMenu.Trigger>
+							<ResponsiveMenu.Content title={`Actions de ${sale.code}`}>
+								<ResponsiveMenu.Title />
+								<ResponsiveMenu.Option value="cancel">
+									<ResponsiveMenu.Option.Label>Annuler la vente</ResponsiveMenu.Option.Label>
+								</ResponsiveMenu.Option>
+							</ResponsiveMenu.Content>
+						</ResponsiveMenu>
+					</RecordList.Action>
+				</RecordList.Item>
+			))}
+		</RecordList>
+	);
+};
+
+const BesideSections = () => {
+	const [opened, setOpened] = useState('aucune');
+	return (
+		<>
+			<Section title="Lead and Action beside a pressable row">
+				<div data-demo="beside">
+					<Beside onPress={setOpened} />
+				</div>
+				<p className="mt-2 text-xs text-muted-foreground">Vente choisie : {opened}</p>
+			</Section>
+			<Section title="Lead and Action beside a static row">
+				<Beside />
+			</Section>
+			<Section title="Their skeletons">
+				<RecordList.Skeleton>
+					{['w-2/3', 'w-1/2', 'w-3/4'].map((width) => (
+						<RecordList.Item.Skeleton key={width}>
+							<RecordList.Lead.Skeleton />
+							<RecordList.Title.Skeleton width={width} />
+							<RecordList.Status.Skeleton />
+							<RecordList.Details.Skeleton />
+							<RecordList.Action.Skeleton />
+						</RecordList.Item.Skeleton>
+					))}
+				</RecordList.Skeleton>
+			</Section>
+		</>
+	);
+};
+
 const RecordListPage = () => (
 	<main className="mx-auto max-w-3xl p-6">
 		<h1 className="mb-6 text-xl font-semibold">RecordList</h1>
@@ -220,6 +300,8 @@ const RecordListPage = () => (
 				</DataTable.Cards>
 			</DataTable>
 		</Section>
+		{/* Only with ?fixtures: the visual baselines of this page stay as they are. */}
+		{new URLSearchParams(location.search).has('fixtures') && <BesideSections />}
 	</main>
 );
 
