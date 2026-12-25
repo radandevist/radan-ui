@@ -1,5 +1,29 @@
 # @radandevist/radan-ui
 
+## 0.28.0
+
+### Minor Changes
+
+- [#181](https://github.com/radandevist/radan-ui/pull/181) [`e4cab85`](https://github.com/radandevist/radan-ui/commit/e4cab85b8e212cb4f4612e676f8e6e6fc3eafa90) Thanks [@radandevist](https://github.com/radandevist)! - `DataTable`: put a "select all" checkbox in a header with the `lead` of a column; pass any `div` prop to `DataTable.Head` and `DataTable.Body`; leave the totals row out of the skeleton with `totals={false}` and give it a `className`. The table's inner layers no longer compete with the page's.
+
+- [#181](https://github.com/radandevist/radan-ui/pull/181) [`e4cab85`](https://github.com/radandevist/radan-ui/commit/e4cab85b8e212cb4f4612e676f8e6e6fc3eafa90) Thanks [@radandevist](https://github.com/radandevist)! - `RecordList`: put a checkbox before a row with `RecordList.Lead` and a menu or a switch after it with `RecordList.Action`, on the web and on native. Both stand outside the row's button, and each has its skeleton.
+
+- [#177](https://github.com/radandevist/radan-ui/pull/177) [`6500c47`](https://github.com/radandevist/radan-ui/commit/6500c477885a292fa462ef3f17f2dad78d29c1f2) Thanks [@radandevist](https://github.com/radandevist)! - Set `--sheet-layer` on `:root` to choose the z-index of `Sheet` (with its backdrop) and of `ResponsiveMenu`, for example to open them above your own drawer. Set `--menu-layer` too to give the `ResponsiveMenu` dropdown its own. Both stay at 50 by default.
+
+- [#192](https://github.com/radandevist/radan-ui/pull/192) [`aa2566a`](https://github.com/radandevist/radan-ui/commit/aa2566acd8388afd2f522b489544d74ca3a6da6c) Thanks [@radandevist](https://github.com/radandevist)! - New binding rule, `docs/rules/table-scroll.md`: on a table page the page scrolls, never the table, which only scrolls sideways. `tableScrollProblems(page)`, in `@radandevist/radan-ui/qa`, checks it on an app's own pages with Playwright.
+
+### Patch Changes
+
+- [#192](https://github.com/radandevist/radan-ui/pull/192) [`aa2566a`](https://github.com/radandevist/radan-ui/commit/aa2566acd8388afd2f522b489544d74ca3a6da6c) Thanks [@radandevist](https://github.com/radandevist)! - New binding rule, `docs/rules/choosing-in-a-list.md`: choosing in a list that can grow is a server search with chips, never a list of checkboxes.
+
+- [#179](https://github.com/radandevist/radan-ui/pull/179) [`a7d2385`](https://github.com/radandevist/radan-ui/commit/a7d2385da8f7ef323168360b3456c278e615a164) Thanks [@radandevist](https://github.com/radandevist)! - Document the options of `PhoneTopBar`, `ResponsiveMenu`, `PageBack`, `Sheet`, `Disclosure`, `Collapse` and the TanStack adapter in their contracts, so the docs site can show the explanations; their part types are now exported.
+
+- [#184](https://github.com/radandevist/radan-ui/pull/184) [`f9d7a96`](https://github.com/radandevist/radan-ui/commit/f9d7a96e3ac91462e69684531f12c17ed5e75161) Thanks [@radandevist](https://github.com/radandevist)! - Document the options of the `Bone` family and `LoadGuard` in their contracts, so the docs site can show the explanations; `BoneTextLine` and `LoadGuard` option types are now exported.
+
+- [#188](https://github.com/radandevist/radan-ui/pull/188) [`64d3e09`](https://github.com/radandevist/radan-ui/commit/64d3e0909c0abcbe5484ce6acd4f818c3c9dd3a6) Thanks [@radandevist](https://github.com/radandevist)! - Page transitions: a popstate that keeps the URL, or a real swipe after a back that did nothing, no longer leaks into the next navigation; `markAppTraversal` and `markBackToParent` return a token that `clearMarks` and `clearBackToParent` now act on (called with no token they still do nothing).
+
+- [#189](https://github.com/radandevist/radan-ui/pull/189) [`8a899a4`](https://github.com/radandevist/radan-ui/commit/8a899a4bdc107e461f86267010994273a084709f) Thanks [@radandevist](https://github.com/radandevist)! - Binding rules: add the page-skeleton, morph (Motion) and detail-page back-arrow rules to `docs/rules`.
+
 ## 0.27.3
 
 ### Patch Changes
