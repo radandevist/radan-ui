@@ -149,19 +149,20 @@ test('right to left: the rail is on the right, the panel slides under it', async
 	await page.evaluate(() => (document.documentElement.dir = 'rtl'));
 	expect((await box(page, 'rail')).x).toBe(1440 - 56);
 	expect((await box(page, 'main')).width).toBe(1440 - 303);
-	const widths = await page.getByRole('button', { name: 'Side panel' }).evaluate(async (toggle: HTMLElement) => {
+	// The panel itself moves, from its place to under the rail: the page must not just cover it.
+	const lefts = await page.getByRole('button', { name: 'Side panel' }).evaluate(async (toggle: HTMLElement) => {
 		toggle.click();
 		const seen: number[] = [];
-		const main = document.querySelector('main')!;
+		const panel = document.querySelector('[data-slot=app-shell-panel]')!;
 		while (seen.at(-1) !== innerWidth - 56 && seen.length < 200) {
 			await new Promise((resolve) => requestAnimationFrame(resolve));
-			seen.push(main.getBoundingClientRect().width);
+			seen.push(panel.getBoundingClientRect().left);
 		}
 		return seen;
 	});
-	expect(widths.at(-1)).toBe(1440 - 56);
-	// Some frames in between: it slides.
-	expect(widths.filter((width) => width > 1440 - 303 && width < 1440 - 56).length).toBeGreaterThan(1);
+	expect(lefts.at(-1)).toBe(1440 - 56);
+	expect(lefts.filter((left) => left > 1440 - 303 && left < 1440 - 56).length).toBeGreaterThan(1);
+	expect((await box(page, 'main')).width).toBe(1440 - 56);
 });
 
 test('a long page prints whole, without the rail and the panel', async ({ page }) => {
