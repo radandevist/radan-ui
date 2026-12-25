@@ -120,9 +120,10 @@ const problems = [
 	// A page that is not a slug while its folder is catalogued under another slug is an orphan (menu, order and check-output skip it).
 	...written.flatMap((w) => {
 		const slug = slugs.find((s) => entryOf(s) === entryOf(w));
-		return slug && !slugs.includes(w)
-			? [`Docs page components/${w}.mdx must be named ${slug}.mdx (the catalogue slug), or deleted.`]
-			: [];
+		if (slug && !slugs.includes(w)) {
+			return [`Docs page components/${w}.mdx must be named ${slug}.mdx (the catalogue slug), or deleted.`];
+		}
+		return [];
 	}),
 	// Every catalogue slug has its page (the folder message above covers the first slug of each folder).
 	...slugs
