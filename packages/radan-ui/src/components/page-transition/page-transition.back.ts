@@ -16,7 +16,7 @@ export type BackNavigation = {
  * Where the arrow goes: back the way the browser does when the app has history (the screen behind keeps its scroll and
  * its filters), else to the parent, replacing the entry (a deep link, a reload). Marks the navigation so the page
  * transition knows its direction. Synchronous, ShopKartOS's: a back returns nothing, the parent navigation's promise is
- * handed back as it is, and a mark is cleared only by the next transition (no rollback when the navigation fails).
+ * handed back as it is, and a mark is cleared by the next transition, by its own token (`clearMarks`) or by a user-initiated traversal (no rollback when the navigation fails).
  */
 export const goBack = ({ canGoBack, back, toParent }: BackNavigation): Promise<void> | void => {
 	if (canGoBack) {

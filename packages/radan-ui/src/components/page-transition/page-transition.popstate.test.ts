@@ -7,7 +7,12 @@ import { resetMarksForTests } from './page-transition.marks';
 
 // Browsers without the Navigation API: popstate is the traversal event (its own file: the install is module state).
 const place = (path: string, index: number): Place => ({ path, index, overlay: false });
-const location = { pathname: '/a/1', search: '' };
+const location = { pathname: '/a', search: '' };
+// The router's push: the URL changes, no popstate.
+const history = {
+	pushState: (_state: null, _title: string, url: string) => void (location.pathname = url),
+	replaceState: (_state: null, _title: string, url: string) => void (location.pathname = url),
+};
 let visits = 0;
 // A traversal the router sees: the URL changed.
 const swipe = () => {
@@ -17,7 +22,7 @@ const swipe = () => {
 const begin = () => beginPageTransition(place('/a/1', 2), place('/a', 1));
 
 beforeAll(() => {
-	vi.stubGlobal('window', Object.assign(new EventTarget(), { location }));
+	vi.stubGlobal('window', Object.assign(new EventTarget(), { location, history }));
 	vi.stubGlobal('document', { documentElement: { dataset: {} }, startViewTransition: () => {} });
 	vi.stubGlobal('matchMedia', () => ({ matches: false }));
 	vi.stubGlobal('localStorage', { getItem: () => 'ios', setItem: () => {} });
@@ -46,7 +51,7 @@ describe('on popstate', () => {
 		expect(begin()).toBe('back');
 	});
 
-	// ShopKartOS as it is (the S2 hardening drops a mark a second traversal cannot own).
+	// Without the Navigation API nothing tells the arrow's traversal from a later swipe.
 	it('lends the mark to a later swipe (arrow, popstate, 1.6 s, popstate)', () => {
 		vi.useFakeTimers();
 		goBack({ canGoBack: true, back: () => {}, toParent: () => {} });
@@ -66,5 +71,12 @@ describe('on popstate', () => {
 		swipe();
 		window.dispatchEvent(new Event('popstate'));
 		expect(begin()).toBe('back');
+	});
+
+	it('counts a swipe back to a URL the router pushed away from (boot /a, push /a/1, swipe back)', () => {
+		window.history.pushState(null, '', '/a/1');
+		location.pathname = '/a';
+		window.dispatchEvent(new Event('popstate'));
+		expect(begin()).toBeUndefined();
 	});
 });

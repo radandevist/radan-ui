@@ -25,16 +25,16 @@ export const markBackToParent = () => (pending.toParent = ++tokens);
 /** A history traversal the app starts itself (the arrow, the sheet's close): it gets the app transition even on iOS. Returns the mark's token. */
 export const markAppTraversal = () => (pending.appStarted = ++tokens);
 
-/** Drops the parent mark `markBackToParent` returned, unless a later call re-armed it (then the later one owns it). */
-export const clearBackToParent = (token: number) => {
-	if (pending.toParent === token) {
+/** Drops the parent mark `markBackToParent` returned, unless a later call re-armed it (then the later one owns it). With no token it does nothing, as before tokens existed. */
+export const clearBackToParent = (token?: number) => {
+	if (token !== undefined && pending.toParent === token) {
 		pending.toParent = 0;
 	}
 };
 
-/** Drops the app mark `markAppTraversal` returned, unless a later call re-armed it (then the later one owns it). */
-export const clearMarks = (token: number) => {
-	if (pending.appStarted === token) {
+/** Drops the app mark `markAppTraversal` returned, unless a later call re-armed it (then the later one owns it). With no token it does nothing, as before tokens existed. */
+export const clearMarks = (token?: number) => {
+	if (token !== undefined && pending.appStarted === token) {
 		pending.appStarted = 0;
 	}
 };
@@ -44,6 +44,17 @@ const where = () => (window.location ? window.location.pathname + window.locatio
 /** The browser listeners that arm the flags above. Call once, only where view transitions exist. */
 export const listenForTraversals = () => {
 	let last = where();
+	// The URL on screen after every navigation, the router's pushes and replaces included, not only after popstates.
+	for (const method of ['pushState', 'replaceState'] as const) {
+		const original = window.history?.[method];
+		if (original) {
+			window.history[method] = function (this: History, ...args: Parameters<History[typeof method]>) {
+				const result = original.apply(this, args);
+				last = where();
+				return result;
+			};
+		}
+	}
 	window.addEventListener(
 		'popstate',
 		() => {

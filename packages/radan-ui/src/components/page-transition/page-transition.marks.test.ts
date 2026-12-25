@@ -12,7 +12,7 @@ import {
 } from './page-transition.marks';
 
 // The marks are ShopKartOS's (spec §11.1, S1): popstate always, `navigate` only to unset or to report the browser's own
-// animation, no expiry, no rollback, flags cleared only by the next transition. This file installs the browser listeners
+// animation, no expiry, no rollback; a flag is cleared by the next transition, by its own token (`clearMarks`), or by a user-initiated traversal. This file installs the browser listeners
 // once (module state) on a stand-in window WITH the Navigation API; page-transition.popstate.test.ts has none.
 const IPHONE = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', maxTouchPoints: 5 };
 const place = (path: string, index: number): Place => ({ path, index, overlay: false });
@@ -60,8 +60,8 @@ describe('on iOS, a traversal the app did not start is left to Safari', () => {
 		expect(begin()).toBe('back');
 	});
 
-	// ShopKartOS as it is: nothing confirms the traversal, so an unconfirmed mark is lent to the next one (the S2 hardening).
-	it('lends an unconfirmed mark (a back() that did nothing) to the next traversal', () => {
+	// A traversal the browser does not flag as the user's (no `userInitiated`): nothing tells it from the app's own back.
+	it('lends a mark whose back() did nothing to a later traversal not initiated by the user', () => {
 		vi.useFakeTimers();
 		goBack({ canGoBack: true, back: () => {}, toParent: () => {} });
 		vi.advanceTimersByTime(5000);
@@ -69,10 +69,9 @@ describe('on iOS, a traversal the app did not start is left to Safari', () => {
 		expect(begin()).toBe('back');
 	});
 
-	it('does not lend a stale mark to a real swipe under 1.5 s later (userInitiated)', () => {
+	it('does not lend a stale mark to a real swipe, however soon (userInitiated)', () => {
 		vi.useFakeTimers();
 		goBack({ canGoBack: true, back: () => {}, toParent: () => {} });
-		vi.advanceTimersByTime(1000);
 		navigate({ navigationType: 'traverse', userInitiated: true });
 		window.dispatchEvent(new Event('popstate'));
 		expect(begin()).toBeUndefined();
@@ -129,6 +128,20 @@ describe('mark tokens', () => {
 		expect(begin()).toBe('back');
 	});
 
+	it('does nothing without a token (the call as it was before tokens)', () => {
+		markBackToParent();
+		clearBackToParent();
+		markAppTraversal();
+		clearMarks();
+		expect(begin()).toBe('back');
+		swipe();
+		expect(begin()).toBeUndefined();
+		markAppTraversal();
+		clearMarks();
+		swipe();
+		expect(begin()).toBe('back');
+	});
+
 	it('clears the mark of the token it was given', () => {
 		clearBackToParent(markBackToParent());
 		clearMarks(markAppTraversal());
@@ -142,5 +155,6 @@ describe('installPageTransitions', () => {
 		const add = vi.spyOn(window, 'addEventListener');
 		installPageTransitions();
 		expect(add).not.toHaveBeenCalled();
+		add.mockRestore();
 	});
 });
