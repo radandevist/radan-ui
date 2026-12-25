@@ -117,15 +117,17 @@ const problems = [
 					`The catalogue lists « ${names[i]} » but src/components/${entryOf(s)} does not exist: fix or remove it in catalogue.ts.`,
 				],
 	),
-	// A page named after the folder instead of the slug (the adapter) is an orphan: the menu and the order skip it.
+	// A page that is not a slug while its folder is catalogued under another slug is an orphan (menu, order and check-output skip it).
 	...written.flatMap((w) => {
-		const slug = slugs.find((s) => entryOf(s) === w);
-		return slug && slug !== w ? [`Docs page components/${w}.mdx must be named ${slug}.mdx (the catalogue slug).`] : [];
+		const slug = slugs.find((s) => entryOf(s) === entryOf(w));
+		return slug && !slugs.includes(w)
+			? [`Docs page components/${w}.mdx must be named ${slug}.mdx (the catalogue slug), or deleted.`]
+			: [];
 	}),
-	// Every page is a catalogue slug (the folder message above already covers a component without any entry).
-	...written
-		.filter((w) => !slugs.includes(w) && !slugs.some((s) => entryOf(s) === w) && !folders.includes(entryOf(w)))
-		.map((w) => `Docs page components/${w}.mdx is not a slug of the catalogue: rename or delete it.`),
+	// Every catalogue slug has its page (the folder message above covers the first slug of each folder).
+	...slugs
+		.filter((s) => !written.includes(s) && slugs.find((o) => entryOf(o) === entryOf(s)) !== s)
+		.map((s) => `The catalogue slug « ${s} » has no docs page: add apps/docs/content/docs/components/${s}.mdx.`),
 	...written
 		.filter((w) => !meta.includes(w))
 		.map((w) => `Page « ${w} » is not in \`pages\` of apps/docs/content/docs/components/meta.json: add it.`),
