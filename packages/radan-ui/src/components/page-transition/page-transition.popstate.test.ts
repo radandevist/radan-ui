@@ -7,11 +7,17 @@ import { resetMarksForTests } from './page-transition.marks';
 
 // Browsers without the Navigation API: popstate is the traversal event (its own file: the install is module state).
 const place = (path: string, index: number): Place => ({ path, index, overlay: false });
-const swipe = () => window.dispatchEvent(new Event('popstate'));
+const location = { pathname: '/a/1', search: '' };
+let visits = 0;
+// A traversal the router sees: the URL changed.
+const swipe = () => {
+	location.search = `?${++visits}`;
+	window.dispatchEvent(new Event('popstate'));
+};
 const begin = () => beginPageTransition(place('/a/1', 2), place('/a', 1));
 
 beforeAll(() => {
-	vi.stubGlobal('window', new EventTarget());
+	vi.stubGlobal('window', Object.assign(new EventTarget(), { location }));
 	vi.stubGlobal('document', { documentElement: { dataset: {} }, startViewTransition: () => {} });
 	vi.stubGlobal('matchMedia', () => ({ matches: false }));
 	vi.stubGlobal('localStorage', { getItem: () => 'ios', setItem: () => {} });
@@ -47,6 +53,18 @@ describe('on popstate', () => {
 		swipe();
 		vi.advanceTimersByTime(1600);
 		swipe();
+		expect(begin()).toBe('back');
+	});
+
+	it('ignores a popstate that keeps pathname and search (hash only, Safari load): it never leaves a traversal behind', () => {
+		window.dispatchEvent(new Event('popstate'));
+		expect(beginPageTransition(place('/a', 1), place('/a/1', 2))).toBe('push');
+	});
+
+	it('still lets the arrow through when a hash popstate arrives meanwhile', () => {
+		goBack({ canGoBack: true, back: () => {}, toParent: () => {} });
+		swipe();
+		window.dispatchEvent(new Event('popstate'));
 		expect(begin()).toBe('back');
 	});
 });
