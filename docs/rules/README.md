@@ -22,7 +22,8 @@ holds the rule in full.
   the mobile web (shared system only, header follows the shown page, stale swaps dropped, never-infinite loading), each
   with the bug that taught it and the test that enforces it. [`navigation.md`](./navigation.md)
 - **One frame around every page: `AppShell`** — rail 56 px, panel 247 px, bar 68 px from `md`; `Main` is the only scroller; the
-  skeleton has the same boxes; every link can be reached at every width. [`app-shell.md`](./app-shell.md)
+  skeleton has the same boxes; below `md` the menu is `AppShell.Drawer`, with the same rail and panel; every link can be
+  reached at every width. [`app-shell.md`](./app-shell.md)
 - **Forms in a drawer, never a modal** — right drawer from `md`, bottom sheet below, sticky footer; modals only for
   confirmations. [`forms-in-drawer.md`](./forms-in-drawer.md)
 - **Choosing in a list that can grow: a search with chips** — roles, members, organisations: an autocomplete that searches on

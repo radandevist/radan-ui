@@ -145,3 +145,30 @@ export type AppShellPanelItemSkeletonProps = AppShellSkeletonLineProps & {
 	/** What follows the text: `AppShell.Panel.Count.Skeleton`. */
 	children?: ReactNode;
 };
+
+/**
+ * The phone navigation: a drawer on the left, below md, with the same `AppShell.Rail` and `AppShell.Panel` as the frame,
+ * lines 44 px high. It follows the finger. Tapping outside, Escape, the system Back or a swipe left closes it. Nothing is
+ * drawn before it opens. From md it is gone, and closes if the window grows past it.
+ */
+export type AppShellDrawerProps = {
+	/** Whether the drawer is open. Open it from `PhoneTopBar.Menu`. */
+	open: boolean;
+	/** Called with the next state: the drawer asks to open (an edge swipe) or to close. */
+	onOpenChange: (open: boolean) => void;
+	/** The name of the drawer, said by a screen reader ("Navigation"). */
+	'aria-label': string;
+	/**
+	 * The name of the close button, shown only to a keyboard user. Translate it in the app.
+	 * @default 'Close'
+	 */
+	closeLabel?: string;
+	/**
+	 * Whether a swipe from the left edge opens the drawer. Turn it off on a page where the back arrow takes the menu
+	 * button's place (a detail page): the left edge is for going back there. The menu button always opens the drawer.
+	 * @default true
+	 */
+	edgeSwipe?: boolean;
+	/** The same `AppShell.Rail` and `AppShell.Panel` as in the frame. A link inside closes the drawer. */
+	children?: ReactNode;
+};

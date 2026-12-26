@@ -308,7 +308,8 @@ hairline: pass `isScrolledPast(y, HEADER_BORDER_THRESHOLD)` from the screen's `o
 #### AppShell (web)
 
 `@radandevist/radan-ui/app-shell`: the frame around every page, as a compound: `Rail`, `Panel`, `Body`, `TopBar`, `PanelToggle`
-and `Main`, with a skeleton of the same boxes for each part. `panelOpen` is controlled, links come through `render`. What is
+and `Main`, with a skeleton of the same boxes for each part, and `Drawer`, the phone menu: the same rail and panel in a drawer on
+the left that follows the finger (an edge swipe opens it; it never writes to the history). `panelOpen` is controlled, links come through `render`. What is
 fixed and what your app keeps: `docs/rules/app-shell.md`. Props and example:
 [the docs page](https://radandevist.github.io/radan-ui/components/app-shell).
 

@@ -12,6 +12,10 @@ export const sheetBackdrop =
 export const sheetPopup =
 	'fixed inset-x-0 bottom-0 z-(--sheet-layer,50) flex flex-col rounded-t-[22px] [--sheet-surface:var(--color-background)] bg-(--sheet-surface) p-[6px_8px_calc(12px+env(safe-area-inset-bottom))] text-foreground shadow-[0_-12px_40px_-12px_rgb(0_0_0/30%)] outline-none transition-[translate,opacity] duration-[var(--duration-sheet-enter,320ms)] ease-[var(--surface-ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:translate-y-full data-ending-style:duration-[var(--duration-sheet-exit,200ms)] data-ending-style:ease-[var(--surface-ease-exit,cubic-bezier(0.4,0,1,1))] data-starting-style:translate-y-full motion-reduce:duration-120 motion-reduce:data-ending-style:translate-y-0 motion-reduce:data-ending-style:opacity-0 motion-reduce:data-ending-style:duration-100 motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-starting-style:opacity-0';
 
+/** `side="left"`: a drawer on the left, full height, closed by a drag left. The app gives the skin (`bg-*`, corners, shadow). */
+export const sheetPopupLeft =
+	'fixed inset-y-0 left-0 z-(--sheet-layer,50) flex max-w-[calc(100vw-48px)] touch-pan-y overflow-hidden outline-none **:touch-pan-y transition-[translate,opacity] duration-[var(--duration-nav-enter,320ms)] ease-[var(--surface-ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:-translate-x-full data-ending-style:duration-[var(--duration-nav-exit,200ms)] data-ending-style:ease-[var(--surface-ease-exit,cubic-bezier(0.4,0,1,1))] data-starting-style:-translate-x-full motion-reduce:duration-120 motion-reduce:data-ending-style:translate-x-0 motion-reduce:data-ending-style:opacity-0 motion-reduce:data-ending-style:duration-100 motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-starting-style:opacity-0';
+
 /** The grab zone: spans the sheet's width, a 4 px bar alone is too thin to catch. */
 export const sheetGrab = '-mx-2 -mt-1.5 shrink-0 touch-none pt-2.5 pb-1.5 select-none';
 export const sheetHandle = 'mx-auto h-1 w-9 rounded-full bg-border';

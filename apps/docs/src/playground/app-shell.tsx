@@ -110,6 +110,11 @@ export default definePlayground({
 			'    </AppShell.TopBar>',
 			'    <AppShell.Main className="p-5">{page}</AppShell.Main>',
 			'  </AppShell.Body>',
+			'  {/* Below md: the same rail and panel, in a drawer */}',
+			'  <AppShell.Drawer open={menu} onOpenChange={setMenu} aria-label="Navigation" closeLabel="Close">',
+			'    <Rail />',
+			...(panel ? ['    <Panel />'] : []),
+			'  </AppShell.Drawer>',
 			'</AppShell>',
 		].join('\n');
 	},

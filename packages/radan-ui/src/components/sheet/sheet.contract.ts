@@ -55,7 +55,14 @@ export type SheetContentProps = {
  * What only the web `Sheet.Content` takes.
  * @platform web
  */
-export type SheetContentWebOnlyProps = Omit<ComponentPropsWithoutRef<'div'>, keyof SheetContentProps>;
+export type SheetContentWebOnlyProps = Omit<ComponentPropsWithoutRef<'div'>, keyof SheetContentProps> & {
+	/**
+	 * Where the surface comes from. `left` is a full-height drawer: no handle, no scroll box of its own, closed by a swipe
+	 * left; the app gives it a background and its content. Left to right only.
+	 * @default 'bottom'
+	 */
+	side?: 'bottom' | 'left';
+};
 
 /**
  * What only the native `Sheet.Content` takes.

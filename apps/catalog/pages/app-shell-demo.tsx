@@ -4,8 +4,14 @@ import { BoneText } from '@radandevist/radan-ui/bone-text';
 import { BoneTextLine } from '@radandevist/radan-ui/bone-text-line';
 import { DataTable, type DataTableColumn } from '@radandevist/radan-ui/data-table';
 import { PhoneTopBar } from '@radandevist/radan-ui/phone-top-bar';
-import { Sheet } from '@radandevist/radan-ui/sheet';
+import { Slider } from '@radandevist/radan-ui/slider';
 import { type ReactNode, useState } from 'react';
+
+declare global {
+	interface Window {
+		closes?: number;
+	}
+}
 
 const Icon = ({ d }: { d: string }) => (
 	<svg
@@ -27,34 +33,36 @@ const paths = {
 		'M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 17H3V6h10v11H9M15 17h-2M13 9h5l3 4v4h-2',
 	cog: 'M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3',
 };
-const LONG = 'Deliveries waiting for a second signature';
+/** `?lang=fr` draws the demo in French, for screenshots of an app in French; the tests read the English. */
+const t = (en: string, fr: string) => (new URLSearchParams(location.search).get('lang') === 'fr' ? fr : en);
+const LONG = t('Deliveries waiting for a second signature', 'Livraisons en attente de deuxième signature');
 const groups = [
 	{
-		title: 'Orders',
+		title: t('Orders', 'Commandes'),
 		items: [
-			{ to: 'all', label: 'All orders', count: 128, active: true },
-			{ to: 'check', label: 'To check', count: 3 },
+			{ to: 'all', label: t('All orders', 'Toutes les commandes'), count: 128, active: true },
+			{ to: 'check', label: t('To check', 'À vérifier'), count: 3 },
 			{ to: 'signature', label: LONG, count: 1204 },
 		],
 	},
 	{
-		title: 'Follow-up after the delivery',
+		title: t('Follow-up after the delivery', 'Suivi après la livraison'),
 		items: [
-			{ to: 'late', label: 'Late', count: 0 },
-			{ to: 'archive', label: 'Archive' },
+			{ to: 'late', label: t('Late', 'En retard'), count: 0 },
+			{ to: 'archive', label: t('Archive', 'Archives') },
 		],
 	},
 ];
 const sections = [
-	{ to: 'home', label: 'Home', icon: paths.home },
-	{ to: 'orders', label: 'Orders, 3 to check', icon: paths.box, active: true, badge: 3 },
-	{ to: 'deliveries', label: 'Deliveries', icon: paths.truck },
-	{ to: 'settings', label: 'Settings', icon: paths.cog },
+	{ to: 'home', label: t('Home', 'Accueil'), icon: paths.home },
+	{ to: 'orders', label: t('Orders, 3 to check', 'Commandes, 3 à vérifier'), icon: paths.box, active: true, badge: 3 },
+	{ to: 'deliveries', label: t('Deliveries', 'Livraisons'), icon: paths.truck },
+	{ to: 'settings', label: t('Settings', 'Réglages'), icon: paths.cog },
 ];
 
 const Rail = ({ className }: { className?: string }) => (
-	<AppShell.Rail aria-label="Sections" className={className}>
-		<AppShell.Rail.Home aria-label="Example app" href="#home">
+	<AppShell.Rail aria-label={t('Sections', 'Rubriques')} className={className}>
+		<AppShell.Rail.Home aria-label={t('Example app', 'Application d’exemple')} href="#home">
 			E
 		</AppShell.Rail.Home>
 		{sections.map(({ to, label, icon, active, badge }) => (
@@ -83,8 +91,12 @@ const Links = () =>
 const Bar = ({ onToggle, children }: { onToggle?: () => void; children?: ReactNode }) => (
 	<AppShell.TopBar>
 		{children}
-		{onToggle && <AppShell.PanelToggle aria-label="Side panel" onClick={onToggle} />}
-		<PhoneTopBar.Title path="/orders" fallback="All orders" pageName="Orders" />
+		{onToggle && <AppShell.PanelToggle aria-label={t('Side panel', 'Panneau latéral')} onClick={onToggle} />}
+		<PhoneTopBar.Title
+			path="/orders"
+			fallback={t('All orders', 'Toutes les commandes')}
+			pageName={t('Orders', 'Commandes')}
+		/>
 		<PhoneTopBar.Actions>
 			<span className="flex size-9 items-center justify-center rounded-full bg-secondary text-xs">AB</span>
 		</PhoneTopBar.Actions>
@@ -93,10 +105,13 @@ const Bar = ({ onToggle, children }: { onToggle?: () => void; children?: ReactNo
 
 const Text = ({ lines = 3 }: { lines?: number }) => (
 	<>
-		<h1 className="mb-4 text-2xl font-semibold">All orders</h1>
+		<h1 className="mb-4 text-2xl font-semibold">{t('All orders', 'Toutes les commandes')}</h1>
 		{Array.from({ length: lines }, (_, i) => (
 			<p key={i} className="mb-3 text-sm text-muted-foreground">
-				Line {i + 1} of the page. The page scrolls, the rail, the panel and the bar stay.
+				{t(
+					`Line ${i + 1} of the page. The page scrolls, the rail, the panel and the bar stay.`,
+					`Ligne ${i + 1} de la page. La page défile, le menu, le panneau et la barre restent.`,
+				)}
 			</p>
 		))}
 	</>
@@ -163,28 +178,92 @@ const Table = () => (
 	</DataTable>
 );
 
-/** One full-screen frame, as an app has it. Until the library has a phone drawer, the app opens its own: here a sheet. */
-const Full = ({ closed = false, children }: { closed?: boolean; children: ReactNode }) => {
+/** One full-screen frame, as an app has it, with its phone drawer. `edgeSwipe` off is a detail page. */
+const Full = ({
+	closed = false,
+	edgeSwipe = true,
+	children,
+}: {
+	closed?: boolean;
+	edgeSwipe?: boolean;
+	children: ReactNode;
+}) => {
 	const [open, setOpen] = useState(!closed);
 	const [menu, setMenu] = useState(false);
 	return (
 		<AppShell panelOpen={open}>
 			<Rail />
-			<AppShell.Panel aria-label="Orders">
+			<AppShell.Panel aria-label={t('Orders', 'Commandes')}>
 				<Links />
 			</AppShell.Panel>
 			<AppShell.Body>
 				<Bar onToggle={() => setOpen(!open)}>
-					<PhoneTopBar.Menu label="Open navigation" onPress={() => setMenu(true)} expanded={menu} />
+					<PhoneTopBar.Menu
+						label={t('Open navigation', 'Ouvrir la navigation')}
+						onPress={() => setMenu(true)}
+						expanded={menu}
+					/>
 				</Bar>
 				<AppShell.Main className="p-5">{children}</AppShell.Main>
 			</AppShell.Body>
-			<Sheet open={menu} onOpenChange={setMenu}>
-				<Sheet.Content title="Navigation">
+			<AppShell.Drawer
+				open={menu}
+				onOpenChange={(next) => {
+					window.closes = (window.closes ?? 0) + (next ? 0 : 1);
+					setMenu(next);
+				}}
+				aria-label={t('Navigation', 'Navigation')}
+				closeLabel={t('Close', 'Fermer')}
+				edgeSwipe={edgeSwipe}
+			>
+				<Rail />
+				<AppShell.Panel aria-label={t('Orders', 'Commandes')}>
 					<Links />
-				</Sheet.Content>
-			</Sheet>
+				</AppShell.Panel>
+			</AppShell.Drawer>
 		</AppShell>
+	);
+};
+
+/** What the edge swipe must leave alone: a box that scrolls sideways, a slider, a paragraph to select. */
+const Guards = () => {
+	const [alert, setAlert] = useState(false);
+	return (
+		<>
+			<button
+				type="button"
+				data-testid="alert-open"
+				className="mb-4 rounded border border-border px-3 py-2"
+				onClick={() => setAlert(true)}
+			>
+				Delete
+			</button>
+			{alert && (
+				<div role="alertdialog" aria-label="Delete?" className="fixed inset-x-10 top-40 z-50 bg-background p-4">
+					Delete?
+				</div>
+			)}
+			{/* Pulled left by the slider's own 16 px padding: its touch area then starts under the 24 px edge band. */}
+			<div data-testid="library-slider" className="-ml-4 mb-4">
+				<Slider accessibilityLabel="Volume" defaultValue={50}>
+					<Slider.Track>
+						<Slider.Range />
+						<Slider.Thumb />
+					</Slider.Track>
+				</Slider>
+			</div>
+
+			<div data-testid="sideways" className="mb-4 h-16 overflow-x-auto rounded border border-border">
+				<div className="w-[900px] p-2 text-sm">
+					A wide strip that scrolls sideways, from the very edge of the window.
+				</div>
+			</div>
+			<input data-testid="slider" type="range" className="mb-4 w-full" aria-label="Amount" />
+			<p data-testid="selectable" className="mb-4 text-sm">
+				A paragraph a finger can select.
+			</p>
+			<Text lines={60} />
+		</>
 	);
 };
 
@@ -195,7 +274,7 @@ const Full = ({ closed = false, children }: { closed?: boolean; children: ReactN
 const Broken = ({ panel }: { panel: string }) => (
 	<AppShell>
 		<Rail />
-		<AppShell.Panel aria-label="Orders" className={panel}>
+		<AppShell.Panel aria-label={t('Orders', 'Commandes')} className={panel}>
 			<Links />
 		</AppShell.Panel>
 		<AppShell.Body>
@@ -228,7 +307,7 @@ const NoPanel = ({ className }: { className?: string }) => (
 const Still = ({ className, open }: { className?: string; open: boolean }) => (
 	<AppShell className={className} panelOpen={open}>
 		<Rail />
-		<AppShell.Panel aria-label="Orders">
+		<AppShell.Panel aria-label={t('Orders', 'Commandes')}>
 			<Links />
 		</AppShell.Panel>
 		<AppShell.Body>
@@ -244,6 +323,18 @@ const demos = new Map<string, ReactNode>([
 	[
 		'open',
 		<Full key="open">
+			<Text lines={60} />
+		</Full>,
+	],
+	[
+		'guards',
+		<Full key="guards">
+			<Guards />
+		</Full>,
+	],
+	[
+		'detail',
+		<Full key="detail" edgeSwipe={false}>
 			<Text lines={60} />
 		</Full>,
 	],
