@@ -228,6 +228,11 @@ test.describe('the edge swipe leaves alone', () => {
 
 	test('a confirmation: an alert dialog is open', async ({ page }) => {
 		await open(page, 'guards');
+		// The same swipe opens it when nothing else is open.
+		await swipe(page, { x: 8, y: 600 }, 200, 16);
+		await expect(drawer(page)).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(drawer(page)).toHaveCount(0);
 		await page.getByTestId('alert-open').tap();
 		await expect(page.getByRole('alertdialog')).toBeVisible();
 		await swipe(page, { x: 8, y: 600 }, 200, 16);
@@ -242,6 +247,8 @@ test.describe('the edge swipe leaves alone', () => {
 			await swipe(page, { x, y: box.y + box.height / 2 }, 200, 16);
 			await expect(drawer(page)).toHaveCount(0);
 		}
+		await swipe(page, { x: 8, y: 600 }, 200, 16);
+		await expect(drawer(page)).toBeVisible();
 	});
 
 	test('a page that turns it off: the button still opens the drawer', async ({ page }) => {

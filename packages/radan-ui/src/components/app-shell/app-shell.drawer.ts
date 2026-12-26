@@ -35,14 +35,14 @@ const scrollsSideways = (target: Element | null) => {
 	return false;
 };
 
-/** Whatever handles its own sideways drag (a slider, a carousel) says so with `touch-action` `none` or `pan-y`; the library's slider also in its own padding. */
+/** Whatever handles its own sideways drag (a slider, a carousel) says so with `touch-action` `none` or `pan-y` (alone or with `pinch-zoom`); the library's slider also in its own padding. */
 const handlesOwnDrag = (target: Element | null) => {
 	if (target?.closest('[data-slot="slider"]')) {
 		return true;
 	}
 	for (let el = target; el; el = el.parentElement) {
 		const { touchAction } = getComputedStyle(el);
-		if (touchAction === 'none' || touchAction === 'pan-y') {
+		if (touchAction === 'none' || (touchAction.includes('pan-y') && !touchAction.includes('pan-x'))) {
 			return true;
 		}
 	}
