@@ -1,5 +1,11 @@
 # @radandevist/radan-ui
 
+## 0.30.0
+
+### Minor Changes
+
+- [#196](https://github.com/radandevist/radan-ui/pull/196) [`fa32c93`](https://github.com/radandevist/radan-ui/commit/fa32c93f6807826e1477603bcc364b42887bf28e) Thanks [@radandevist](https://github.com/radandevist)! - Add `AppShell.Drawer` (web): the phone menu, a drawer on the left below 768 px that holds the same `AppShell.Rail` and `AppShell.Panel` as the frame, with lines of 44 px. It follows the finger; a tap outside, Escape, the close button or a swipe left closes it (and the platform's close gesture where `CloseWatcher` exists); the menu button or a swipe from the left edge opens it (`edgeSwipe={false}` turns the swipe off on a detail page). `Sheet.Content` takes `side="left"` (web). The drawer never writes to the history. The drawer rule is in `docs/rules/app-shell.md`.
+
 ## 0.29.0
 
 ### Minor Changes
