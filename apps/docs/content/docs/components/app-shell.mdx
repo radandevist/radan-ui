@@ -19,9 +19,9 @@ A page without a panel leaves out `AppShell.Panel` and `AppShell.PanelToggle`.
 
 `AppShell.Drawer` is the menu of a phone: a drawer on the left, below 768 px, with the same `AppShell.Rail` and `AppShell.Panel` as the frame (give it the same children), and lines of 44 px. It is controlled (`open`, `onOpenChange`), draws nothing until it opens, and closes if the window grows to `md`.
 
-It follows the finger. A swipe from the left edge opens it; a tap outside, Escape, the system Back or a swipe to the left closes it. A tap on a link closes it, a tap on a button (a rail entry that previews a panel) does not.
+It follows the finger. A swipe from the left edge opens it; a tap outside, Escape, the close button or a swipe to the left closes it. Where the browser has `CloseWatcher` (Chromium, the Android Back gesture) that closes it too; elsewhere Back goes back a page. The drawer never writes to the history, so your router, its guards and its loaders are not disturbed. A tap on a link closes it, a tap on a button (a rail entry that previews a panel) does not.
 
-The edge swipe never fights the system: it starts only in the first 24 px, with a finger, and not on a control, a slider, a box that scrolls sideways, a text selection or while another dialog is open. If the browser takes the gesture (iOS Safari keeps its left edge for going back) the drawer does not open. The menu button always works alone. On a detail page, where a back arrow takes the place of the menu button, pass `edgeSwipe={false}`.
+The edge swipe never fights the system: it starts only in the first 24 px, with one finger, and not on a control, a slider or anything with `touch-action` `none` or `pan-y`, a box that scrolls sideways, a text selection, or while another dialog, confirmation or menu is open. If the browser takes the gesture (iOS Safari keeps its left edge for going back) the drawer does not open. The menu button always works alone. On a detail page, where a back arrow takes the place of the menu button, pass `edgeSwipe={false}`.
 
 Its name (`aria-label`) and the name of its close button (`closeLabel`) are yours to translate.
 

@@ -1,5 +1,11 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 
+declare global {
+	interface Window {
+		closes: number;
+	}
+}
+
 // The phone drawer with a real touch screen: every finger goes through the browser's own touch pipeline (CDP).
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
@@ -82,33 +88,33 @@ test('a tap outside closes it', async ({ page }) => {
 	await expect(drawer(page)).toHaveCount(0);
 });
 
-test('the system Back closes it, the page stays, and no entry is left behind by another close', async ({ page }) => {
+test('opening and closing never writes to the history, and Escape asks to close once', async ({ page }) => {
 	await open(page);
-	const url = page.url();
-	const length = await page.evaluate(() => history.length);
-	await page.getByRole('button', { name: 'Open navigation' }).tap();
-	await expect(drawer(page)).toBeVisible();
-	expect(await page.evaluate(() => history.length)).toBe(length + 1);
-	await page.goBack();
-	await expect(drawer(page)).toHaveCount(0);
-	expect(page.url()).toBe(url);
-	await expect(page.getByRole('main')).toBeVisible();
-	// Closed by Escape: the entry goes away, a Back leaves the page it was on.
-	await page.getByRole('button', { name: 'Open navigation' }).tap();
+	const before = await page.evaluate(() => [history.length, JSON.stringify(history.state)]);
+	const menu = page.getByRole('button', { name: 'Open navigation' });
+	await menu.tap();
+	await expect.poll(() => reach(page)).toBe(303);
+	expect(await page.evaluate(() => [history.length, JSON.stringify(history.state)])).toEqual(before);
+	await page.evaluate(() => {
+		window.closes = 0;
+	});
 	await page.keyboard.press('Escape');
 	await expect(drawer(page)).toHaveCount(0);
-	await expect.poll(() => page.evaluate(() => history.state?.radanDrawer ?? false)).toBe(false);
+	await page.waitForTimeout(300);
+	// One request to close, though the dialog and a CloseWatcher both hear the key.
+	expect(await page.evaluate(() => window.closes)).toBe(1);
+	await menu.tap();
+	await page.touchscreen.tap(370, 400);
+	await expect(drawer(page)).toHaveCount(0);
+	expect(await page.evaluate(() => [history.length, JSON.stringify(history.state)])).toEqual(before);
 });
 
-test('a link closes it, and Back from the new place does not stop on the drawer', async ({ page }) => {
+test('a link closes it and is followed', async ({ page }) => {
 	await open(page);
-	const start = page.url();
 	await page.getByRole('button', { name: 'Open navigation' }).tap();
 	await drawer(page).getByRole('link', { name: 'All orders 128' }).tap();
 	await expect(drawer(page)).toHaveCount(0);
 	await expect.poll(() => page.url()).toContain('#all');
-	await page.goBack();
-	await expect.poll(() => page.url()).toBe(start);
 });
 
 test('from md the drawer is gone: it closes when the window grows', async ({ page }) => {
@@ -220,6 +226,24 @@ test.describe('the edge swipe leaves alone', () => {
 		await expect(drawer(page)).toBeVisible();
 	});
 
+	test('a confirmation: an alert dialog is open', async ({ page }) => {
+		await open(page, 'guards');
+		await page.getByTestId('alert-open').tap();
+		await expect(page.getByRole('alertdialog')).toBeVisible();
+		await swipe(page, { x: 8, y: 600 }, 200, 16);
+		await expect(drawer(page)).toHaveCount(0);
+	});
+
+	test('the library Slider', async ({ page }) => {
+		await open(page, 'guards');
+		const box = (await page.getByTestId('library-slider').boundingBox())!;
+		// On its touch area, and in its own padding on the left of it.
+		for (const x of [22, 8]) {
+			await swipe(page, { x, y: box.y + box.height / 2 }, 200, 16);
+			await expect(drawer(page)).toHaveCount(0);
+		}
+	});
+
 	test('a page that turns it off: the button still opens the drawer', async ({ page }) => {
 		await open(page, 'detail');
 		await swipe(page, { x: 8, y: 400 }, 200, 16);
@@ -236,6 +260,8 @@ test.describe('the edge swipe leaves alone', () => {
 			await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 400, id: 1 }] });
 			await page.waitForTimeout(30);
 		}
+		// The drawer is out under the finger: the cancel is what puts it back.
+		await expect.poll(() => reach(page)).toBeGreaterThan(40);
 		await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
 		await expect(drawer(page)).toHaveCount(0);
 	});
@@ -247,4 +273,89 @@ test('with reduced motion a swipe from the edge simply opens it', async ({ page 
 	await swipe(page, { x: 8, y: 400 }, 120, 30);
 	await expect(drawer(page)).toBeVisible();
 	await expect.poll(() => reach(page)).toBe(303);
+});
+
+test('a tap that slides 6 px sideways is still a tap on a line of the drawer', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Open navigation' }).tap();
+	await expect.poll(() => reach(page)).toBe(303);
+	const box = (await drawer(page).getByRole('link', { name: 'Archive' }).boundingBox())!;
+	await swipe(page, { x: box.x + 100, y: box.y + 20 }, box.x + 94, 16, box.y + 21);
+	await expect.poll(() => page.url()).toContain('#archive');
+});
+
+test('the drawer keeps out of the status bar and the home bar', async ({ page }) => {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
+	await open(page);
+	await page.getByRole('button', { name: 'Open navigation' }).tap();
+	await expect.poll(() => reach(page)).toBe(303);
+	const first = (await drawer(page).locator('[data-slot=app-shell-panel] a').first().boundingBox())!;
+	expect(first.y).toBeGreaterThanOrEqual(47);
+	const rail = (await drawer(page).locator('[data-slot=app-shell-rail] a').first().boundingBox())!;
+	expect(rail.y).toBeGreaterThanOrEqual(47);
+	expect(await drawer(page).evaluate((el) => getComputedStyle(el).paddingBottom)).toBe('34px');
+});
+
+test('the keyboard close button does not widen the drawer', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Open navigation' }).tap();
+	await expect.poll(() => reach(page)).toBe(303);
+	for (
+		let i = 0;
+		i < 12 && !(await page.getByRole('button', { name: 'Close' }).evaluate((el) => el === document.activeElement));
+		i++
+	) {
+		await page.keyboard.press('Tab');
+	}
+	await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+	expect(await reach(page)).toBe(303);
+});
+
+test('two fingers: a second one landing puts the drawer back', async ({ page }) => {
+	await open(page);
+	const cdp = await page.context().newCDPSession(page);
+	const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number][]) =>
+		cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id: id + 1 })) });
+	await touch('touchStart', [10, 400]);
+	for (const x of [30, 60, 90]) {
+		await touch('touchMove', [x, 400]);
+		await page.waitForTimeout(30);
+	}
+	await expect.poll(() => reach(page)).toBeGreaterThan(40);
+	await touch('touchStart', [90, 400], [300, 400]);
+	await touch('touchMove', [110, 400], [280, 400]);
+	// Both fingers are still down: the drawer is already going.
+	await expect(drawer(page)).toHaveCount(0);
+	await touch('touchEnd');
+});
+
+test('with reduced motion a cancelled swipe puts it back at once', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await open(page);
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 8, y: 400, id: 1 }] });
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 60, y: 400, id: 1 }] });
+	await expect(drawer(page)).toBeVisible();
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+	// No slide of 200 ms: either it is gone, or its own transition is off.
+	expect(await drawer(page).evaluateAll((els) => els.map((el) => (el as HTMLElement).style.transition))).not.toContain(
+		'translate 200ms var(--surface-ease-exit, cubic-bezier(0.4,0,1,1))',
+	);
+	await expect(drawer(page)).toHaveCount(0, { timeout: 1000 });
+});
+
+test('nothing blocking is listened to while idle, and nothing at all from md', async ({ page }) => {
+	await open(page);
+	const cdp = await page.context().newCDPSession(page);
+	const listeners = async () => {
+		const { result } = await cdp.send('Runtime.evaluate', { expression: 'window' });
+		const { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId! });
+		return listeners.filter(({ type }) => /^(touch|pointer)/.test(type));
+	};
+	const phone = await listeners();
+	expect(phone.some(({ type }) => type === 'pointerdown')).toBe(true);
+	expect(phone.filter(({ type, passive }) => type.startsWith('touch') && !passive)).toEqual([]);
+	await page.setViewportSize({ width: 900, height: 700 });
+	await expect.poll(async () => (await listeners()).length).toBe(0);
 });

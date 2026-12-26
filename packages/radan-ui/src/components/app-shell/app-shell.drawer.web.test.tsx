@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -17,7 +17,6 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
-	history.replaceState(null, '');
 });
 
 const Host = ({ start = true, edgeSwipe }: { start?: boolean; edgeSwipe?: boolean }) => {
@@ -87,22 +86,32 @@ test('the close button is named by the app', async () => {
 	expect(await screen.findByRole('button', { name: 'Close' })).toBeTruthy();
 });
 
-test('the system Back closes it and the page stays; any other close takes its history entry away again', async () => {
+test('a CloseWatcher closes it (the Android Back), and is let go of; no history entry is written', async () => {
+	const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
+	vi.stubGlobal(
+		'CloseWatcher',
+		class {
+			onclose: (() => void) | null = null;
+			destroy = vi.fn();
+			constructor() {
+				watchers.push(this);
+			}
+		},
+	);
 	const before = history.length;
 	render(<Host />);
 	await screen.findByRole('dialog');
-	expect(history.length).toBe(before + 1);
-	const back = vi.spyOn(history, 'back');
-	fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-	await vi.waitFor(() => expect(back).toHaveBeenCalledTimes(1));
-	back.mockRestore();
-	cleanup();
-	history.replaceState(null, '');
+	expect(watchers).toHaveLength(1);
+	expect(history.length).toBe(before);
+	act(() => watchers[0]?.onclose?.());
+	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	expect(watchers[0]?.destroy).toHaveBeenCalled();
+});
+
+test('without CloseWatcher it still opens and closes', async () => {
 	render(<Host />);
 	await screen.findByRole('dialog');
-	history.replaceState({ radanDrawer: true }, '');
-	history.replaceState(null, '');
-	fireEvent(window, new PopStateEvent('popstate'));
+	fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
 	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
@@ -115,6 +124,9 @@ test('the edge swipe only starts on a bare touch near the edge', () => {
 	for (const id of ['link', 'range', 's']) {
 		expect(edgeMayStart(get(id))).toBe(false);
 	}
+	// A confirmation that is open: the swipe leaves the screen to it.
+	document.body.insertAdjacentHTML('beforeend', '<div role="alertdialog"></div>');
+	expect(edgeMayStart(get('text'))).toBe(false);
 	document.body.innerHTML = '';
 });
 

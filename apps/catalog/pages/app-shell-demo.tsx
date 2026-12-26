@@ -4,7 +4,14 @@ import { BoneText } from '@radandevist/radan-ui/bone-text';
 import { BoneTextLine } from '@radandevist/radan-ui/bone-text-line';
 import { DataTable, type DataTableColumn } from '@radandevist/radan-ui/data-table';
 import { PhoneTopBar } from '@radandevist/radan-ui/phone-top-bar';
+import { Slider } from '@radandevist/radan-ui/slider';
 import { type ReactNode, useState } from 'react';
+
+declare global {
+	interface Window {
+		closes?: number;
+	}
+}
 
 const Icon = ({ d }: { d: string }) => (
 	<svg
@@ -201,7 +208,10 @@ const Full = ({
 			</AppShell.Body>
 			<AppShell.Drawer
 				open={menu}
-				onOpenChange={setMenu}
+				onOpenChange={(next) => {
+					window.closes = (window.closes ?? 0) + (next ? 0 : 1);
+					setMenu(next);
+				}}
 				aria-label={t('Navigation', 'Navigation')}
 				closeLabel={t('Close', 'Fermer')}
 				edgeSwipe={edgeSwipe}
@@ -216,18 +226,46 @@ const Full = ({
 };
 
 /** What the edge swipe must leave alone: a box that scrolls sideways, a slider, a paragraph to select. */
-const Guards = () => (
-	<>
-		<div data-testid="sideways" className="mb-4 h-16 overflow-x-auto rounded border border-border">
-			<div className="w-[900px] p-2 text-sm">A wide strip that scrolls sideways, from the very edge of the window.</div>
-		</div>
-		<input data-testid="slider" type="range" className="mb-4 w-full" aria-label="Amount" />
-		<p data-testid="selectable" className="mb-4 text-sm">
-			A paragraph a finger can select.
-		</p>
-		<Text lines={60} />
-	</>
-);
+const Guards = () => {
+	const [alert, setAlert] = useState(false);
+	return (
+		<>
+			<button
+				type="button"
+				data-testid="alert-open"
+				className="mb-4 rounded border border-border px-3 py-2"
+				onClick={() => setAlert(true)}
+			>
+				Delete
+			</button>
+			{alert && (
+				<div role="alertdialog" aria-label="Delete?" className="fixed inset-x-10 top-40 z-50 bg-background p-4">
+					Delete?
+				</div>
+			)}
+			{/* Pulled left by the slider's own 16 px padding: its touch area then starts under the 24 px edge band. */}
+			<div data-testid="library-slider" className="-ml-4 mb-4">
+				<Slider accessibilityLabel="Volume" defaultValue={50}>
+					<Slider.Track>
+						<Slider.Range />
+						<Slider.Thumb />
+					</Slider.Track>
+				</Slider>
+			</div>
+
+			<div data-testid="sideways" className="mb-4 h-16 overflow-x-auto rounded border border-border">
+				<div className="w-[900px] p-2 text-sm">
+					A wide strip that scrolls sideways, from the very edge of the window.
+				</div>
+			</div>
+			<input data-testid="slider" type="range" className="mb-4 w-full" aria-label="Amount" />
+			<p data-testid="selectable" className="mb-4 text-sm">
+				A paragraph a finger can select.
+			</p>
+			<Text lines={60} />
+		</>
+	);
+};
 
 /**
  * A frame that breaks the rule on purpose: `md:max-lg:hidden`, the panel waits for 1024 px and nothing opens it below;

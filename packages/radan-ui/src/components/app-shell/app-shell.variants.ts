@@ -47,6 +47,6 @@ export const shellPanelToggle =
 export const shellMain =
 	'min-w-0 md:relative md:min-h-0 md:flex-1 md:overflow-y-auto md:bg-background md:will-change-scroll md:[scrollbar-gutter:stable] print:overflow-visible';
 
-/** The phone drawer: the sidebar's colour, 14 px corners. Below md only: from md the frame shows the same links. */
-export const shellDrawer = 'rounded-e-[14px] bg-sidebar shadow-xl md:hidden';
-export const shellDrawerBackdrop = 'md:hidden';
+/** The phone drawer: the sidebar's colour, 14 px corners, clear of the status bar, the home bar and a notch in landscape. */
+export const shellDrawer =
+	'rounded-r-[14px] bg-sidebar pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] shadow-xl';

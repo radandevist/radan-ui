@@ -12,7 +12,9 @@ export default defineConfig({
 	build: {
 		outDir: 'dist',
 		emptyOutDir: true,
-		rollupOptions: { input: { main: 'index.html', 'router-demo': 'router-demo.html' } },
+		rollupOptions: {
+			input: { main: 'index.html', 'router-demo': 'router-demo.html', 'router-drawer': 'router-drawer.html' },
+		},
 	},
 	preview: { port: 4173, strictPort: true },
 });
