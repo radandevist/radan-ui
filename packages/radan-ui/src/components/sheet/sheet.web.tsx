@@ -25,6 +25,7 @@ import {
 	sheetHandle,
 	sheetHeader,
 	sheetPopup,
+	sheetPopupLeft,
 	sheetScroll,
 	sheetSubtitle,
 	sheetTitle,
@@ -55,31 +56,46 @@ const SheetContent = ({
 	className,
 	maxHeight = '80vh',
 	closeLabel = 'Close',
+	side = 'bottom',
+	backdropClassName,
 	style,
 	children,
 	...props
 }: SheetContentWebProps) => {
 	const { close } = useSheet();
-	const { popupRef, backdropRef, handlers } = useSheetDrag(close);
+	const left = side === 'left';
+	const { popupRef, backdropRef, handlers } = useSheetDrag(close, left ? 'x' : 'y');
 	return (
 		<Dialog.Portal>
 			{/* Rendered even when nested (a sheet opened from a drawer): Base UI skips a nested dialog's backdrop otherwise. */}
-			<Dialog.Backdrop ref={backdropRef} forceRender className={sheetBackdrop} />
+			<Dialog.Backdrop
+				ref={backdropRef}
+				forceRender
+				data-slot="sheet-backdrop"
+				className={cn(sheetBackdrop, backdropClassName)}
+			/>
 			<Dialog.Popup
 				ref={popupRef}
 				data-slot="sheet-content"
+				{...(left ? handlers : {})}
 				{...props}
 				aria-label={title}
 				// The focus goes to the sheet itself, not to its first control (the keyboard-only close button).
 				initialFocus={popupRef}
-				style={{ ...style, maxHeight }}
-				className={cn(sheetPopup, className)}
+				style={left ? style : { ...style, maxHeight }}
+				className={cn(left ? sheetPopupLeft : sheetPopup, className)}
 			>
 				<SheetPartsContext value={{ handlers, title }}>
-					<div {...handlers} className={sheetGrab}>
-						<div aria-hidden className={sheetHandle} />
-					</div>
-					<div className={sheetScroll}>{children}</div>
+					{left ? (
+						children
+					) : (
+						<>
+							<div {...handlers} className={sheetGrab}>
+								<div aria-hidden className={sheetHandle} />
+							</div>
+							<div className={sheetScroll}>{children}</div>
+						</>
+					)}
 					{/* No visible x, as in a native sheet: swipe, backdrop or Escape close it. The button is for screen readers and shows when a keyboard reaches it. */}
 					<Dialog.Close
 						aria-label={closeLabel}

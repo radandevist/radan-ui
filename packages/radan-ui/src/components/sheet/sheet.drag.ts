@@ -1,21 +1,61 @@
 import { useRef, type MouseEvent, type PointerEvent } from 'react';
 
-// ShopKartOS's `useSheetDrag`, the `y` axis only. A drag past 80 px, a quarter of the sheet or a fling closes it.
+// A drag toward the closing edge past 80 px, a quarter of the surface or a fling closes it.
 const DISMISS_DISTANCE = 80;
 const DISMISS_SHARE = 0.25;
 const FLING = 0.5;
 const TAP_SLOP = 4;
 // ponytail: fixed exit / snap durations; the CSS variables of the transition setting are not read here.
-const EXIT_MS = 200;
-const SNAP_MS = 250;
+export const EXIT_MS = 200;
+export const SNAP_MS = 250;
+/** `y`: a surface rising from the bottom, closed by a drag down. `x`: a drawer on the left, closed by a drag left. */
+export type DragAxis = 'x' | 'y';
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const after = (ms: number, run: () => void) => window.setTimeout(run, reduced() ? 0 : ms);
 
 export const shouldDismiss = (distance: number, size: number, velocity: number) =>
 	distance > TAP_SLOP &&
 	velocity >= -FLING &&
 	(velocity > FLING || distance > DISMISS_DISTANCE || distance > size * DISMISS_SHARE);
+
+/** Whether a gesture (`dx`, `dy`) is a drag along `axis`: undefined within the tap slop, then true or false (a scroll the browser keeps). */
+export const claimsAlong = (axis: DragAxis, dx: number, dy: number): boolean | undefined => {
+	if (Math.max(Math.abs(dx), Math.abs(dy)) <= TAP_SLOP) {
+		return undefined;
+	}
+	return axis === 'x' ? Math.abs(dx) > Math.abs(dy) : Math.abs(dy) > Math.abs(dx);
+};
+
+/** Paints the surface `distance` px from its open place along `axis` (0 = open, its own size = off screen); the backdrop fades with it. */
+export const paintSurface = (
+	popup: HTMLElement | null,
+	backdrop: HTMLElement | null,
+	axis: DragAxis,
+	distance: number,
+	transition: string,
+) => {
+	if (!popup) {
+		return;
+	}
+	popup.style.transition = transition;
+	popup.style.translate = axis === 'x' ? `${-distance}px 0` : `0 ${distance}px`;
+	if (backdrop) {
+		backdrop.style.transition = transition.replace('translate', 'opacity');
+		backdrop.style.opacity = String(
+			Math.max(0, 1 - distance / (axis === 'x' ? popup.offsetWidth : popup.offsetHeight)),
+		);
+	}
+};
+
+/** Drops the inline styles once settled, so Escape and the backdrop keep the CSS exit. */
+export const clearSurface = (popup: HTMLElement | null, backdrop: HTMLElement | null) => {
+	for (const el of [popup, backdrop]) {
+		el?.style.removeProperty('transition');
+		el?.style.removeProperty('translate');
+		el?.style.removeProperty('opacity');
+	}
+};
 
 type Drag = {
 	id: number;
@@ -30,37 +70,19 @@ type Drag = {
 };
 
 /**
- * Drag the sheet down to close it. Spread `handlers` on the drag zones, `popupRef` on the popup, `backdropRef` on the
- * backdrop. The drag starts once the gesture leaves the tap slop mostly vertically, so a tap keeps its click; the
+ * Drag the surface toward its edge to close it: down (`axis` `y`, the default) or left (`x`). Spread `handlers` on the drag zones, `popupRef` on the popup, `backdropRef` on the
+ * backdrop. The drag starts once the gesture leaves the tap slop mostly along the axis, so a tap keeps its click; the
  * click that ends a mouse drag is swallowed. Released, the sheet slides out then calls `onDismiss`, or snaps back.
  */
-export const useSheetDrag = (onDismiss: () => void) => {
+export const useSheetDrag = (onDismiss: () => void, axis: DragAxis = 'y') => {
 	const popupRef = useRef<HTMLDivElement>(null);
 	const backdropRef = useRef<HTMLDivElement>(null);
 	const drag = useRef<Drag | null>(null);
 	const dragged = useRef(false);
 
-	const paint = (distance: number, transition: string) => {
-		const popup = popupRef.current;
-		if (!popup) {
-			return;
-		}
-		popup.style.transition = transition;
-		popup.style.translate = `0 ${distance}px`;
-		const backdrop = backdropRef.current;
-		if (backdrop) {
-			backdrop.style.transition = transition.replace('translate', 'opacity');
-			backdrop.style.opacity = String(Math.max(0, 1 - distance / popup.offsetHeight));
-		}
-	};
-	// Drops the inline styles once settled, so Escape and the backdrop keep the CSS exit.
-	const clear = () => {
-		for (const el of [popupRef.current, backdropRef.current]) {
-			el?.style.removeProperty('transition');
-			el?.style.removeProperty('translate');
-			el?.style.removeProperty('opacity');
-		}
-	};
+	const paint = (distance: number, transition: string) =>
+		paintSurface(popupRef.current, backdropRef.current, axis, distance, transition);
+	const clear = () => clearSurface(popupRef.current, backdropRef.current);
 
 	const release = (cancelled: boolean) => {
 		const d = drag.current;
@@ -93,7 +115,7 @@ export const useSheetDrag = (onDismiss: () => void) => {
 				startY: e.clientY,
 				claimed: undefined,
 				distance: 0,
-				size: popupRef.current?.offsetHeight ?? 0,
+				size: (axis === 'x' ? popupRef.current?.offsetWidth : popupRef.current?.offsetHeight) ?? 0,
 				last: 0,
 				lastT: e.timeStamp,
 				velocity: 0,
@@ -106,11 +128,13 @@ export const useSheetDrag = (onDismiss: () => void) => {
 			}
 			const dx = e.clientX - d.startX;
 			const dy = e.clientY - d.startY;
+			// Along the closing direction: down for `y`, left for `x`.
+			const along = axis === 'x' ? -dx : dy;
 			if (d.claimed === undefined) {
-				if (Math.max(Math.abs(dx), Math.abs(dy)) <= TAP_SLOP) {
+				d.claimed = claimsAlong(axis, dx, dy);
+				if (d.claimed === undefined) {
 					return;
 				}
-				d.claimed = Math.abs(dy) > Math.abs(dx);
 				if (!d.claimed) {
 					drag.current = null;
 					return;
@@ -121,11 +145,11 @@ export const useSheetDrag = (onDismiss: () => void) => {
 			}
 			const dt = e.timeStamp - d.lastT;
 			if (dt > 0) {
-				d.velocity = 0.8 * ((dy - d.last) / dt) + 0.2 * d.velocity;
+				d.velocity = 0.8 * ((along - d.last) / dt) + 0.2 * d.velocity;
 			}
-			d.last = dy;
+			d.last = along;
 			d.lastT = e.timeStamp;
-			d.distance = Math.max(0, dy);
+			d.distance = Math.max(0, along);
 			paint(d.distance, 'none');
 		},
 		onPointerUp: (e: PointerEvent<HTMLElement>) => {
