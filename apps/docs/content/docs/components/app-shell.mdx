@@ -1,19 +1,29 @@
 ---
 title: AppShell
 description: The frame around every page, with an icon rail, a side panel, a top bar and the page area.
-types: AppShellProps, AppShellRailProps as AppShell.Rail, AppShellRailHomeProps as AppShell.Rail.Home, AppShellRailItemProps as AppShell.Rail.Item, AppShellRailBadgeProps as AppShell.Rail.Badge, AppShellPanelProps as AppShell.Panel, AppShellPanelGroupProps as AppShell.Panel.Group, AppShellPanelTitleProps as AppShell.Panel.Title, AppShellPanelItemProps as AppShell.Panel.Item, AppShellPanelCountProps as AppShell.Panel.Count, AppShellBodyProps as AppShell.Body, AppShellTopBarProps as AppShell.TopBar, AppShellPanelToggleProps as AppShell.PanelToggle, AppShellMainProps as AppShell.Main, AppShellSkeletonProps as AppShell.Rail.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Home.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Item.Skeleton, AppShellSkeletonProps as AppShell.Panel.Skeleton, AppShellSkeletonProps as AppShell.Panel.Group.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Title.Skeleton, AppShellPanelItemSkeletonProps as AppShell.Panel.Item.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Count.Skeleton, AppShellTopBarSkeletonProps as AppShell.TopBar.Skeleton, AppShellSkeletonIconProps as AppShell.PanelToggle.Skeleton
+types: AppShellProps, AppShellRailProps as AppShell.Rail, AppShellRailHomeProps as AppShell.Rail.Home, AppShellRailItemProps as AppShell.Rail.Item, AppShellRailBadgeProps as AppShell.Rail.Badge, AppShellPanelProps as AppShell.Panel, AppShellPanelGroupProps as AppShell.Panel.Group, AppShellPanelTitleProps as AppShell.Panel.Title, AppShellPanelItemProps as AppShell.Panel.Item, AppShellPanelCountProps as AppShell.Panel.Count, AppShellBodyProps as AppShell.Body, AppShellTopBarProps as AppShell.TopBar, AppShellPanelToggleProps as AppShell.PanelToggle, AppShellMainProps as AppShell.Main, AppShellDrawerProps as AppShell.Drawer, AppShellSkeletonProps as AppShell.Rail.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Home.Skeleton, AppShellSkeletonIconProps as AppShell.Rail.Item.Skeleton, AppShellSkeletonProps as AppShell.Panel.Skeleton, AppShellSkeletonProps as AppShell.Panel.Group.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Title.Skeleton, AppShellPanelItemSkeletonProps as AppShell.Panel.Item.Skeleton, AppShellSkeletonLineProps as AppShell.Panel.Count.Skeleton, AppShellTopBarSkeletonProps as AppShell.TopBar.Skeleton, AppShellSkeletonIconProps as AppShell.PanelToggle.Skeleton
 ---
 
 Use it once, around all the pages of an app. It owns the boxes, the sizes, the colours and the movement of the panel. Your app keeps its links, its words, its permissions and its counts.
 
-<Notice level="warning" title="Below md, your app opens its own navigation">
+<Notice level="warning" title="Below md, the navigation is the drawer">
 	On a phone the rail and the panel are hidden and the whole page scrolls. Put a `PhoneTopBar.Menu` in the bar and open
-	your links from it: every link of the panel must stay reachable at every width.
+	an `AppShell.Drawer` from it: every link of the panel must stay reachable at every width.
 </Notice>
 
 `AppShell.Main` is a real `<main>` and the only thing that scrolls from `md`. Do not put another scroller around a page.
 
 A page without a panel leaves out `AppShell.Panel` and `AppShell.PanelToggle`.
+
+## The phone drawer
+
+`AppShell.Drawer` is the menu of a phone: a drawer on the left, below 768 px, with the same `AppShell.Rail` and `AppShell.Panel` as the frame (give it the same children), and lines of 44 px. It is controlled (`open`, `onOpenChange`), draws nothing until it opens, and closes if the window grows to `md`.
+
+It follows the finger. A swipe from the left edge opens it; a tap outside, Escape, the system Back or a swipe to the left closes it. A tap on a link closes it, a tap on a button (a rail entry that previews a panel) does not.
+
+The edge swipe never fights the system: it starts only in the first 24 px, with a finger, and not on a control, a slider, a box that scrolls sideways, a text selection or while another dialog is open. If the browser takes the gesture (iOS Safari keeps its left edge for going back) the drawer does not open. The menu button always works alone. On a detail page, where a back arrow takes the place of the menu button, pass `edgeSwipe={false}`.
+
+Its name (`aria-label`) and the name of its close button (`closeLabel`) are yours to translate.
 
 Every part, and every skeleton, passes the props of its element: a test id, `inert`, `aria-hidden`.
 
