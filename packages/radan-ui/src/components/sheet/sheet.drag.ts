@@ -5,6 +5,8 @@ const DISMISS_DISTANCE = 80;
 const DISMISS_SHARE = 0.25;
 const FLING = 0.5;
 const TAP_SLOP = 4;
+// A finger wobbles more than a mouse: along `x` (a drawer full of links) a tap may slide as far as a native one.
+const SIDE_TAP_SLOP = 10;
 // ponytail: fixed exit / snap durations; the CSS variables of the transition setting are not read here.
 export const EXIT_MS = 200;
 export const SNAP_MS = 250;
@@ -21,7 +23,7 @@ export const shouldDismiss = (distance: number, size: number, velocity: number) 
 
 /** Whether a gesture (`dx`, `dy`) is a drag along `axis`: undefined within the tap slop, then true or false (a scroll the browser keeps). */
 export const claimsAlong = (axis: DragAxis, dx: number, dy: number): boolean | undefined => {
-	if (Math.max(Math.abs(dx), Math.abs(dy)) <= TAP_SLOP) {
+	if (Math.max(Math.abs(dx), Math.abs(dy)) <= (axis === 'x' ? SIDE_TAP_SLOP : TAP_SLOP)) {
 		return undefined;
 	}
 	return axis === 'x' ? Math.abs(dx) > Math.abs(dy) : Math.abs(dy) > Math.abs(dx);

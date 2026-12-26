@@ -62,8 +62,6 @@ export type SheetContentWebOnlyProps = Omit<ComponentPropsWithoutRef<'div'>, key
 	 * @default 'bottom'
 	 */
 	side?: 'bottom' | 'left';
-	/** Extra classes for the backdrop. */
-	backdropClassName?: string;
 };
 
 /**

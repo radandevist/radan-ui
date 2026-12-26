@@ -57,7 +57,6 @@ const SheetContent = ({
 	maxHeight = '80vh',
 	closeLabel = 'Close',
 	side = 'bottom',
-	backdropClassName,
 	style,
 	children,
 	...props
@@ -68,12 +67,7 @@ const SheetContent = ({
 	return (
 		<Dialog.Portal>
 			{/* Rendered even when nested (a sheet opened from a drawer): Base UI skips a nested dialog's backdrop otherwise. */}
-			<Dialog.Backdrop
-				ref={backdropRef}
-				forceRender
-				data-slot="sheet-backdrop"
-				className={cn(sheetBackdrop, backdropClassName)}
-			/>
+			<Dialog.Backdrop ref={backdropRef} forceRender data-slot="sheet-backdrop" className={sheetBackdrop} />
 			<Dialog.Popup
 				ref={popupRef}
 				data-slot="sheet-content"
@@ -99,7 +93,12 @@ const SheetContent = ({
 					{/* No visible x, as in a native sheet: swipe, backdrop or Escape close it. The button is for screen readers and shows when a keyboard reaches it. */}
 					<Dialog.Close
 						aria-label={closeLabel}
-						className="sr-only rounded-control focus-visible:not-sr-only focus-visible:flex focus-visible:h-11 focus-visible:items-center focus-visible:justify-center focus-visible:ring-2 focus-visible:ring-ring"
+						className={cn(
+							'sr-only rounded-control focus-visible:not-sr-only focus-visible:flex focus-visible:h-11 focus-visible:items-center focus-visible:justify-center focus-visible:ring-2 focus-visible:ring-ring',
+							// A drawer has no row for it: it shows over the corner, and takes no width.
+							left &&
+								'focus-visible:absolute focus-visible:top-2 focus-visible:right-2 focus-visible:z-[2] focus-visible:bg-background focus-visible:px-3',
+						)}
 					>
 						{closeLabel}
 					</Dialog.Close>
