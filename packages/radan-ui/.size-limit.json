@@ -6,9 +6,9 @@
 	{ "path": ["dist/web/phone-top-bar.js", "dist/web/_chunks/phone-top-bar.web-*.js"], "limit": "2.8 kB" },
 	{ "path": "dist/web/app-state.js", "limit": "3.6 kB" },
 	{
-		"name": "app-shell.js (24 parts and skeletons, each passes the props of its element)",
+		"name": "app-shell.js (24 parts and skeletons, each passes the props of its element, and the phone drawer: edge swipe, Back)",
 		"path": "dist/web/app-shell.js",
-		"limit": "3.2 kB"
+		"limit": "6 kB"
 	},
 	{ "path": "dist/web/data-table.js", "limit": "7.8 kB" },
 	{ "path": ["dist/web/collapse.js", "dist/web/_chunks/collapse.web-*.js"], "limit": "1.5 kB" },

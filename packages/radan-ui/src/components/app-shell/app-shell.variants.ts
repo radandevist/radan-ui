@@ -8,6 +8,9 @@ export const shellRoot =
 /** Above the panel, which slides under it. It scrolls by itself in a short window. */
 export const shellRail =
 	'relative z-(--rail-layer,1) hidden w-14 shrink-0 flex-col items-center gap-2 overflow-y-auto border-e border-border bg-sidebar py-3 [scrollbar-width:none] md:flex print:hidden';
+/** The same column in the phone drawer: always there, the drawer is the one that shows or hides. */
+export const shellRailInDrawer =
+	'relative flex w-14 shrink-0 flex-col items-center gap-2 overflow-y-auto border-e border-border bg-sidebar py-3 [scrollbar-width:none]';
 export const shellRailHome =
 	'mb-2 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground shadow-primary-raised';
 export const shellRailItem =
@@ -21,6 +24,9 @@ const panel =
 	'relative hidden w-[247px] shrink-0 flex-col overflow-y-auto border-e border-border bg-sidebar transition-[margin-inline-start,opacity,visibility] duration-[320ms,240ms,320ms] ease-[var(--ease-enter,cubic-bezier(0.22,1,0.36,1))] motion-reduce:transition-none md:flex print:hidden';
 /** Closed: under the rail by exactly its own width, then `invisible`, which takes its links out of the tab order. */
 export const shellPanel = (open: boolean) => (open ? panel : `${panel} invisible -ms-[247px] opacity-0`);
+/** The panel in the phone drawer: open, no slide; it gives way on a window barely wider than the rail. */
+export const shellPanelInDrawer =
+	'flex w-[247px] max-w-[calc(100vw-104px)] shrink-0 flex-col overflow-y-auto border-e border-border bg-sidebar';
 export const shellPanelGroup = 'flex flex-col border-b border-border px-4 py-2';
 export const shellPanelTitle = 'flex h-8 items-center px-2 font-mono text-sm font-medium text-sidebar-foreground';
 export const shellPanelItem =
@@ -40,3 +46,7 @@ export const shellPanelToggle =
  */
 export const shellMain =
 	'min-w-0 md:relative md:min-h-0 md:flex-1 md:overflow-y-auto md:bg-background md:will-change-scroll md:[scrollbar-gutter:stable] print:overflow-visible';
+
+/** The phone drawer: the sidebar's colour, 14 px corners. Below md only: from md the frame shows the same links. */
+export const shellDrawer = 'rounded-e-[14px] bg-sidebar shadow-xl md:hidden';
+export const shellDrawerBackdrop = 'md:hidden';

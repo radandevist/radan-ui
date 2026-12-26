@@ -7,3 +7,6 @@ export const AppShellContext = createContext({ panelOpen: true, panelId: '' });
 export const PanelGroupContext = createContext<{ titleId?: string; setTitled: (titled: boolean) => void }>({
 	setTitled: () => {},
 });
+
+/** True inside `AppShell.Drawer`: the rail and the panel are drawn for the phone drawer, always shown. */
+export const DrawerContext = createContext(false);

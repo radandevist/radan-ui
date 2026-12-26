@@ -1,10 +1,10 @@
 import { Tooltip } from '@base-ui/react/tooltip';
 import { useRender } from '@base-ui/react/use-render';
-import { useContext, useEffect, useId, useMemo, useState } from 'react';
+import { use, useContext, useEffect, useId, useMemo, useState } from 'react';
 
 import { cn } from '../../lib/cn';
 import { PhoneTopBar } from '../phone-top-bar/phone-top-bar.web';
-import { AppShellContext, PanelGroupContext } from './app-shell.context';
+import { AppShellContext, DrawerContext, PanelGroupContext } from './app-shell.context';
 import type {
 	AppShellBodyProps,
 	AppShellMainProps,
@@ -21,6 +21,7 @@ import type {
 	AppShellRailProps,
 	AppShellTopBarProps,
 } from './app-shell.contract';
+import { Drawer } from './app-shell.drawer.web';
 import {
 	PanelCountSkeleton,
 	PanelGroupSkeleton,
@@ -40,12 +41,14 @@ import {
 	shellPanel,
 	shellPanelCount,
 	shellPanelGroup,
+	shellPanelInDrawer,
 	shellPanelItem,
 	shellPanelTitle,
 	shellPanelToggle,
 	shellRail,
 	shellRailBadge,
 	shellRailHome,
+	shellRailInDrawer,
 	shellRailItem,
 	shellRoot,
 	shellTooltip,
@@ -68,7 +71,11 @@ const Root = ({ panelOpen = true, className, ...props }: AppShellProps) => {
 };
 
 const Rail = ({ className, ...props }: AppShellRailProps) => (
-	<nav data-slot="app-shell-rail" className={cn(shellRail, className)} {...props} />
+	<nav
+		data-slot="app-shell-rail"
+		className={cn(use(DrawerContext) ? shellRailInDrawer : shellRail, className)}
+		{...props}
+	/>
 );
 
 const RailHome = ({ render, className, ...props }: AppShellRailHomeProps) =>
@@ -89,6 +96,10 @@ const RailItem = ({ active = false, render, className, ...props }: AppShellRailI
 			...props,
 		},
 	});
+	// A finger has no hover: in the drawer the entry is only a link.
+	if (use(DrawerContext)) {
+		return link;
+	}
 	return (
 		<Tooltip.Root>
 			<Tooltip.Trigger delay={0} render={link} />
@@ -110,6 +121,10 @@ const RailBadge = ({ className, ...props }: AppShellRailBadgeProps) => (
 /** Stays mounted while closed, so it slides both ways. */
 const Panel = ({ className, ...props }: AppShellPanelProps) => {
 	const { panelOpen, panelId } = useContext(AppShellContext);
+	// In the drawer the panel is open and has no id: nothing controls it, and the frame's own has this one.
+	if (use(DrawerContext)) {
+		return <nav data-slot="app-shell-panel" className={cn(shellPanelInDrawer, className)} {...props} />;
+	}
 	return <nav data-slot="app-shell-panel" className={cn(shellPanel(panelOpen), className)} {...props} id={panelId} />;
 };
 
@@ -221,6 +236,7 @@ export const AppShell = Object.assign(Root, {
 		Count: Object.assign(PanelCount, { Skeleton: PanelCountSkeleton }),
 		Skeleton: PanelSkeleton,
 	}),
+	Drawer,
 	Body,
 	TopBar: Object.assign(TopBar, { Skeleton: TopBarSkeleton }),
 	PanelToggle: Object.assign(PanelToggle, { Skeleton: PanelToggleSkeleton }),
