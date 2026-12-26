@@ -92,7 +92,7 @@ test('a CloseWatcher closes it (the Android Back), and is let go of; no history 
 		'CloseWatcher',
 		class {
 			onclose: (() => void) | null = null;
-			destroy = vi.fn();
+			destroy = vi.fn<() => void>();
 			constructor() {
 				watchers.push(this);
 			}

@@ -2,6 +2,13 @@ import { useEffect, useRef } from 'react';
 
 import { claimsAlong, clearSurface, EXIT_MS, paintSurface, reduced, SNAP_MS } from '../sheet/sheet.drag';
 
+declare global {
+	interface Window {
+		/** Not in the DOM types yet: absent in a browser without it. */
+		CloseWatcher?: new () => { onclose: (() => void) | null; destroy: () => void };
+	}
+}
+
 /** The width, from the left edge of the window, where a touch may start the opening drag. */
 export const EDGE_ZONE = 24;
 const OPEN_SHARE = 0.35;
@@ -291,15 +298,10 @@ export const useCloseWatcher = (open: boolean, onOpenChange: (open: boolean) => 
 		latest.current = onOpenChange;
 	});
 	useEffect(() => {
-		// Not in the DOM types yet.
-		const Watcher: (new () => { onclose: (() => void) | null; destroy: () => void }) | undefined = Reflect.get(
-			window,
-			'CloseWatcher',
-		);
-		if (!open || !Watcher) {
+		if (!open || !window.CloseWatcher) {
 			return;
 		}
-		const watcher = new Watcher();
+		const watcher = new window.CloseWatcher();
 		watcher.onclose = () => latest.current(false);
 		return () => watcher.destroy();
 	}, [open]);

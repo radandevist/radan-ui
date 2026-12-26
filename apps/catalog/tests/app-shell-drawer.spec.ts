@@ -339,9 +339,9 @@ test('with reduced motion a cancelled swipe puts it back at once', async ({ page
 	await expect(drawer(page)).toBeVisible();
 	await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
 	// No slide of 200 ms: either it is gone, or its own transition is off.
-	expect(await drawer(page).evaluateAll((els) => els.map((el) => (el as HTMLElement).style.transition))).not.toContain(
-		'translate 200ms var(--surface-ease-exit, cubic-bezier(0.4,0,1,1))',
-	);
+	expect(
+		await drawer(page).evaluateAll((els) => els.map((el) => (el instanceof HTMLElement ? el.style.transition : ''))),
+	).not.toContain('translate 200ms var(--surface-ease-exit, cubic-bezier(0.4,0,1,1))');
 	await expect(drawer(page)).toHaveCount(0, { timeout: 1000 });
 });
 
