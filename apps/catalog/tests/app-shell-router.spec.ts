@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
+declare global {
+	interface Window {
+		loads: string[];
+	}
+}
+
 // The drawer inside a real TanStack Router (router-drawer/): the library never writes to the history, so a router's
 // guards, loaders, Back, Forward and scroll restoration are not disturbed by opening and closing it.
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
