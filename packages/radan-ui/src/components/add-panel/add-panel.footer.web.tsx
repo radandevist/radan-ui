@@ -10,7 +10,7 @@ import { addPanelDetail, addPanelFooter, addPanelName, addPanelPicture, addPanel
 
 const rowClass = 'flex items-center gap-2.5';
 // 44 px on a touch screen, 36 px from md and with a mouse on a screen 480 px high or less (the footer must stay in sight there).
-const compact = 'h-11 md:h-9 [@media(max-height:480px)_and_(pointer:fine)]:h-9';
+const compact = 'h-11 md:[@media(pointer:fine)]:h-9 [@media(max-height:480px)_and_(pointer:fine)]:h-9';
 
 /** Cancel and « Add 3 people »: nothing is saved before the confirmation that this one opens. */
 export const AddPanelFooter = ({ cancelLabel, addLabel }: AddPanelFooterProps) => {
