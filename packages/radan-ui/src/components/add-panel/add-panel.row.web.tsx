@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { memo, type ReactNode, useId } from 'react';
 
 import { cn } from '../../lib/cn';
 import { focusAround, useStore } from './add-panel.context';
@@ -13,13 +13,19 @@ type RowProps = {
 	label: string;
 	/** The list shows only the choices: a press removes the row, so the focus has to move on. */
 	removes: boolean;
+	/** The search the item answers, to mark in its text with `highlight` (nothing without it). */
+	matched: string;
+	highlight: ((text: string, query: string) => ReactNode) | undefined;
 };
+
+const mark = (highlight: RowProps['highlight'], text: string, matched: string) =>
+	highlight === undefined ? text : highlight(text, matched);
 
 /**
  * One row. It reads only « is this one chosen » and « why was it refused » from the store, so a choice renders this row and
  * no other; it takes no panel context, so it does not render when the panel's data is unchanged around it.
  */
-export const Row = ({ item, icons, label, removes }: RowProps) => {
+const RowView = ({ item, icons, label, removes, matched, highlight }: RowProps) => {
 	const store = useStore();
 	const chosen = useSelect(store, (state) => state.choices.has(item.id));
 	const reason = useSelect(store, (state) => state.refusals.get(item.id));
@@ -54,10 +60,10 @@ export const Row = ({ item, icons, label, removes }: RowProps) => {
 					</span>
 				)}
 				<span className="min-w-0 flex-1">
-					<span className={cn(addPanelName, present && 'opacity-55')}>{item.name}</span>
+					<span className={cn(addPanelName, present && 'opacity-55')}>{mark(highlight, item.name, matched)}</span>
 					{second !== undefined && (
 						<span id={reasonId} className={cn(addPanelDetail, reason !== undefined && 'text-destructive')}>
-							{second}
+							{reason === undefined ? mark(highlight, second, matched) : second}
 						</span>
 					)}
 				</span>
@@ -76,3 +82,21 @@ export const Row = ({ item, icons, label, removes }: RowProps) => {
 		</li>
 	);
 };
+
+/**
+ * Rendered again only when its item, its name for a screen reader or the matched text changed. The application builds the
+ * icons and the highlight in its own render, so they are new at every render and are not compared: they are read when
+ * one of the others changes. This is what keeps a keystroke, or any render of the application, from rendering 100 rows.
+ */
+export const Row = memo(
+	RowView,
+	(before, after) =>
+		before.item.id === after.item.id &&
+		before.item.name === after.item.name &&
+		before.item.detail === after.item.detail &&
+		before.item.present === after.item.present &&
+		before.item.picture === after.item.picture &&
+		before.label === after.label &&
+		before.removes === after.removes &&
+		before.matched === after.matched,
+);

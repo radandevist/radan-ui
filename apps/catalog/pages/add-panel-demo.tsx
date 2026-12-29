@@ -1,6 +1,6 @@
 import { AddPanel, type AddPanelItem } from '@radandevist/radan-ui/add-panel';
 import { Button } from '@radandevist/radan-ui/button';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 // One panel on a made-up server: it searches, cuts to the first 100 and answers a save after a short wait.
 export type Scenario = {
@@ -14,6 +14,8 @@ export type Scenario = {
 	limit?: number;
 	/** Names far longer than the room. */
 	long?: boolean;
+	/** The made-up server answers a search after 0.7 s: the list is pending meanwhile. */
+	slow?: boolean;
 };
 
 const first =
@@ -96,6 +98,7 @@ const en = {
 	empty: 'Everyone already has this role.',
 	noneTitle: 'No person found',
 	none: 'Check the name or the e-mail address.',
+	clearSearch: 'Clear the search',
 	failedTitle: 'The search failed',
 	failed: 'Check the connection and try again.',
 	cancel: 'Cancel',
@@ -106,7 +109,12 @@ const en = {
 			? 'They will have the rights of this role at once.'
 			: 'This person will have the rights of this role at once.',
 	confirmBack: 'Back',
-	saveFailed: 'Nothing could be saved. Try again.',
+	saveFailed: (added: number) =>
+		added === 0 ? 'Nothing could be saved. Try again.' : `${added} were added, the others could not be. Try again.`,
+	leaveTitle: 'Leave without adding?',
+	leaveText: (count: number) => `${count} ${count === 1 ? 'person' : 'people'} will not be added.`,
+	stay: 'Stay',
+	leave: 'Leave',
 	reason: 'Already invited to another organisation',
 	batches: 'Batches sent',
 };
@@ -137,6 +145,7 @@ const fr: typeof en = {
 	empty: 'Tout le monde a déjà ce rôle.',
 	noneTitle: 'Aucune personne trouvée',
 	none: "Vérifie le nom ou l'adresse e-mail.",
+	clearSearch: 'Effacer la recherche',
 	failedTitle: 'La recherche a échoué',
 	failed: 'Vérifie la connexion et réessaie.',
 	cancel: 'Annuler',
@@ -147,7 +156,14 @@ const fr: typeof en = {
 			? 'Elles auront tout de suite les droits de ce rôle.'
 			: 'Cette personne aura tout de suite les droits de ce rôle.',
 	confirmBack: 'Revenir',
-	saveFailed: "Rien n'a pu être enregistré. Réessaie.",
+	saveFailed: (added) =>
+		added === 0
+			? "Rien n'a pu être enregistré. Réessaie."
+			: `${added} personne${added > 1 ? 's ont été ajoutées' : ' a été ajoutée'}, les autres n'ont pas pu l'être. Réessaie.`,
+	leaveTitle: 'Quitter sans ajouter ?',
+	leaveText: (count) => `${count} personne${count > 1 ? 's ne seront pas ajoutées' : ' ne sera pas ajoutée'}.`,
+	stay: 'Rester',
+	leave: 'Quitter',
 	reason: 'Déjà invitée dans une autre organisation',
 	batches: 'Lots envoyés',
 };
@@ -186,6 +202,7 @@ const Words = () => (
 			<AddPanel.List.NoResult>
 				<strong className="text-base text-foreground">{words.noneTitle}</strong>
 				{words.none}
+				<AddPanel.List.ClearSearch>{words.clearSearch}</AddPanel.List.ClearSearch>
 			</AddPanel.List.NoResult>
 			<AddPanel.List.Failed>
 				<strong className="text-base text-foreground">{words.failedTitle}</strong>
@@ -202,6 +219,10 @@ const Words = () => (
 			backLabel={words.confirmBack}
 			confirmLabel={(count) => `${words.add} ${words.plural(count)}`}
 			failedMessage={words.saveFailed}
+			leaveTitle={words.leaveTitle}
+			leaveDescription={words.leaveText}
+			stayLabel={words.stay}
+			leaveLabel={words.leave}
 		/>
 	</AddPanel.Content>
 );
@@ -211,10 +232,14 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 	const [query, setQuery] = useState('');
 	const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
 	const [batches, setBatches] = useState<number[]>([]);
-	const all = Array.from({ length: scenario.count }, (_, index) => person(index, scenario.long === true));
+	// The server's data is built once; a render of the app does not make 250 new items.
+	const all = useMemo(
+		() => Array.from({ length: scenario.count }, (_, index) => person(index, scenario.long === true)),
+		[scenario.count, scenario.long],
+	);
 	const key = fold(query.trim());
 	const matches = all.filter((item) => !key || fold(`${item.name} ${item.detail}`).includes(key));
-	const items = matches.slice(0, 100).map((item) => ({ ...item, present: item.present || added.has(item.id) }));
+	const items = matches.slice(0, 100).map((item) => (added.has(item.id) ? { ...item, present: true } : item));
 	return (
 		<div data-demo={scenario.id}>
 			<Button variant="outline" onPress={() => setOpen(true)}>
@@ -232,7 +257,10 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 				total={matches.length}
 				status={scenario.status}
 				limit={scenario.limit}
-				onSearchChange={setQuery}
+				itemsFor={query}
+				onSearchChange={(next) =>
+					scenario.slow && next !== '' ? void wait(700).then(() => setQuery(next)) : setQuery(next)
+				}
 				onSave={async (batch) => {
 					await wait(700);
 					setBatches((so) => [...so, batch.length]);

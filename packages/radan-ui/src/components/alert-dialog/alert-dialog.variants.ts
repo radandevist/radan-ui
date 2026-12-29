@@ -6,7 +6,7 @@ export const alertDialogBackdrop =
 
 /** The window: centred, 440 px wide at most, never taller than the screen less a 16 px margin; the body takes the slack. */
 export const alertDialogPopup =
-	'fixed top-1/2 left-1/2 z-(--sheet-layer,50) flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col rounded-card bg-popover-surface p-5 text-popover-foreground shadow-popover outline-none transition-[opacity,scale] duration-[var(--duration-sheet-enter,200ms)] ease-[var(--surface-ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-opacity motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100';
+	'fixed top-1/2 left-1/2 z-(--sheet-layer,50) flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col rounded-card bg-popover-surface p-[22px] text-popover-foreground shadow-popover outline-none transition-[opacity,scale] duration-[var(--duration-sheet-enter,200ms)] ease-[var(--surface-ease-enter,cubic-bezier(0.22,1,0.36,1))] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-opacity motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100';
 
 export const alertDialogTitle = 'shrink-0 text-lg leading-6 font-semibold';
 export const alertDialogDescription = 'mt-1.5 shrink-0 text-sm text-muted-foreground';

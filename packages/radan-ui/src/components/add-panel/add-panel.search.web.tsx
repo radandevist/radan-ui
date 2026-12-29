@@ -1,11 +1,13 @@
+import { flushSync } from 'react-dom';
+
 import { cn } from '../../lib/cn';
 import { Button } from '../button/button.web';
 import { Chip } from '../chip/chip.web';
 import { inputField } from '../input/input.variants';
-import { focusAround, focusSearch, useData, useStore, useWide } from './add-panel.context';
+import { focusSearch, useData, useStore, useWide } from './add-panel.context';
 import type { AddPanelChosenProps, AddPanelSearchProps } from './add-panel.contract';
 import { textButton } from './add-panel.states.web';
-import { useSelect } from './add-panel.store';
+import { liveOf, useSelect } from './add-panel.store';
 import { addPanelChosenLine, addPanelSearchZone } from './add-panel.variants';
 
 const glyph = {
@@ -63,17 +65,30 @@ export const AddPanelSearch = ({ label, placeholder, clearLabel, className }: Ad
 	);
 };
 
+/** After a chip is removed the focus goes to the chip now at its place (else the last one, else the search box): never to a button that went with it. */
+const focusChip = (line: HTMLElement, dialog: Element | null, index: number) => {
+	const buttons = [...line.querySelectorAll<HTMLElement>('button')];
+	const target = buttons[Math.min(index, buttons.length - 1)];
+	if (target) {
+		target.focus();
+	} else if (dialog) {
+		focusSearch(dialog);
+	}
+};
+
 /** The choices on one line: chips, « +98 » (only the choices in the list), « Remove all ». It announces the count. */
 export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }: AddPanelChosenProps) => {
 	const store = useStore();
-	const { scrollRef, search } = useData();
+	const { scrollRef, search, present } = useData();
 	const wide = useWide();
 	const choices = useSelect(store, (state) => state.choices);
 	const only = useSelect(store, (state) => state.only);
-	const all = [...choices.values()];
+	// Someone added by a colleague since is not a choice any more.
+	const all = liveOf(choices, present);
 	const room = wide ? 3 : 2;
 	const crowded = all.length > room;
 	const shown = all.slice(0, crowded ? room - 1 : room);
+	const rest = all.length - shown.length;
 	return (
 		<>
 			<p role="status" className="sr-only">
@@ -81,13 +96,17 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 			</p>
 			{all.length > 0 && (
 				<div className={addPanelChosenLine}>
-					{shown.map((item) => (
+					{shown.map((item, index) => (
 						<Chip
 							key={item.id}
 							accessibilityLabel={removeLabel(item)}
 							onClick={(event) => {
-								focusAround(event.currentTarget);
-								store.toggle(item);
+								const line = event.currentTarget.parentElement;
+								const dialog = event.currentTarget.closest('[role="dialog"]');
+								flushSync(() => store.toggle(item));
+								if (line) {
+									focusChip(line, dialog, index);
+								}
 							}}
 						>
 							<Chip.Label>{item.name}</Chip.Label>
@@ -98,7 +117,8 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 						<>
 							<Chip
 								pressed={only}
-								accessibilityLabel={showLabel}
+								// The visible text (« +98 ») is the start of the name.
+								accessibilityLabel={`+${rest} ${showLabel}`}
 								title={showLabel}
 								className="shrink-0"
 								onPress={() => {
@@ -109,13 +129,13 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 									scrollRef.current?.scrollTo({ top: 0 });
 								}}
 							>
-								+{all.length - shown.length}
+								+{rest}
 							</Chip>
 							<Button
 								variant="link"
 								className={cn(textButton, 'ms-auto')}
 								onClick={(event) => {
-									focusSearch(event.currentTarget);
+									focusSearch(event.currentTarget, true);
 									store.clear();
 								}}
 							>

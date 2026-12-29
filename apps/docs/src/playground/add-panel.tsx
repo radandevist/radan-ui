@@ -64,7 +64,9 @@ const Example = ({ status }: { status: (typeof statuses)[number] }) => {
 						loadingLabel="Loading"
 					>
 						<AddPanel.List.Empty>Nobody to add</AddPanel.List.Empty>
-						<AddPanel.List.NoResult>No one found</AddPanel.List.NoResult>
+						<AddPanel.List.NoResult>
+							No one found<AddPanel.List.ClearSearch>Clear the search</AddPanel.List.ClearSearch>
+						</AddPanel.List.NoResult>
 						<AddPanel.List.Failed>The search failed</AddPanel.List.Failed>
 					</AddPanel.List>
 					<AddPanel.Footer cancelLabel="Cancel" addLabel={(n) => (n === 0 ? 'Add' : `Add ${plural(n)}`)} />
@@ -73,7 +75,11 @@ const Example = ({ status }: { status: (typeof statuses)[number] }) => {
 						description={() => 'They get the role at once.'}
 						backLabel="Back"
 						confirmLabel={(n) => `Add ${plural(n)}`}
-						failedMessage="Nothing was saved."
+						failedMessage={(added) => (added === 0 ? 'Nothing was saved.' : `${added} were saved, not the others.`)}
+						leaveTitle="Leave without adding?"
+						leaveDescription={(n) => `${plural(n)} will not be added.`}
+						stayLabel="Stay"
+						leaveLabel="Leave"
 					/>
 				</AddPanel.Content>
 			</AddPanel>
@@ -88,7 +94,7 @@ export default definePlayground({
 		[
 			"import { AddPanel } from '@radandevist/radan-ui/add-panel';",
 			'',
-			`<AddPanel open={open} onOpenChange={setOpen} items={items} total={total}${attrs(['status'])} limit={100} onSearchChange={setQuery} onSave={addMembers} onSaved={refresh}>`,
+			`<AddPanel open={open} onOpenChange={setOpen} items={items} itemsFor={query} total={total}${attrs(['status'])} limit={100} onSearchChange={setQuery} onSave={addMembers} onSaved={refresh}>`,
 			'  <AddPanel.Content>',
 			'    <AddPanel.Header closeLabel="Close">',
 			'      <AddPanel.Title>Add members</AddPanel.Title>',
@@ -99,11 +105,11 @@ export default definePlayground({
 			'    <AddPanel.Chosen removeLabel={removeLabel} showLabel="Show my choices" clearLabel="Remove all" announce={announce} />',
 			'    <AddPanel.List icons={{ add: <UserPlus />, remove: <UserMinus />, present: <UserCheck /> }} itemLabel={itemLabel} caption={caption} resultsCaption={found} choicesCaption="My choices" chooseAllLabel="Choose all" backLabel="Back to the list" moreHint={more} loadingLabel="Loading">',
 			'      <AddPanel.List.Empty>Nobody to add</AddPanel.List.Empty>',
-			'      <AddPanel.List.NoResult>No one found</AddPanel.List.NoResult>',
+			'      <AddPanel.List.NoResult>No one found<AddPanel.List.ClearSearch>Clear the search</AddPanel.List.ClearSearch></AddPanel.List.NoResult>',
 			'      <AddPanel.List.Failed>The search failed</AddPanel.List.Failed>',
 			'    </AddPanel.List>',
 			'    <AddPanel.Footer cancelLabel="Cancel" addLabel={addLabel} />',
-			'    <AddPanel.Confirm title={title} description={description} backLabel="Back" confirmLabel={confirmLabel} failedMessage="Nothing was saved." />',
+			'    <AddPanel.Confirm title={title} description={description} backLabel="Back" confirmLabel={confirmLabel} failedMessage={failedMessage} leaveTitle="Leave without adding?" leaveDescription={leaveDescription} stayLabel="Stay" leaveLabel="Leave" />',
 			'  </AddPanel.Content>',
 			'</AddPanel>',
 		].join('\n'),

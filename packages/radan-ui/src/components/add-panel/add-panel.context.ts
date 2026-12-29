@@ -1,7 +1,7 @@
 import { createContext, type RefObject, use, useSyncExternalStore } from 'react';
 
 import type { AddPanelItem, AddPanelStatus } from './add-panel.contract';
-import type { PanelStore } from './add-panel.store';
+import { type PanelStore, useSelect } from './add-panel.store';
 
 /** The store of the choices: created once, never changes, so reading it re-renders nobody. */
 export const StoreContext = createContext<PanelStore | null>(null);
@@ -18,10 +18,17 @@ export type PanelData = {
 	items: readonly AddPanelItem[];
 	total: number;
 	status: AddPanelStatus;
+	/** The query the items answer, when the application says it. */
+	itemsFor: string | undefined;
+	/** The items that are already there: a choice among them is not one any more. */
+	present: ReadonlySet<string>;
 	/** The scrolling box of the list, to bring it back to the top when the list changes. */
 	scrollRef: RefObject<HTMLDivElement | null>;
 	search: (query: string) => void;
-	close: () => void;
+	/** Asks to close: it asks « Leave without adding? » first when choices are not saved. True when it closed. */
+	close: () => boolean;
+	/** Leaves for good, whatever is chosen. */
+	leave: () => void;
 	confirm: () => void;
 };
 export const DataContext = createContext<PanelData | null>(null);
@@ -49,6 +56,12 @@ export const useWide = () =>
 		() => true,
 	);
 
+/** The items answer another query than the box holds: the app has not answered yet (or answers out of order). */
+export const usePending = () => {
+	const { itemsFor } = useData();
+	return useSelect(useStore(), (state) => itemsFor !== undefined && itemsFor.trim() !== state.query.trim());
+};
+
 /** After a press removes the focused row or chip: the focus goes to its neighbour, else to the search box. */
 export const focusAround = (removed: Element) => {
 	const next = removed.nextElementSibling ?? removed.previousElementSibling;
@@ -61,6 +74,25 @@ export const focusAround = (removed: Element) => {
 	}
 };
 
-/** The focus goes back to the search box of the panel that holds `inside`. */
-export const focusSearch = (inside: Element) =>
-	inside.closest('[role="dialog"]')?.querySelector<HTMLElement>('input')?.focus();
+/**
+ * The focus goes back to the search box of the panel that holds `inside`. On a touch screen with `quiet`, to the panel
+ * itself: a keyboard that rises on its own is not what a press on « Remove all » asked for.
+ */
+export const focusSearch = (inside: Element, quiet = false) => {
+	const dialog = inside.closest<HTMLElement>('[role="dialog"]');
+	if (quiet && globalThis.matchMedia?.('(pointer: coarse)')?.matches) {
+		dialog?.focus();
+		return;
+	}
+	dialog?.querySelector<HTMLElement>('input')?.focus();
+};
+
+/** The focus goes to the first thing that `selector` finds in `inside`, else to the search box. */
+export const focusFirst = (inside: Element | null | undefined, selector: string) => {
+	const target = inside?.querySelector<HTMLElement>(selector);
+	if (target) {
+		target.focus();
+	} else if (inside) {
+		focusSearch(inside);
+	}
+};

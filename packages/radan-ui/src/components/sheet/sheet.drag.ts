@@ -76,7 +76,7 @@ type Drag = {
  * backdrop. The drag starts once the gesture leaves the tap slop mostly along the axis, so a tap keeps its click; the
  * click that ends a mouse drag is swallowed. Released, the sheet slides out then calls `onDismiss`, or snaps back.
  */
-export const useSheetDrag = (onDismiss: () => void, axis: DragAxis = 'y') => {
+export const useSheetDrag = (onDismiss: () => void | boolean, axis: DragAxis = 'y') => {
 	const popupRef = useRef<HTMLDivElement>(null);
 	const backdropRef = useRef<HTMLDivElement>(null);
 	const drag = useRef<Drag | null>(null);
@@ -96,7 +96,12 @@ export const useSheetDrag = (onDismiss: () => void, axis: DragAxis = 'y') => {
 		const still = reduced();
 		if (!cancelled && shouldDismiss(d.distance, d.size, d.velocity)) {
 			paint(d.size, still ? 'none' : `translate ${EXIT_MS}ms cubic-bezier(0.4,0,1,1)`);
-			after(EXIT_MS, onDismiss);
+			// `onDismiss` answering `false` means the surface stays open (a question to ask first): it comes back.
+			after(EXIT_MS, () => {
+				if (onDismiss() === false) {
+					clear();
+				}
+			});
 			return;
 		}
 		paint(0, still ? 'none' : `translate ${SNAP_MS}ms cubic-bezier(0.22,1,0.36,1)`);

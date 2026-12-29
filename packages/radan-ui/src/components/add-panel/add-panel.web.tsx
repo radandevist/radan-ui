@@ -1,12 +1,18 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { startTransition, useRef, useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AddPanelContent } from './add-panel.content.web';
 import { DataContext, StoreContext } from './add-panel.context';
 import type { AddPanelProps } from './add-panel.contract';
 import { AddPanelConfirm, AddPanelFooter, AddPanelRefused } from './add-panel.footer.web';
 import { AddPanelDescription, AddPanelHeader, AddPanelTitle } from './add-panel.header.web';
-import { AddPanelEmpty, AddPanelFailed, AddPanelList, AddPanelNoResult } from './add-panel.list.web';
+import {
+	AddPanelClearSearch,
+	AddPanelEmpty,
+	AddPanelFailed,
+	AddPanelList,
+	AddPanelNoResult,
+} from './add-panel.list.web';
 import { AddPanelChosen, AddPanelSearch } from './add-panel.search.web';
 import { AddPanelSkeleton } from './add-panel.skeleton.web';
 import { createStore } from './add-panel.store';
@@ -17,39 +23,81 @@ import { createStore } from './add-panel.store';
  * footer. Nothing is saved before the confirmation. The application gives the items, their states and what to do on save;
  * the words come from the parts. Opened by your own button (`open` / `onOpenChange`): the focus returns to it.
  */
-const AddPanelRoot = ({
+const AddPanelRoot = (props: AddPanelProps) => {
+	// A new opening starts from a new panel: the choices, the refusals and the search of the last one are not there, even when
+	// it opens again while the last one is still sliding out.
+	const [session, setSession] = useState({ open: props.open, count: 0 });
+	if (session.open !== props.open) {
+		setSession({ open: props.open, count: props.open ? session.count + 1 : session.count });
+	}
+	return <AddPanelSession key={session.count} {...props} />;
+};
+
+const AddPanelSession = ({
 	open,
 	onOpenChange,
 	items,
 	total,
 	status = 'ready',
+	itemsFor,
 	onSearchChange,
+	onChoicesChange,
 	limit,
 	onSave,
 	onSaved,
 	children,
 }: AddPanelProps) => {
-	const [store] = useState(createStore);
+	const [store] = useState(() => createStore(itemsFor ?? ''));
+	// Outside system: the panel is gone, and a save still running must not close the next one (reason of `store.ended`).
+	useEffect(() => {
+		store.revive();
+		return store.end;
+	}, [store]);
+	// Outside system: the application hears the number of choices each time it changes (and unsubscribes with the panel).
+	useEffect(() => {
+		let last = store.get().choices.size;
+		return store.subscribe(() => {
+			const count = store.get().choices.size;
+			if (count !== last) {
+				last = count;
+				onChoicesChange?.(count);
+			}
+		});
+	}, [store, onChoicesChange]);
 	const scrollRef = useRef<HTMLDivElement>(null);
-	// Nothing closes while a save runs: not Escape, not the backdrop, not Cancel.
-	const close = () => store.get().phase !== 'saving' && onOpenChange(false);
+	const present = useMemo(() => new Set(items.flatMap((item) => (item.present ? [item.id] : []))), [items]);
+	// Nothing closes while a save runs: not Escape, not the backdrop, not Cancel. Choices not saved: it asks first.
+	const close = () => {
+		if (store.get().phase === 'saving' || store.askToLeave(present)) {
+			return false;
+		}
+		onOpenChange(false);
+		return true;
+	};
 	const data = {
 		items,
 		total,
 		status,
+		itemsFor,
+		present,
 		scrollRef,
 		close,
+		leave: () => {
+			store.stay();
+			onOpenChange(false);
+		},
 		search: (query: string) => {
 			store.setQuery(query);
 			scrollRef.current?.scrollTo({ top: 0 });
 			startTransition(() => onSearchChange?.(query));
 		},
 		confirm: async () => {
-			const { added, done } = await store.save(onSave, limit);
+			const { added, done } = await store.save(onSave, limit, present);
 			if (added > 0) {
 				onSaved?.(added);
 			}
-			if (done) {
+			if (done && !store.get().ended) {
+				onChoicesChange?.(0);
 				onOpenChange(false);
 			}
 		},
@@ -60,14 +108,10 @@ const AddPanelRoot = ({
 				<Dialog.Root
 					open={open}
 					onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-					// A new opening starts clean: the choices, the refusals and the search of the last one are gone once it has left.
+					// The application's search starts clean at the next opening.
 					onOpenChangeComplete={(isOpen) => {
-						if (!isOpen) {
-							const searched = store.get().query !== '';
-							store.reset();
-							if (searched) {
-								onSearchChange?.('');
-							}
+						if (!isOpen && store.get().query !== '') {
+							onSearchChange?.('');
 						}
 					}}
 				>
@@ -91,7 +135,12 @@ export const AddPanel = Object.assign(AddPanelRoot, {
 	Search: AddPanelSearch,
 	Refused: AddPanelRefused,
 	Chosen: AddPanelChosen,
-	List: Object.assign(AddPanelList, { Empty: AddPanelEmpty, NoResult: AddPanelNoResult, Failed: AddPanelFailed }),
+	List: Object.assign(AddPanelList, {
+		Empty: AddPanelEmpty,
+		NoResult: AddPanelNoResult,
+		ClearSearch: AddPanelClearSearch,
+		Failed: AddPanelFailed,
+	}),
 	Footer: AddPanelFooter,
 	Confirm: AddPanelConfirm,
 	Skeleton: AddPanelSkeleton,
@@ -99,6 +148,7 @@ export const AddPanel = Object.assign(AddPanelRoot, {
 
 export type {
 	AddPanelChosenProps,
+	AddPanelClearSearchProps,
 	AddPanelConfirmProps,
 	AddPanelContentProps,
 	AddPanelFooterProps,

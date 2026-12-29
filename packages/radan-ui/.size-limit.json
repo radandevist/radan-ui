@@ -10,12 +10,13 @@
 		"path": [
 			"dist/web/app-shell.js",
 			"dist/web/_chunks/sheet.web-*.js",
+			"dist/web/_chunks/sheet.variants-*.js",
 			"dist/web/_chunks/phone-top-bar.web-*.js",
 			"dist/web/_chunks/bone-text-line.web-*.js",
 			"dist/web/_chunks/bone.web-*.js",
 			"dist/web/_chunks/cn-*.js"
 		],
-		"limit": "14.5 kB"
+		"limit": "14.6 kB"
 	},
 	{ "path": "dist/web/data-table.js", "limit": "7.8 kB" },
 	{ "path": ["dist/web/collapse.js", "dist/web/_chunks/collapse.web-*.js"], "limit": "1.5 kB" },
@@ -23,20 +24,20 @@
 	{ "path": "dist/web/tabs.js", "limit": "3.5 kB" },
 	{ "path": "dist/web/stepper.js", "limit": "5 kB" },
 	{
-		"name": "add-panel.js with every chunk it imports (the panel, its confirmation window, chips, button, callout, skeleton bones and the sheet's drag)",
+		"name": "add-panel.js with every chunk it imports (the panel, its confirmation window, chips, button, callout, skeleton bones and the sheet's variants and drag)",
 		"path": [
 			"dist/web/add-panel.js",
 			"dist/web/_chunks/alert-dialog.web-*.js",
 			"dist/web/_chunks/chip.web-*.js",
 			"dist/web/_chunks/button.web-*.js",
 			"dist/web/_chunks/callout.web-*.js",
-			"dist/web/_chunks/sheet.drag-*.js",
+			"dist/web/_chunks/sheet.variants-*.js",
 			"dist/web/_chunks/input.variants-*.js",
 			"dist/web/_chunks/bone-text-line.web-*.js",
 			"dist/web/_chunks/bone-region.web-*.js",
 			"dist/web/_chunks/bone.web-*.js",
 			"dist/web/_chunks/cn-*.js"
 		],
-		"limit": "15 kB"
+		"limit": "19.5 kB"
 	}
 ]

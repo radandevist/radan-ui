@@ -82,12 +82,12 @@ test('100 choices stay on ONE line and the drawer does not grow', async ({ page 
 	expect(await lineOf()).toBe(1);
 	await panel.getByRole('button', { name: 'Choose all' }).click();
 	expect(await lineOf()).toBe(1);
-	await expect(panel.getByRole('button', { name: 'Show my choices' })).toHaveText('+96');
+	await expect(panel.getByRole('button', { name: /Show my choices/ })).toHaveText('+96');
 	const big = await box(panel);
 	expect(big.height).toBe(small.height);
 	expect(big.width).toBe(small.width);
 	// « +96 » shows only the choices.
-	await panel.getByRole('button', { name: 'Show my choices' }).click();
+	await panel.getByRole('button', { name: /Show my choices/ }).click();
 	await expect(panel.getByText('My choices')).toBeVisible();
 	await expect(rows(page).first()).toBeVisible();
 });
@@ -170,6 +170,9 @@ test('a save partly refused keeps the refused ones chosen, with their reason', a
 	await expect(panel.getByText(/added, 5 refused/)).toBeVisible();
 	await expect(panel.getByText('Already invited to another organisation').first()).toBeVisible();
 	await expect(panel.getByRole('button', { name: 'Add 5 people' })).toBeVisible();
+	// The refused ones are what the list shows now, and the way back is there.
+	await expect(panel.getByText('My choices')).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Back to the list' })).toBeVisible();
 });
 
 test('the server limit: several batches, none above it', async ({ page }) => {
@@ -194,4 +197,79 @@ test('RTL: the drawer comes from the left, the icons stay at the end of the rows
 	expect((await box(panel)).x).toBe(0);
 	const first = await box(rows(page).first().locator('span[aria-hidden]').last());
 	expect(first.x).toBeLessThan(100);
+});
+
+test('leaving with choices asks first, also for a swipe, which comes back; with nothing chosen nothing is asked', async ({
+	page,
+}) => {
+	const panel = await open(page, 'three', phone);
+	await rows(page).first().click();
+	const grab = await box(panel.locator('div.touch-none'));
+	// While the question is open the panel is behind it, out of the accessibility tree: measure it by its slot.
+	const surface = page.locator('[data-slot=add-panel]');
+	const before = await box(surface);
+	await page.mouse.move(grab.x + grab.width / 2, grab.y + 4);
+	await page.mouse.down();
+	// Small steps: a mouse has no implicit capture, so the first moves must stay on the 20 px grab zone until the drag is claimed.
+	await page.mouse.move(grab.x + grab.width / 2, grab.y + 400, { steps: 100 });
+	await page.mouse.up();
+	const question = page.getByRole('alertdialog', { name: 'Leave without adding?' });
+	await expect(question).toBeVisible();
+	await page.waitForTimeout(500);
+	expect((await box(surface)).y).toBe(before.y);
+	await question.getByRole('button', { name: 'Stay' }).click();
+	await expect(question).toBeHidden();
+	await expect(panel).toBeVisible();
+	await panel.getByRole('button', { name: 'Remove Mia Dupont' }).click();
+	await panel.getByRole('button', { name: 'Cancel' }).click();
+	await expect(panel).toBeHidden();
+});
+
+test('a search that answers late: the list is dimmed and cannot be used until the answer, which is highlighted', async ({
+	page,
+}) => {
+	const panel = await open(page, 'slow');
+	await panel.getByRole('textbox').fill('zoe');
+	const list = panel.locator('[aria-busy]');
+	await expect(list).toHaveCount(1);
+	await expect(panel.getByRole('button', { name: 'Choose all' })).toBeDisabled();
+	expect(await list.evaluate((el) => el.hasAttribute('inert'))).toBe(true);
+	await expect(panel.locator('[aria-busy]')).toHaveCount(0, { timeout: 3000 });
+	await expect(panel.getByRole('button', { name: 'Choose all' })).toBeEnabled();
+	const marked = await panel.locator('ul mark').first().innerText();
+	expect(marked.toLowerCase()).toContain('zo');
+});
+
+test('no result: « Clear the search » empties the box and puts the focus back in it', async ({ page }) => {
+	const panel = await open(page, 'three');
+	await panel.getByRole('textbox').fill('zzzz');
+	await expect(panel.getByText('No person found')).toBeVisible();
+	await expect(panel.getByText(/people found/)).toBeHidden();
+	await panel.getByRole('button', { name: 'Clear the search' }).click();
+	await expect(panel.getByRole('textbox')).toBeFocused();
+	await expect(panel.getByRole('textbox')).toHaveValue('');
+});
+
+test('a short screen (640 x 360): the list keeps room for several rows', async ({ page }) => {
+	const panel = await open(page, 'many', { width: 640, height: 360 });
+	const list = await box(panel.locator('.overflow-y-auto').first());
+	expect(list.height).toBeGreaterThanOrEqual(200);
+});
+
+test('the look of the accepted mock-up: soft 9 px chips, a white « +N », rows 10 px between picture and text', async ({
+	page,
+}) => {
+	const panel = await open(page, 'many');
+	await rows(page).nth(0).click();
+	await rows(page).nth(2).click();
+	await rows(page).nth(4).click();
+	await rows(page).nth(5).click();
+	const chip = panel.getByRole('button', { name: 'Remove Mia Dupont' });
+	expect(await chip.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('9px');
+	const more = panel.getByRole('button', { name: /Show my choices/ });
+	expect(await more.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+	const first = rows(page).first();
+	const picture = await box(first.locator('span[aria-hidden]').first());
+	const text = await box(first.locator('span.min-w-0'));
+	expect(Math.round(text.x - (picture.x + picture.width))).toBe(10);
 });
