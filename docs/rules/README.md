@@ -28,6 +28,12 @@ holds the rule in full.
   confirmations. [`forms-in-drawer.md`](./forms-in-drawer.md)
 - **Choosing in a list that can grow: a search with chips** — roles, members, organisations: an autocomplete that searches on
   the server, the choices as chips, never a list of checkboxes. [`choosing-in-a-list.md`](./choosing-in-a-list.md)
+- **Adding things to the current view: one drawer, `AddPanel`** — a header button opens a right drawer (bottom sheet on a
+  phone): a server search, the chosen items as chips on ONE line, a plain list with an icon button at the end of each row,
+  « Add 3 people » in the footer, then a confirmation; never a table, never a checkbox. [`adding-to-the-view.md`](./adding-to-the-view.md)
+- **Design with 0, 1, 3, 100 and more** — every screen that shows a collection is designed and shown with 0, 1, 3, 100 and more
+  than 100 items, long names, a phone and a computer, loading, error and a partly refused save; a zone of choices never grows, a
+  window keeps its size and scrolls inside. [`design-with-many.md`](./design-with-many.md)
 - **The page scrolls, never the table** — a table only scrolls sideways; its header and totals stay pinned in the page, or
   in the drawer that holds it; no layout change caused by scrolling, a button does it. [`table-scroll.md`](./table-scroll.md)
 - **One appear/disappear animation** — everything that appears or disappears goes through `Collapse`; one element
