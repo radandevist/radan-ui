@@ -74,7 +74,8 @@ export const panelLinkProblems = async (page: Page, menuButton: Locator): Promis
 		await (hasToggle ? toggle : menu).click();
 		try {
 			const still = await missing();
-			return left.filter((href) => still.includes(href));
+			const stillMissing = new Set(still);
+			return left.filter((href) => stillMissing.has(href));
 		} finally {
 			await (hasToggle ? toggle.click() : page.keyboard.press('Escape'));
 			await page.waitForTimeout(SETTLE_MS);

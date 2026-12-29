@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { AccessibilityInfo, Platform, Pressable, Text, View, type TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -123,9 +123,10 @@ const StepperFrame = ({ className, children }: StepperFrameProps) => {
 	const { disabled } = useStepper();
 	const [focused, setFocused] = useState(false);
 	const [invalid, setInvalid] = useState(false);
+	const frame = useMemo(() => ({ setFocused, setInvalid }), []);
 	return (
 		<FrameContext value>
-			<NativeFrameContext value={{ setFocused, setInvalid }}>
+			<NativeFrameContext value={frame}>
 				<View
 					className={cn(
 						stepperFrame,
@@ -232,6 +233,18 @@ const StepperIncrement = (props: StepperButtonProps) => <StepperButton direction
 // `tabular-nums` resolves to nothing in react-native-css: the figures' width comes from the style prop.
 const tabular = { fontVariant: ['tabular-nums' as const], ...inputNativeText };
 
+/** What VoiceOver reads of an `adjustable`: the range (when finite), the value (when whole) and its text. */
+const adjustableValue = ({ min, max, value }: { min: number; max: number; value: number }, text: string) => ({
+	min: Number.isFinite(min) ? min : undefined,
+	max: Number.isFinite(max) ? max : undefined,
+	now: Number.isInteger(value) ? value : undefined,
+	text: text || undefined,
+});
+
+/** The screen reader's `increment` / `decrement`: steps the value and returns it; `false` for any other action. */
+const stepByAction = (action: string, state: Parameters<typeof stepBy>[1]) =>
+	action === 'increment' || action === 'decrement' ? stepBy(action === 'increment' ? 1 : -1, state) : false;
+
 /**
  * The typed value. While it has focus it shows what is typed, passed as typed (an emptied field counts as `min`); on
  * blur the value is clamped (and snapped to the grid) and shown as a number again, unless the field is `invalid`: then
@@ -249,7 +262,7 @@ const StepperValue = ({
 	const state = useStepper();
 	const framed = useContext(FrameContext);
 	const frame = useContext(NativeFrameContext);
-	const { value, min, max, step, disabled, auto, unit, format, typing } = state;
+	const { value, step, disabled, auto, unit, format, typing } = state;
 	const [focused, setFocused] = useState(false);
 	useTypingReset(invalid, focused, state);
 	const setInvalid = frame?.setInvalid;
@@ -273,26 +286,12 @@ const StepperValue = ({
 			accessibilityLabel={accessibilityLabel}
 			accessibilityState={{ disabled }}
 			// iOS: the value as shown ("1,5"), with its unit: the web's aria-valuetext.
-			accessibilityValue={
-				ios
-					? {
-							min: Number.isFinite(min) ? min : undefined,
-							max: Number.isFinite(max) ? max : undefined,
-							now: Number.isInteger(value) ? value : undefined,
-							text: spoken(shown) || undefined,
-						}
-					: undefined
-			}
+			accessibilityValue={ios ? adjustableValue(state, spoken(shown)) : undefined}
 			accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
 			onAccessibilityAction={(event) => {
-				if (
-					!disabled &&
-					(event.nativeEvent.actionName === 'increment' || event.nativeEvent.actionName === 'decrement')
-				) {
-					const next = stepBy(event.nativeEvent.actionName === 'increment' ? 1 : -1, state);
-					if (!ios) {
-						AccessibilityInfo.announceForAccessibility(spoken(format(next)));
-					}
+				const next = !disabled && stepByAction(event.nativeEvent.actionName, state);
+				if (next !== false && !ios) {
+					AccessibilityInfo.announceForAccessibility(spoken(format(next)));
 				}
 			}}
 			inputMode={inputMode ?? (Number.isInteger(step) && !auto ? 'numeric' : 'decimal')}

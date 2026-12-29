@@ -91,9 +91,11 @@ const leave = (hit: (item: Item) => boolean, reason?: 'onDismiss' | 'onAutoClose
 		for (const item of going) {
 			forget(item.id);
 		}
+		// react-doctor-disable-next-line react-doctor/js-set-map-lookups -- `going` holds the few cards on screen
 		emit(items.filter((item) => !going.includes(item)));
 		return;
 	}
+	// react-doctor-disable-next-line react-doctor/js-set-map-lookups -- `going` holds the few cards on screen
 	emit(items.map((item) => (going.includes(item) ? { ...item, leaving: true } : item)));
 };
 

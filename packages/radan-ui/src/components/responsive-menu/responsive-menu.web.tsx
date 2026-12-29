@@ -1,6 +1,6 @@
 import type { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
-import { Children, isValidElement, useEffect, useState } from 'react';
+import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
 import { Sheet } from '../sheet/sheet.web';
@@ -147,11 +147,12 @@ const ResponsiveMenuTrigger = (props: ResponsiveMenuTriggerProps) => {
 	return <Sheet.Trigger data-slot="responsive-menu-trigger" {...(props as Dialog.Trigger.Props)} />;
 };
 
+const isHead = (part: ReactNode) =>
+	isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
+
 // The title and the subtitle go in the sheet's header (held on top, a swipe zone), as on native.
 const SheetContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => {
 	const parts = Children.toArray(children);
-	const isHead = (part: (typeof parts)[number]) =>
-		isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
 	return (
 		<Sheet.Content
 			data-slot="responsive-menu-content"
@@ -225,6 +226,7 @@ const ResponsiveMenuSeparator = ({ className }: ResponsiveMenuSeparatorProps) =>
 	if (useMenu().mode === 'dropdown') {
 		return <Menu.Separator className={cn(dropdownSeparator, className)} />;
 	}
+	// react-doctor-disable-next-line react-doctor/prefer-tag-over-role -- same markup and pixels as the dropdown's separator (a div); an `<hr>` brings its own default border and margin
 	return <div role="separator" className={cn(sheetSeparator, className)} />;
 };
 

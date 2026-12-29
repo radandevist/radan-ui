@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, useState } from 'react';
+import { Children, cloneElement, isValidElement, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -83,14 +83,15 @@ const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuSubtitleP
 	<Sheet.Description className={className}>{children}</Sheet.Description>
 );
 
+const isHead = (part: ReactNode) =>
+	isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
+
 /**
  * The sheet: the title and the subtitle in the sheet's fixed header (out of the scroll, a drag zone), then the options announced as a menu named `title` (the header lines
  * are not menu items, so they stay out of the menu's container).
  */
 const ResponsiveMenuContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => {
 	const parts = Children.toArray(children);
-	const isHead = (part: (typeof parts)[number]) =>
-		isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
 	return (
 		<Sheet.Content title={title} className={className} maxHeight={maxHeight} closeLabel={closeLabel}>
 			<Sheet.Header>{parts.filter(isHead)}</Sheet.Header>

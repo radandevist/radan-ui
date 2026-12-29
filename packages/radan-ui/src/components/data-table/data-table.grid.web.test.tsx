@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextCell } from './data-table.grid';
 import { DataTable, type DataTableColumn } from './data-table.web';
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
 const Icon = () => <svg />;
 const columns: DataTableColumn[] = [
@@ -428,5 +431,20 @@ describe('DataTable shape in the head, footer and skeleton', () => {
 		const rowsOf = container.querySelectorAll('tbody tr');
 		expect(rowsOf[0]?.classList.contains('h-14')).toBe(true);
 		expect(rowsOf[1]?.classList.contains('h-14')).toBe(true);
+	});
+});
+
+describe('DataTable grid clean-up', () => {
+	it('cancels the timer of a focus that was leaving when the table goes', () => {
+		const set = vi.spyOn(globalThis, 'setTimeout');
+		const clear = vi.spyOn(globalThis, 'clearTimeout');
+		const { unmount } = render(<Grid />);
+		cell('A1').focus();
+		set.mockClear();
+		fireEvent.focusOut(cell('A1'));
+		const timer = set.mock.results.at(-1)?.value;
+		expect(timer).toBeDefined();
+		unmount();
+		expect(clear).toHaveBeenCalledWith(timer);
 	});
 });

@@ -139,3 +139,26 @@ test('the skeleton: one hidden bone with the bar height, width and radius', asyn
 	expect(style(bone)).toMatchObject({ height: 8, width: '100%', borderRadius: 6 });
 	expect(bone.props.importantForAccessibility).toBe('no-hide-descendants');
 });
+
+test('two fragments with the same keys keep their own segments, and a removed one goes', async () => {
+	const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+	const list = (prefix: string, ids: string[]) =>
+		ids.map((id) => (
+			<SplitBar.Segment key={id} value={10} tone="chart-1">
+				{`${prefix}${id}`}
+			</SplitBar.Segment>
+		));
+	const bar = (a: string[], b: string[]) => (
+		<SplitBar label="Split" locale="en">
+			<>{list('a', a)}</>
+			<>{list('b', b)}</>
+		</SplitBar>
+	);
+	await render(bar(['1', '2'], ['1', '2']));
+	await screen.rerender(bar([], ['2']));
+	const spoken = String(screen.getByLabelText('Split').props.accessibilityValue.text);
+	expect(spoken).toContain('b2');
+	expect(spoken).not.toMatch(/a1|a2|b1/);
+	expect(error).not.toHaveBeenCalled();
+	error.mockRestore();
+});

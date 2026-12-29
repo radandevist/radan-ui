@@ -100,6 +100,7 @@ const DisclosureRoot = ({ open, defaultOpen = false, onOpenChange, className, ch
 		onOpenChange?.(!isOpen);
 	};
 	return (
+		// react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values -- the root re-renders for its own `open` state, which is the value; its children come from the same render
 		<DisclosureContext value={{ open: isOpen, toggle, labelId }}>
 			<View className={className}>{children}</View>
 		</DisclosureContext>
@@ -196,9 +197,10 @@ const DisclosureMetaIcon = ({ label, className, children }: DisclosureMetaIconPr
 	</View>
 );
 
+const isIcon = (part: ReactNode) => isValidElement(part) && part.type === DisclosureMetaIcon;
+
 const DisclosureMeta = ({ tone = 'muted', className, children }: DisclosureMetaProps) => {
 	const parts = Children.toArray(children);
-	const isIcon = (part: (typeof parts)[number]) => isValidElement(part) && part.type === DisclosureMetaIcon;
 	const text = parts.filter((part) => !isIcon(part));
 	return (
 		<ToneContext value={tone}>

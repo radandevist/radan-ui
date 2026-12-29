@@ -242,6 +242,7 @@ const poppedBy = (run: Run) => {
  */
 export const PageStack = ({ screen, direction, transitionStyle = 'auto', className, children }: PageStackProps) => {
 	const reduced = useReducedMotion();
+	// react-doctor-disable-next-line react-doctor/rn-no-dimensions-get -- only the first-frame guess: the stack's `onLayout` sets the real width and keeps it right
 	const [width, setWidth] = useState(() => Dimensions.get('window').width);
 	// The kept screens and what each last drew; the current one is drawn from `children`, never from here.
 	const [entries, setEntries] = useState<Entry[]>([]);
@@ -301,7 +302,7 @@ export const PageStack = ({ screen, direction, transitionStyle = 'auto', classNa
 		}
 		const style = reduced ? 'none' : resolveTransitionStyle(transitionStyle);
 		if (direction === undefined || style === 'none' || (direction === 'fade' && style === 'ios')) {
-			// oxlint-disable-next-line react/set-state-in-effect -- the run in flight (stopped above) is cleared before paint
+			// oxlint-disable-next-line react/set-state-in-effect, react-doctor/no-adjust-state-on-prop-change -- the run in flight (stopped above) is cleared before paint
 			setRun(null);
 			if (direction === 'back') {
 				drop(from);
@@ -354,6 +355,7 @@ export const PageStack = ({ screen, direction, transitionStyle = 'auto', classNa
 	const moving = run ? [run.from, run.to] : [screen];
 	const top = run && frame?.leavingOnTop ? [run.to, run.from] : moving;
 	const nodes = new Map([...entries.map((entry) => [entry.key, entry.node] as const), [screen, children]]);
+	// react-doctor-disable-next-line react-doctor/js-set-map-lookups -- `moving` holds at most two keys
 	const order = [...[...nodes.keys()].filter((key) => !moving.includes(key)), ...top.filter((key) => nodes.has(key))];
 	return (
 		<View className={cn(pageStackNative, className)} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>

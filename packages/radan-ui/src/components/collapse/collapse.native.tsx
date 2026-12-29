@@ -25,20 +25,21 @@ export const Collapse = ({ open, axis = 'x', from = 'left', className, onClosed,
 	const [shown, setShown] = useState(open);
 	// `x` only: the close has landed, the room has dropped its height too (see `collapseNativeRoom`).
 	const [landed, setLanded] = useState(!open);
+	// react-doctor-disable-next-line react-doctor/no-derived-state-effect -- on purpose: see the lag above
 	useEffect(() => {
 		if (shown === open) {
 			return;
 		}
 		if (axis === 'x' && open && landed) {
 			// The height comes back at once (the room is still 0 wide: nothing shows), the width animates next commit.
-			// oxlint-disable-next-line react/set-state-in-effect -- two commits: the height, then the animated width
+			// oxlint-disable-next-line react/set-state-in-effect, react-doctor/no-adjust-state-on-prop-change -- two commits: the height, then the animated width
 			setLanded(false);
 			return;
 		}
 		if (!still) {
 			LayoutAnimation.configureNext(LayoutAnimation.create(duration, 'easeInEaseOut', 'opacity'));
 		}
-		// oxlint-disable-next-line react/set-state-in-effect -- the room moves one commit after LayoutAnimation is configured
+		// oxlint-disable-next-line react/set-state-in-effect, react-doctor/no-derived-state -- the room moves one commit after LayoutAnimation is configured
 		setShown(open);
 	}, [open, shown, still, axis, landed]);
 	// `onClosed` runs on our own clock (LayoutAnimation's end callback is not called on every platform): once per close

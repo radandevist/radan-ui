@@ -55,6 +55,7 @@ test('the label is a span, or a real heading with the same classes through rende
 	render(
 		<>
 			<Card.Header.Label>plain</Card.Header.Label>
+			{/* react-doctor-disable-next-line react-doctor/heading-has-content -- the heading's text is its children, drawn into the `render` element */}
 			<Card.Header.Label render={<h2 />}>titre</Card.Header.Label>
 		</>,
 	);
@@ -134,6 +135,7 @@ test('the title is an h3 (level set through render), the description a muted p, 
 		<Card>
 			<Card.Body>
 				<Card.Title>t3</Card.Title>
+				{/* react-doctor-disable-next-line react-doctor/heading-has-content -- the heading's text is its children, drawn into the `render` element */}
 				<Card.Title render={<h2 />}>t2</Card.Title>
 				<Card.Description>desc</Card.Description>
 				<Card.Footer>foot</Card.Footer>

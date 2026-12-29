@@ -78,6 +78,7 @@ const SliderRoot = ({
 	return (
 		<SliderContext value={{ min, max, format, accessibilityLabel }}>
 			<MovingContext
+				// react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values -- the root re-renders for its own value, which is in this one; its children come from the same render
 				value={{
 					value: current,
 					step,

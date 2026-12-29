@@ -237,3 +237,26 @@ test('the skeletons are hidden bones of the same size, radius and spacing', () =
 		real.className.replace(/ ?bg-\S+/, '').trim(),
 	);
 });
+
+test('two fragments with the same keys keep their own segments, and a removed one goes', () => {
+	const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+	const list = (prefix: string, ids: string[]) =>
+		ids.map((id) => (
+			<SplitBar.Segment key={id} value={10} tone="chart-1">
+				{`${prefix}${id}`}
+			</SplitBar.Segment>
+		));
+	const bar = (a: string[], b: string[]) => (
+		<SplitBar label="Split" locale="en">
+			<>{list('a', a)}</>
+			<>{list('b', b)}</>
+		</SplitBar>
+	);
+	const { rerender } = render(bar(['1', '2'], ['1', '2']));
+	expect(items()).toHaveLength(4);
+	rerender(bar([], ['2']));
+	expect(texts().join(' ')).toContain('b2');
+	expect(texts().join(' ')).not.toMatch(/a1|a2|b1/);
+	expect(items()).toHaveLength(1);
+	expect(error).not.toHaveBeenCalled();
+});

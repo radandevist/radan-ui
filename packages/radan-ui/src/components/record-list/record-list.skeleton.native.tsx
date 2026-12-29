@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { flattenChildren } from '../../lib/flatten-children';
 import { BonePill } from '../bone-pill/bone-pill.native';
 import { BoneRegion } from '../bone-region/bone-region.native';
 import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
@@ -15,7 +16,7 @@ import type {
 	RecordListStatusSkeletonProps,
 	RecordListTitleSkeletonProps,
 } from './record-list.contract';
-import { flatten, slotsOf } from './record-list.slots';
+import { slotsOf } from './record-list.slots';
 import {
 	recordList,
 	recordListAction,
@@ -33,9 +34,10 @@ import {
 
 /** The rows with the hairline between them (the web's `divide-y`). */
 export const RecordListRows = ({ children }: { children?: ReactNode }) =>
-	flatten(children).flatMap((row, i) =>
+	flattenChildren(children).flatMap((row, i) =>
 		i > 0
-			? [<View key={`divider-${i}`} importantForAccessibility="no" className={recordListNativeDivider} />, row]
+			? // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a divider has no identity of its own: it sits between two rows that carry theirs, its place is its key
+				[<View key={`divider-${i}`} importantForAccessibility="no" className={recordListNativeDivider} />, row]
 			: [row],
 	);
 

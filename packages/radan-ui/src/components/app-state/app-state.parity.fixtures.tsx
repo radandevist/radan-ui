@@ -94,6 +94,7 @@ const Retry = () => (
 );
 
 const Back = ({ variant = 'outline' }: { variant?: 'outline' | 'default' }) => (
+	// react-doctor-disable-next-line react-doctor/anchor-has-content -- the link's text is the Button's children, drawn into the `render` element
 	<Button variant={variant} className="h-11 px-4" render={<a href="/" />} nativeButton={false} role="link">
 		<ArrowLeft data-icon="inline-start" />
 		Back to home

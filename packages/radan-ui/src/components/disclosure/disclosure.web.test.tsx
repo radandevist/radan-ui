@@ -219,6 +219,7 @@ test('Heading: the row look as an h3 (no button, no chevron) naming an always-op
 	cleanup();
 	render(
 		<Disclosure>
+			{/* react-doctor-disable-next-line react-doctor/heading-has-content -- the heading's text is its children, drawn into the `render` element */}
 			<Disclosure.Heading render={<h2 />}>x</Disclosure.Heading>
 		</Disclosure>,
 	);
