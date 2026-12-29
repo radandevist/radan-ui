@@ -11,18 +11,4 @@ Use it for a confirmation only: delete, discard, add these 99 people. A form is 
 	the main button, never in the height.
 </Notice>
 
-```tsx
-import { AlertDialog } from '@radandevist/radan-ui/alert-dialog';
-
-<AlertDialog open={open} onOpenChange={setOpen}>
-	<AlertDialog.Content>
-		<AlertDialog.Title>Add 99 people?</AlertDialog.Title>
-		<AlertDialog.Description>They get the role at once.</AlertDialog.Description>
-		<AlertDialog.Body>{names}</AlertDialog.Body>
-		<AlertDialog.Actions>
-			<AlertDialog.Close render={<Button variant="outline" />}>Back</AlertDialog.Close>
-			<Button onPress={save}>Add 99 people</Button>
-		</AlertDialog.Actions>
-	</AlertDialog.Content>
-</AlertDialog>;
-```
+<Playground of="alert-dialog" />

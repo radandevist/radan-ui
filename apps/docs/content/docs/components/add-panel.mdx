@@ -18,58 +18,6 @@ The app gives the items, already searched and cut by the server (the first 100),
 	item renders that row, the chips and the footer, not the other rows.
 </Notice>
 
-```tsx
-import { AddPanel } from '@radandevist/radan-ui/add-panel';
-
-<AddPanel
-	open={open}
-	onOpenChange={setOpen}
-	items={items}
-	total={total}
-	status={status}
-	limit={100}
-	onSearchChange={setQuery}
-	onSave={(batch) => addMembers(batch)}
-	onSaved={(added) => toast(`${added} added`)}
->
-	<AddPanel.Content>
-		<AddPanel.Header closeLabel="Close">
-			<AddPanel.Title>Add members</AddPanel.Title>
-			<AddPanel.Description>Choose who gets the Editor role.</AddPanel.Description>
-		</AddPanel.Header>
-		<AddPanel.Search label="Search" placeholder="Name or e-mail…" clearLabel="Clear" />
-		<AddPanel.Refused label="Warning" message={(added, refused) => `${added} added, ${refused} refused`} />
-		<AddPanel.Chosen
-			removeLabel={(item) => `Remove ${item.name}`}
-			showLabel="Show my choices"
-			clearLabel="Remove all"
-			announce={(n) => `${n} chosen`}
-		/>
-		<AddPanel.List
-			icons={{ add: <UserPlus />, remove: <UserMinus />, present: <UserCheck /> }}
-			itemLabel={label}
-			caption={caption}
-			resultsCaption={found}
-			choicesCaption="My choices"
-			chooseAllLabel="Choose all"
-			backLabel="Back to the list"
-			moreHint={more}
-			loadingLabel="Loading"
-		>
-			<AddPanel.List.Empty>Nobody to add</AddPanel.List.Empty>
-			<AddPanel.List.NoResult>No one found</AddPanel.List.NoResult>
-			<AddPanel.List.Failed>The search failed</AddPanel.List.Failed>
-		</AddPanel.List>
-		<AddPanel.Footer cancelLabel="Cancel" addLabel={(n) => `Add ${n} people`} />
-		<AddPanel.Confirm
-			title={title}
-			description={description}
-			backLabel="Back"
-			confirmLabel={confirm}
-			failedMessage="Nothing was saved."
-		/>
-	</AddPanel.Content>
-</AddPanel>;
-```
-
 The cases the rule asks for (0, 1, 3, 100 and 250 items, long names, loading, error, a save partly refused, a server limit) are on the `add-panel` page of the library's catalogue, and measured by its Playwright spec.
+
+<Playground of="add-panel" />

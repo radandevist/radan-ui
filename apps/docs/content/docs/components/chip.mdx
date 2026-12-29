@@ -11,15 +11,4 @@ Use it for the choices a person made in a search (a member, a role), each with a
 	Dupont ».
 </Notice>
 
-```tsx
-import { Chip } from '@radandevist/radan-ui/chip';
-
-<Chip accessibilityLabel="Remove Mia Dupont" onPress={() => remove(id)}>
-	<Chip.Label>Mia Dupont</Chip.Label>
-	<Chip.Remove />
-</Chip>;
-
-<Chip pressed={onlyChosen} accessibilityLabel="Show my choices" onPress={toggle}>
-	+98
-</Chip>;
-```
+<Playground of="chip" />
