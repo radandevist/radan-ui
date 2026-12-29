@@ -16,6 +16,29 @@ export type DragAxis = 'x' | 'y';
 export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const after = (ms: number, run: () => void) => window.setTimeout(run, reduced() ? 0 : ms);
 
+/** A last move older than this at release: the finger had stopped, so no speed. */
+const STALE_MS = 100;
+/** A move closer than this to the last sample is no sample: a speed over a millisecond is noise (the first move can land right after the touch). */
+const MIN_MS = 8;
+type Speed = { last: number; lastT: number; velocity: number };
+
+/**
+ * Folds a move (position `at` along the axis, event time `t`) into the smoothed speed, in px/ms.  The times are the events', never the clock's.
+ */
+export const trackSpeed = (d: Speed, at: number, t: number) => {
+	const dt = t - d.lastT;
+	if (dt < MIN_MS) {
+		return;
+	}
+	// After a pause only the old speed is dropped: the move that ends it still carries its distance over the real time.
+	d.velocity = 0.8 * ((at - d.last) / dt) + 0.2 * (dt > STALE_MS ? 0 : d.velocity);
+	d.last = at;
+	d.lastT = t;
+};
+
+/** The speed at release time `t`: none when the last move is stale (fast, then stopped, then let go is not a flick). */
+export const speedAt = (d: Speed, t: number) => (t - d.lastT > STALE_MS ? 0 : d.velocity);
+
 export const shouldDismiss = (distance: number, size: number, velocity: number) =>
 	distance > TAP_SLOP &&
 	velocity >= -FLING &&
@@ -86,7 +109,7 @@ export const useSheetDrag = (onDismiss: () => void | boolean, axis: DragAxis = '
 		paintSurface(popupRef.current, backdropRef.current, axis, distance, transition);
 	const clear = () => clearSurface(popupRef.current, backdropRef.current);
 
-	const release = (cancelled: boolean) => {
+	const release = (cancelled: boolean, t: number) => {
 		const d = drag.current;
 		drag.current = null;
 		if (!d?.claimed) {
@@ -94,7 +117,7 @@ export const useSheetDrag = (onDismiss: () => void | boolean, axis: DragAxis = '
 		}
 		// Reduced motion: no inline slide or snap, the surface just goes (or stays).
 		const still = reduced();
-		if (!cancelled && shouldDismiss(d.distance, d.size, d.velocity)) {
+		if (!cancelled && shouldDismiss(d.distance, d.size, speedAt(d, t))) {
 			paint(d.size, still ? 'none' : `translate ${EXIT_MS}ms cubic-bezier(0.4,0,1,1)`);
 			// `onDismiss` answering `false` means the surface stays open (a question to ask first): it comes back.
 			after(EXIT_MS, () => {
@@ -150,23 +173,18 @@ export const useSheetDrag = (onDismiss: () => void | boolean, axis: DragAxis = '
 				e.currentTarget.setPointerCapture(e.pointerId);
 				dragged.current = true;
 			}
-			const dt = e.timeStamp - d.lastT;
-			if (dt > 0) {
-				d.velocity = 0.8 * ((along - d.last) / dt) + 0.2 * d.velocity;
-			}
-			d.last = along;
-			d.lastT = e.timeStamp;
+			trackSpeed(d, along, e.timeStamp);
 			d.distance = Math.max(0, along);
 			paint(d.distance, 'none');
 		},
 		onPointerUp: (e: PointerEvent<HTMLElement>) => {
 			if (drag.current?.id === e.pointerId) {
-				release(false);
+				release(false, e.timeStamp);
 			}
 		},
 		onPointerCancel: (e: PointerEvent<HTMLElement>) => {
 			if (drag.current?.id === e.pointerId) {
-				release(true);
+				release(true, e.timeStamp);
 			}
 		},
 		onClickCapture: (e: MouseEvent<HTMLElement>) => {

@@ -47,15 +47,16 @@ export const useDrag = (options: Options) => {
 		track.current = d;
 		const dt = t.timestamp - d.lastT;
 		// Smoothed like the web's drag; after a pause (no move for 100 ms) the old speed is stale, so it is dropped: a
-		// finger held still then lifted is not a fling.
-		const keep = dt > 100 ? 0 : 0.2;
-		if (dt > 0) {
+		// finger held still then lifted is not a fling. A move under 8 ms after the last sample (the first one can
+		// land right after the touch) is no sample: a speed over a millisecond is noise.
+		if (dt >= 8) {
+			const keep = dt > 100 ? 0 : 0.2;
 			d.vx = (1 - keep) * ((t.pageX - d.lastX) / dt) + keep * d.vx;
 			d.vy = (1 - keep) * ((t.pageY - d.lastY) / dt) + keep * d.vy;
+			d.lastX = t.pageX;
+			d.lastY = t.pageY;
+			d.lastT = t.timestamp;
 		}
-		d.lastX = t.pageX;
-		d.lastY = t.pageY;
-		d.lastT = t.timestamp;
 		return { dx: t.pageX - d.x, dy: t.pageY - d.y, vx: d.vx, vy: d.vy };
 	};
 

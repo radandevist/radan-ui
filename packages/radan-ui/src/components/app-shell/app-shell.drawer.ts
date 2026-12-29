@@ -1,6 +1,15 @@
 import { useEffect, useRef } from 'react';
 
-import { claimsAlong, clearSurface, EXIT_MS, paintSurface, reduced, SNAP_MS } from '../sheet/sheet.drag';
+import {
+	claimsAlong,
+	clearSurface,
+	EXIT_MS,
+	paintSurface,
+	reduced,
+	SNAP_MS,
+	speedAt,
+	trackSpeed,
+} from '../sheet/sheet.drag';
 
 declare global {
 	interface Window {
@@ -203,12 +212,7 @@ const listen = (latest: { current: { open: boolean; onOpenChange: (open: boolean
 		if (d.reduced) {
 			return;
 		}
-		const dt = e.timeStamp - d.lastT;
-		if (dt > 0) {
-			d.velocity = 0.8 * ((dx - d.last) / dt) + 0.2 * d.velocity;
-		}
-		d.last = dx;
-		d.lastT = e.timeStamp;
+		trackSpeed(d, dx, e.timeStamp);
 		d.distance = Math.min(width(), Math.max(0, dx));
 		paint(width() - d.distance, 'none');
 	};
@@ -226,7 +230,7 @@ const listen = (latest: { current: { open: boolean; onOpenChange: (open: boolean
 		if (d.reduced) {
 			return;
 		}
-		if (shouldOpen(d.distance, width(), d.velocity)) {
+		if (shouldOpen(d.distance, width(), speedAt(d, e.timeStamp))) {
 			paint(0, `translate ${SNAP_MS}ms var(--surface-ease-enter, cubic-bezier(0.22,1,0.36,1))`);
 			settle(SNAP_MS, () => {
 				const { popup, backdrop } = surface();
