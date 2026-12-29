@@ -342,7 +342,9 @@ test('« Clear the search » is a bordered button like « Try again »', async (
 });
 
 for (const width of [390, 320]) {
-	test(`${width} px wide (320 is a 200 % zoom): a long reason wraps and is read whole, under the second line`, async ({ page }) => {
+	test(`${width} px wide (320 is a 200 % zoom): a long reason wraps and is read whole, under the second line`, async ({
+		page,
+	}) => {
 		const panel = await open(page, 'refused', { width, height: 844 });
 		await panel.getByRole('button', { name: 'Choose all' }).click();
 		await panel.getByRole('button', { name: /^Add \d+ people/ }).click();
@@ -371,16 +373,23 @@ for (const width of [390, 320]) {
 
 test('a very long name takes its share only: each chip is readable and none is crushed', async ({ page }) => {
 	const panel = await open(page, 'long');
-	for (const index of [0, 1, 2, 4]) {
+	// Two short names and one far longer than the room: the long one takes its share only.
+	for (const index of [0, 1, 2]) {
 		await rows(page).nth(index).click();
 	}
-	const chips = panel.locator('[data-slot=chip]');
+	const chips = panel.locator('[data-slot=chip]').filter({ hasNotText: /^\+\d+$/ });
 	const line = await box(chips.first().locator('..'));
 	const count = await chips.count();
 	expect(count).toBeGreaterThanOrEqual(2);
 	for (let index = 0; index < count; index++) {
 		const chip = await box(chips.nth(index));
 		expect(chip.width).toBeGreaterThanOrEqual(72);
+		// A short name is read whole: only the long one is cut.
+		const label = chips.nth(index).locator('span').first();
+		const text = (await chips.nth(index).textContent()) ?? '';
+		if (!text.includes('Rochefoucauld')) {
+			expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		}
 		expect(chip.width).toBeLessThanOrEqual(line.width * 0.4);
 		expect(chip.x + chip.width).toBeLessThanOrEqual(line.x + line.width + 1);
 	}

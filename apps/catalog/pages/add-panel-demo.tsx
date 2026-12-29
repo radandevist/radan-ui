@@ -12,7 +12,7 @@ export type Scenario = {
 	/** The server refuses every 7th item of a save. */
 	refuses?: boolean;
 	limit?: number;
-	/** Names far longer than the room. */
+	/** Every third name is far longer than the room, the others are short. */
 	long?: boolean;
 	/** The made-up server answers a search after 0.7 s: the list is pending meanwhile. */
 	slow?: boolean;
@@ -249,9 +249,9 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 		}
 		const key = fold(query.trim());
 		// Built at each answer, pictures included: the usual way to write it.
-		const matches = Array.from({ length: scenario.count }, (_, index) => person(index, scenario.long === true)).filter(
-			(item) => !key || fold(`${item.name} ${item.detail}`).includes(key),
-		);
+		const matches = Array.from({ length: scenario.count }, (_, index) =>
+			person(index, scenario.long === true && index % 3 === 2),
+		).filter((item) => !key || fold(`${item.name} ${item.detail}`).includes(key));
 		return {
 			items: matches.slice(0, 100).map((item) => (added.current.has(item.id) ? { ...item, present: true } : item)),
 			total: matches.length,

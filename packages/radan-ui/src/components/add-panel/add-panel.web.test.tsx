@@ -995,5 +995,7 @@ test('a refused row keeps its second line and the reason comes under it', async 
 	expect(within(refused).getByText('person2@example.com')).toBeTruthy();
 	const reason = within(refused).getByText('Already invited');
 	expect(reason.className).not.toContain('truncate');
-	expect(refused.textContent?.indexOf('person2@example.com')).toBeLessThan(refused.textContent?.indexOf('Already invited') ?? 0);
+	expect(refused.textContent?.indexOf('person2@example.com')).toBeLessThan(
+		refused.textContent?.indexOf('Already invited') ?? 0,
+	);
 });
