@@ -71,6 +71,8 @@ export const createStore = () => {
 	let controller: AbortController | undefined;
 	let token = 0;
 	let closed = false;
+	/** The row pressed last, to tell the two clicks of a double click apart. */
+	let lastPressed: string | undefined;
 	/** The text of the search that is on its way and not yet answered or dropped. */
 	let flying: string | undefined;
 	const set = (patch: Partial<PanelState>) => {
@@ -219,6 +221,18 @@ export const createStore = () => {
 			state.phase === 'saved' &&
 			set({ choices: new Map(), refusals: new Map(), only: false, result: null, phase: 'choosing' }),
 		setOnly: (only: boolean) => set({ only: only && state.choices.size > 0 }),
+		/**
+		 * A press on a row. The second click of a double click (`detail` > 1) on ANOTHER row than the first is ignored: the list
+		 * moves when the first choice makes the chips line appear, so the second click lands on a neighbour nobody pointed at.
+		 * The keyboard (`detail` 0), a first click and the second click on the same row are unchanged. True when the press counts.
+		 */
+		press: (item: AddPanelItem, detail: number) => {
+			const stray = detail > 1 && lastPressed !== undefined && lastPressed !== item.id;
+			if (!stray) {
+				lastPressed = item.id;
+			}
+			return !stray;
+		},
 		toggle: (item: AddPanelItem) => {
 			if (item.present || state.present.has(item.id) || state.phase !== 'choosing') {
 				return;

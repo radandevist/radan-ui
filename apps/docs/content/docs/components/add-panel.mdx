@@ -20,6 +20,13 @@ The app gives one thing for the data: `search`, a function that answers a query 
 	highlighted; give `highlight` to change it.
 </Notice>
 
+<Notice level="note" title="Long names, long reasons, double clicks">
+	A name is cut with an ellipsis in its row and its chip: a chip takes at most a third of the line and keeps a readable
+	minimum, and what does not fit goes to « +N ». A refused row keeps its second line (`detail`) and the reason of the
+	refusal wraps under it, read whole at any width. The second click of a double click on another row than the first
+	chooses nothing, because the list moves when the first choice makes the chips line appear.
+</Notice>
+
 <Notice level="note" title="With a cache such as TanStack Query">
 	Call the cache from `search` and invalidate in `onSaved`, which runs before the panel searches again, or the refresh
 	reads the cache (code below). `fetchQuery` takes no signal: leave `signal` unused (a late answer is dropped and stays

@@ -116,7 +116,7 @@ const en = {
 	leaveText: (count: number) => `${count} ${count === 1 ? 'person' : 'people'} will not be added.`,
 	stay: 'Stay',
 	leave: 'Leave',
-	reason: 'Already invited to another organisation',
+	reason: 'Already invited to another organisation and cannot hold more than one role at a time',
 	batches: 'Batches sent',
 };
 const fr: typeof en = {
@@ -166,7 +166,7 @@ const fr: typeof en = {
 	leaveText: (count) => `${count} personne${count > 1 ? 's ne seront pas ajoutées' : ' ne sera pas ajoutée'}.`,
 	stay: 'Rester',
 	leave: 'Quitter',
-	reason: 'Déjà invitée dans une autre organisation',
+	reason: 'Déjà invitée dans une autre organisation et ne peut pas avoir plus d’un rôle à la fois',
 	batches: 'Lots envoyés',
 };
 const words = new URLSearchParams(location.search).get('lang') === 'fr' ? fr : en;

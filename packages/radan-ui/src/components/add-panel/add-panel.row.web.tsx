@@ -5,7 +5,14 @@ import { focusAround, useStore } from './add-panel.context';
 import type { AddPanelIcons, AddPanelItem } from './add-panel.contract';
 import { addPanelRowWeb } from './add-panel.states.web';
 import { useSelect } from './add-panel.store';
-import { addPanelDetail, addPanelIcon, addPanelName, addPanelPicture, addPanelRow } from './add-panel.variants';
+import {
+	addPanelDetail,
+	addPanelIcon,
+	addPanelName,
+	addPanelPicture,
+	addPanelReason,
+	addPanelRow,
+} from './add-panel.variants';
 
 type RowProps = {
 	item: AddPanelItem;
@@ -31,7 +38,6 @@ const RowView = ({ item, icons, label, removes, matched, highlight }: RowProps) 
 	const reason = useSelect(store, (state) => state.refusals.get(item.id));
 	const reasonId = useId();
 	const present = item.present === true;
-	const second = reason ?? item.detail;
 	let icon = icons.add;
 	if (present) {
 		icon = icons.present;
@@ -47,6 +53,9 @@ const RowView = ({ item, icons, label, removes, matched, highlight }: RowProps) 
 				aria-label={label}
 				aria-describedby={reason === undefined ? undefined : reasonId}
 				onClick={(event) => {
+					if (!store.press(item, event.detail)) {
+						return;
+					}
 					if (removes) {
 						focusAround(event.currentTarget.parentElement!);
 					}
@@ -61,9 +70,11 @@ const RowView = ({ item, icons, label, removes, matched, highlight }: RowProps) 
 				)}
 				<span className="min-w-0 flex-1">
 					<span className={cn(addPanelName, present && 'opacity-55')}>{mark(highlight, item.name, matched)}</span>
-					{second !== undefined && (
-						<span id={reasonId} className={cn(addPanelDetail, reason !== undefined && 'text-destructive')}>
-							{reason === undefined ? mark(highlight, second, matched) : second}
+					{item.detail !== undefined && <span className={addPanelDetail}>{mark(highlight, item.detail, matched)}</span>}
+					{/* The reason of a refusal wraps and is read whole, under the second line. */}
+					{reason !== undefined && (
+						<span id={reasonId} className={addPanelReason}>
+							{reason}
 						</span>
 					)}
 				</span>

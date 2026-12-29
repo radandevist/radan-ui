@@ -340,3 +340,48 @@ test('« Clear the search » is a bordered button like « Try again »', async (
 	expect(shadow).not.toBe('none');
 	expect(await clear.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
 });
+
+for (const width of [390, 320]) {
+	test(`${width} px wide (320 is a 200 % zoom): a long reason wraps and is read whole, under the second line`, async ({ page }) => {
+		const panel = await open(page, 'refused', { width, height: 844 });
+		await panel.getByRole('button', { name: 'Choose all' }).click();
+		await panel.getByRole('button', { name: /^Add \d+ people/ }).click();
+		await page
+			.getByRole('alertdialog')
+			.getByRole('button', { name: /^Add \d+ people/ })
+			.click();
+		await expect(page.getByRole('alertdialog')).toBeHidden();
+		const reason = panel.getByText('cannot hold more than one role at a time').first();
+		await expect(reason).toBeVisible();
+		const whole = await reason.evaluate((el) => ({
+			cut: el.scrollWidth > el.clientWidth,
+			ellipsis: getComputedStyle(el).textOverflow === 'ellipsis',
+			lines: Math.round(el.getBoundingClientRect().height / 20),
+		}));
+		expect(whole.cut).toBe(false);
+		expect(whole.ellipsis).toBe(false);
+		expect(whole.lines).toBeGreaterThanOrEqual(2);
+		// The e-mail line is still there, above the reason.
+		const row = reason.locator('xpath=ancestor::button[1]');
+		const lines = await row.locator('span.block').allTextContents();
+		expect(lines.length).toBe(3);
+		expect(lines[1]).toContain('@');
+	});
+}
+
+test('a very long name takes its share only: each chip is readable and none is crushed', async ({ page }) => {
+	const panel = await open(page, 'long');
+	for (const index of [0, 1, 2, 4]) {
+		await rows(page).nth(index).click();
+	}
+	const chips = panel.locator('[data-slot=chip]');
+	const line = await box(chips.first().locator('..'));
+	const count = await chips.count();
+	expect(count).toBeGreaterThanOrEqual(2);
+	for (let index = 0; index < count; index++) {
+		const chip = await box(chips.nth(index));
+		expect(chip.width).toBeGreaterThanOrEqual(72);
+		expect(chip.width).toBeLessThanOrEqual(line.width * 0.4);
+		expect(chip.x + chip.width).toBeLessThanOrEqual(line.x + line.width + 1);
+	}
+});

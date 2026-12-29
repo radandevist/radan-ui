@@ -100,6 +100,8 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 						<Chip
 							key={item.id}
 							accessibilityLabel={removeLabel(item)}
+							// A name takes its share only (a third of the line) and stays readable; what does not fit is in « +N ».
+							className="max-w-[33%] min-w-[4.5rem]"
 							onClick={(event) => {
 								const line = event.currentTarget.parentElement;
 								const dialog = event.currentTarget.closest('[role="dialog"]');

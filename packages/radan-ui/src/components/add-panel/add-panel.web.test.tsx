@@ -965,3 +965,35 @@ test('a double press on « Add 2 people » and on « Leave » does each thing on
 	await vi.waitFor(() => expect(onOpenChange.mock.calls.filter(([next]) => !next)).toHaveLength(1));
 	expect(onSave).not.toHaveBeenCalled();
 });
+
+test('the second click of a double click on ANOTHER row chooses nothing; the same row, the keyboard and fast separate choices are untouched', async () => {
+	await open({ items: people(8) });
+	// A first choice moves the list; the second click of the double click lands on the neighbour.
+	fireEvent.click(row('Person 0'), { detail: 1 });
+	fireEvent.click(row('Person 2'), { detail: 2 });
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+	expect(row('Person 2').getAttribute('aria-pressed')).toBe('false');
+	// The same row twice still takes its choice back.
+	fireEvent.click(row('Person 0'), { detail: 2 });
+	expect(row('Person 0').getAttribute('aria-pressed')).toBe('false');
+	// Keyboard (detail 0) and two separate fast clicks (detail 1 each) on two rows both choose.
+	fireEvent.click(row('Person 4'), { detail: 0 });
+	fireEvent.click(row('Person 5'), { detail: 0 });
+	fireEvent.click(row('Person 6'), { detail: 1 });
+	fireEvent.click(row('Person 7'), { detail: 1 });
+	expect(screen.getByRole('button', { name: 'Add 4 people' })).toBeTruthy();
+});
+
+test('a refused row keeps its second line and the reason comes under it', async () => {
+	await open({ items: people(5), onSave: refusing(['p2']) });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+	const refused = row('Person 2');
+	expect(within(refused).getByText('person2@example.com')).toBeTruthy();
+	const reason = within(refused).getByText('Already invited');
+	expect(reason.className).not.toContain('truncate');
+	expect(refused.textContent?.indexOf('person2@example.com')).toBeLessThan(refused.textContent?.indexOf('Already invited') ?? 0);
+});
