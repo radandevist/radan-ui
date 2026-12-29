@@ -24,8 +24,8 @@ that rule stays right for a **field inside a form**; this one is for **a page th
   batches went in, say how many did (`failedMessage` receives that number).
 - **Typed work is never lost in silence.** Closing with choices not saved (Escape, the backdrop, Cancel, the cross, a swipe)
   asks « Leave without adding? » first (with « Stay » as the strong button and the focus on it); with nothing chosen, or after a save
-  that took everyone, it does not (with refused people left chosen, it does). Closing clears the panel and tells your app
-  at once (`onChoicesChange(0)`), so opening it again, even a moment later, starts clean. `onChoicesChange` tells your app
+  that took everyone, it does not (with refused people left chosen, it does). Closing tells your app
+  at once (`onChoicesChange(0)`), so opening it again, even a moment later, is a new panel and starts clean. `onChoicesChange` tells your app
   that choices exist, so it can guard its own links.
 - **The server's limit per save is the panel's**: over it, it sends several batches; the person never reads an error about size.
 - **Alignment**: the pictures start on the left edge of the search box; the icons, « Choose all » and « Remove all » end on its

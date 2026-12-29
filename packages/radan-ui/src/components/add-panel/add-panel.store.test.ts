@@ -134,8 +134,8 @@ test.each(Array.from({ length: 400 }, (_, seed) => seed))(
 		for (let round = 0; round < 6; round++) {
 			vi.advanceTimersByTime(1000);
 			for (const finish of saves.splice(0)) {
-					finish();
-				}
+				finish();
+			}
 			for (const call of calls.filter((one) => !one.done)) {
 				call.resolve();
 			}
