@@ -51,7 +51,7 @@ export const sectionOf = (slug: string) => (slug.startsWith('components/') ? 'Co
 
 /** The lead of a page that says one thing per platform. `web` is the description of its MDX file (checked by `check:output`). */
 export const leads = new Map([
-	['install', { web: 'For a React 19 app with Tailwind CSS 4.', native: 'For an Expo app with NativeWind 5.' }],
+	['install', { web: 'For a React 19.2 or later app with Tailwind CSS 4.', native: 'For an Expo app with NativeWind 5.' }],
 ]);
 
 export const slugOf = (name: string) => kebab(name.replace('TanStack adapter', 'tanstack-router'));
