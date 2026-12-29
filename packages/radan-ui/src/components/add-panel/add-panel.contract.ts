@@ -20,14 +20,14 @@ export type AddPanelRefusal = { id: string; reason: string };
 /** What `onSave` returns: nothing when every item was accepted, else the ones that were not. */
 export type AddPanelResult = { refused?: AddPanelRefusal[] } | void;
 
-/** `loading` shows skeleton rows (the rows of the previous search are never offered as the new ones), `error` the `AddPanel.Failed` part. */
+/** `loading` shows skeleton rows, `error` the `AddPanel.Failed` part. While the items answer another query than the box holds (`itemsFor`), the list is pending whatever the status says. */
 export type AddPanelStatus = 'ready' | 'loading' | 'error';
 
 /** The state and the data of the panel. The words come from its parts. */
 export type AddPanelProps = {
 	/** Whether the panel is open. */
 	open: boolean;
-	/** Called when the panel asks to open or close: Escape, the backdrop, the cross, Cancel, a swipe down, and after a full success. It never asks to close while a save is running. */
+	/** Called when the panel asks to open or close: Escape, the backdrop, the cross, Cancel, a swipe down, and after a full success. It never asks to close while a save is running, and with choices not saved it asks « Leave without adding? » first, so it is called after « Leave ». */
 	onOpenChange: (open: boolean) => void;
 	/** The items to show, already searched and cut by the server (the first 100, or the matches). */
 	items: readonly AddPanelItem[];
@@ -38,8 +38,20 @@ export type AddPanelProps = {
 	 * @default 'ready'
 	 */
 	status?: AddPanelStatus;
+	/**
+	 * The query `items` answer: what you searched for, not what the box holds. While it differs from the box (the request is
+	 * debounced or on its way, or an old answer came late) the list is dimmed and cannot be used, « Choose all » is off and
+	 * no « nobody » or « no one found » is said for a query that was not answered. Give it whenever you give `onSearchChange`.
+	 * It is also what the matched text is highlighted for.
+	 */
+	itemsFor?: string;
 	/** Called with the text of the search box, in a transition: typing never waits on the list. Debounce the request in your app. */
 	onSearchChange?: (query: string) => void;
+	/**
+	 * Called with how many items are chosen, each time it changes. Use it to guard your own navigation: the panel asks
+	 * « Leave without adding? » itself for every way to close it, but a link of your app is not one of them.
+	 */
+	onChoicesChange?: (count: number) => void;
 	/**
 	 * What the server takes per save. Over it the panel sends several batches in a row, one `onSave` call each; it never
 	 * sends a batch above it and never ends in an error for the size.
@@ -98,7 +110,7 @@ export type AddPanelSearchProps = {
 export type AddPanelChosenProps = {
 	/** The accessible name of one chip: « Remove Mia Dupont ». */
 	removeLabel: (item: AddPanelItem) => string;
-	/** The accessible name of « +98 », which shows only the choices in the list and back: « Show my choices ». */
+	/** The accessible name of « +98 » after its text, which shows only the choices in the list and back: « Show my choices » gives « +98 Show my choices ». */
 	showLabel: string;
 	/** The text of « Remove all ». */
 	clearLabel: string;
@@ -128,8 +140,13 @@ export type AddPanelIcons = {
 export type AddPanelListProps = {
 	/** The three icons at the end of a row. Plus and minus variants are your icon set's. */
 	icons: AddPanelIcons;
-	/** The accessible name of a row. Say the item and whether it is already there (« Jean Garcia, already has this role »). A chosen row is `aria-pressed`: do not say it here. */
+	/** The accessible name of a row. It replaces the row's text for a screen reader: say the item, what tells two of them apart (the second line, an e-mail address: two people can share a name) and whether it is already there (« Jean Garcia, jean@example.com, already has this role »). A chosen row is `aria-pressed`: do not say it here. */
 	itemLabel: (item: AddPanelItem, present: boolean) => string;
+	/**
+	 * The text of a row with the part that matches the search marked. The default marks it with `mark`, ignoring case and
+	 * accents; give your own to change it, or `(text) => text` for none. It only runs when `itemsFor` is given. Rows are drawn again when their item, their name (`itemLabel`) or the match changes: give the function when the panel mounts, a change of the function alone does not redraw them.
+	 */
+	highlight?: (text: string, query: string) => ReactNode;
 	/** The caption without a search: « First 100 people out of 230 ». */
 	caption: (shown: number, total: number) => string;
 	/** The caption with a search: « 12 people found ». */
@@ -144,13 +161,19 @@ export type AddPanelListProps = {
 	moreHint: (rest: number) => string;
 	/** What a screen reader says while the rows load. Translate it in your app. */
 	loadingLabel: string;
-	/** `AddPanel.Empty`, `AddPanel.NoResult`, `AddPanel.Failed`: the parts for the states. */
+	/** `AddPanel.List.Empty`, `.NoResult` (with `.ClearSearch` in it), `.Failed`: the parts for the states. */
 	children?: ReactNode;
 };
 
 /** A state of the list. It shows its children, centred, only in its state. */
 export type AddPanelStateProps = {
 	/** The title and the sentence, and an action if there is one (« Clear the search », « Try again »). */
+	children: ReactNode;
+};
+
+/** The button that empties the search, for the no-result state: « Clear the search ». It puts the focus back in the box. */
+export type AddPanelClearSearchProps = {
+	/** Its text. */
 	children: ReactNode;
 };
 
@@ -162,7 +185,7 @@ export type AddPanelFooterProps = {
 	addLabel: (count: number) => string;
 };
 
-/** The confirmation dialog: names what will be added, then saves. It keeps its size; the list scrolls inside. */
+/** The confirmation dialog: names what will be added, then saves. It keeps its size; the list scrolls inside. It also holds the question asked before leaving with choices not saved. */
 export type AddPanelConfirmProps = {
 	/** « Give the Editor role to 99 people? » The figure belongs in it. */
 	title: (count: number) => string;
@@ -172,8 +195,16 @@ export type AddPanelConfirmProps = {
 	backLabel: string;
 	/** « Add 99 people »: shows progress while it saves; nothing closes. */
 	confirmLabel: (count: number) => string;
-	/** Shown when `onSave` rejects: « Nothing could be saved. Try again. » */
-	failedMessage: string;
+	/** Shown when `onSave` rejects, with how many items had gone in before (0 when none): « Nothing could be saved. » or « 40 were added, the others could not be. Try again. » */
+	failedMessage: (added: number) => string;
+	/** The title of the question asked when the panel is closed with choices not saved: « Leave without adding? » */
+	leaveTitle: string;
+	/** Under it, what is lost: « 99 people will not be added. » */
+	leaveDescription: (count: number) => string;
+	/** « Stay »: closes the question, the choices stay. */
+	stayLabel: string;
+	/** « Leave »: closes the panel and drops the choices. */
+	leaveLabel: string;
 };
 
 /** The grey rows shown while the search loads. */

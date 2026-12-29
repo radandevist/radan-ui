@@ -10,6 +10,7 @@ import { addPanelGrab, addPanelHandle, addPanelPopup } from './add-panel.variant
 /** The surface. The focus lands in the search box (the surface itself on a touch screen, so no keyboard rises). */
 export const AddPanelContent = ({ className, children }: AddPanelContentProps) => {
 	const { close } = useData();
+	// A swipe that slid the surface away but did not close it (the panel asks « Leave without adding? »): it comes back.
 	const { popupRef, backdropRef, handlers } = useSheetDrag(close, 'y');
 	return (
 		<Dialog.Portal>

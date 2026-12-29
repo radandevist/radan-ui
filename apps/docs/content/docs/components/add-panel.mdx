@@ -1,7 +1,7 @@
 ---
 title: AddPanel
 description: A drawer to add things to the page, with a search, the choices as chips, a plain list and a confirmation.
-types: AddPanelProps, AddPanelContentProps as AddPanel.Content, AddPanelHeaderProps as AddPanel.Header, AddPanelTextProps as AddPanel.Title, AddPanelSearchProps as AddPanel.Search, AddPanelRefusedProps as AddPanel.Refused, AddPanelChosenProps as AddPanel.Chosen, AddPanelListProps as AddPanel.List, AddPanelStateProps as AddPanel.List.Empty, AddPanelFooterProps as AddPanel.Footer, AddPanelConfirmProps as AddPanel.Confirm, AddPanelSkeletonProps as AddPanel.Skeleton
+types: AddPanelProps, AddPanelContentProps as AddPanel.Content, AddPanelHeaderProps as AddPanel.Header, AddPanelTextProps as AddPanel.Title, AddPanelSearchProps as AddPanel.Search, AddPanelRefusedProps as AddPanel.Refused, AddPanelChosenProps as AddPanel.Chosen, AddPanelListProps as AddPanel.List, AddPanelStateProps as AddPanel.List.Empty, AddPanelClearSearchProps as AddPanel.List.ClearSearch, AddPanelFooterProps as AddPanel.Footer, AddPanelConfirmProps as AddPanel.Confirm, AddPanelSkeletonProps as AddPanel.Skeleton
 ---
 
 Use it when a page gets more rows: members of a role, roles of a member, organisations, accounts. A button in the page header opens it. It is a right drawer from 768 px and a bottom sheet below. It holds the whole flow, so no app writes it again. The word « person » is nowhere in it: your icons and your words say what is added.
@@ -13,8 +13,16 @@ Use it when a page gets more rows: members of a role, roles of a member, organis
 The app gives the items, already searched and cut by the server (the first 100), their total, whether the search is loading or failed, who is already there (`present`), the words, and what to do on save. The panel gives the choices and keeps them across searches, shows them on ONE line (« +98 » shows only the choices), saves in batches of `limit`, and keeps the refused ones chosen with their reason. Nothing is saved before the confirmation.
 
 <Notice level="note" title="Typing never waits on the list">
-	`onSearchChange` is called at every keystroke, inside a transition. Debounce your request in the app. Choosing one
-	item renders that row, the chips and the footer, not the other rows.
+	`onSearchChange` is called at every keystroke, inside a transition. Debounce your request in the app and give
+	`itemsFor`, the query your items answer: until it is the one in the box, the list is dimmed and cannot be used, and «
+	Choose all » is off. Choosing one item renders that row, the chips and the footer, not the other rows, and a render of
+	your app renders only the rows whose item or highlight changed.
+</Notice>
+
+<Notice level="note" title="Leaving with choices asks first">
+	Escape, the backdrop, Cancel, the cross and a swipe ask « Leave without adding? » when choices are not saved (the
+	words are those of `AddPanel.Confirm`). With nothing chosen, or after a save, they close at once. `onChoicesChange`
+	gives your app the number of choices, to guard its own links.
 </Notice>
 
 The cases the rule asks for (0, 1, 3, 100 and 250 items, long names, loading, error, a save partly refused, a server limit) are on the `add-panel` page of the library's catalogue, and measured by its Playwright spec.

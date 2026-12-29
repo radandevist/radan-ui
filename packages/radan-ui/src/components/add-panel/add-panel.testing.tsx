@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 // jsdom has no `scrollTo` on elements; the panel brings its list back to the top on a new search.
 Element.prototype.scrollTo ??= () => {};
 
-import { AddPanel, type AddPanelItem, type AddPanelProps } from './add-panel.web';
+import { AddPanel, type AddPanelItem, type AddPanelListProps, type AddPanelProps } from './add-panel.web';
 
 /** The panel with English words, for the tests: the library has no words of its own. */
 export const people = (count: number): AddPanelItem[] =>
@@ -17,7 +17,7 @@ export const people = (count: number): AddPanelItem[] =>
 const icons = { add: <b>+</b>, remove: <b>-</b>, present: <b>ok</b> };
 const plural = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
-export const Words = ({ extra }: { extra?: ReactNode }) => (
+export const Words = ({ extra, highlight }: { extra?: ReactNode; highlight?: AddPanelListProps['highlight'] }) => (
 	<AddPanel.Content>
 		<AddPanel.Header closeLabel="Close">
 			<AddPanel.Title>Add members</AddPanel.Title>
@@ -41,9 +41,13 @@ export const Words = ({ extra }: { extra?: ReactNode }) => (
 			backLabel="Back to the list"
 			moreHint={(rest) => `Search to find the other ${rest}`}
 			loadingLabel="Loading"
+			highlight={highlight}
 		>
 			<AddPanel.List.Empty>Nobody to add</AddPanel.List.Empty>
-			<AddPanel.List.NoResult>No one found</AddPanel.List.NoResult>
+			<AddPanel.List.NoResult>
+				No one found
+				<AddPanel.List.ClearSearch>Clear the search</AddPanel.List.ClearSearch>
+			</AddPanel.List.NoResult>
 			<AddPanel.List.Failed>Search failed</AddPanel.List.Failed>
 		</AddPanel.List>
 		<AddPanel.Footer cancelLabel="Cancel" addLabel={(n) => (n === 0 ? 'Add' : `Add ${plural(n)}`)} />
@@ -52,16 +56,24 @@ export const Words = ({ extra }: { extra?: ReactNode }) => (
 			description={() => 'They get the role at once.'}
 			backLabel="Back"
 			confirmLabel={(n) => `Confirm ${plural(n)}`}
-			failedMessage="Nothing was saved."
+			failedMessage={(added) => (added === 0 ? 'Nothing was saved.' : `Only ${added} saved.`)}
+			leaveTitle="Leave without adding?"
+			leaveDescription={(n) => `${plural(n)} will not be added.`}
+			stayLabel="Stay"
+			leaveLabel="Leave"
 		/>
 		{extra}
 	</AddPanel.Content>
 );
 
 type HostProps = Partial<
-	Pick<AddPanelProps, 'items' | 'total' | 'status' | 'limit' | 'onSave' | 'onSaved' | 'onSearchChange'>
+	Pick<
+		AddPanelProps,
+		'items' | 'total' | 'status' | 'limit' | 'onSave' | 'onSaved' | 'onSearchChange' | 'itemsFor' | 'onChoicesChange'
+	>
 > & {
 	onOpenChange?: (open: boolean) => void;
+	highlight?: AddPanelListProps['highlight'];
 };
 
 /** An application: it keeps `open`, and opens from its own button. */
@@ -73,7 +85,10 @@ export const Host = ({
 	onSave,
 	onSaved,
 	onSearchChange,
+	itemsFor,
+	onChoicesChange,
 	onOpenChange,
+	highlight,
 }: HostProps) => {
 	const [open, setOpen] = useState(false);
 	return (
@@ -94,8 +109,10 @@ export const Host = ({
 				onSave={onSave ?? (async () => undefined)}
 				onSaved={onSaved}
 				onSearchChange={onSearchChange}
+				itemsFor={itemsFor}
+				onChoicesChange={onChoicesChange}
 			>
-				<Words />
+				<Words highlight={highlight} />
 			</AddPanel>
 		</>
 	);

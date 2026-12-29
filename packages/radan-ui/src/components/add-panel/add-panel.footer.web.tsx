@@ -3,51 +3,62 @@ import { Button } from '../button/button.web';
 import { Callout } from '../callout/callout.web';
 import { useData, useStore } from './add-panel.context';
 import type { AddPanelConfirmProps, AddPanelFooterProps, AddPanelRefusedProps } from './add-panel.contract';
-import { useSelect } from './add-panel.store';
+import { liveOf, useSelect } from './add-panel.store';
 import { addPanelDetail, addPanelFooter, addPanelName, addPanelPicture, addPanelX } from './add-panel.variants';
 
-const rowClass = 'flex items-center gap-3';
+const rowClass = 'flex items-center gap-2.5';
 
 /** Cancel and « Add 3 people »: nothing is saved before the confirmation that this one opens. */
 export const AddPanelFooter = ({ cancelLabel, addLabel }: AddPanelFooterProps) => {
 	const store = useStore();
-	const { close } = useData();
-	const count = useSelect(store, (state) => state.choices.size);
+	const { close, present } = useData();
+	const count = useSelect(store, (state) => liveOf(state.choices, present).length);
 	return (
 		<div className={addPanelFooter}>
 			<Button variant="outline" className="h-11 md:h-9" onPress={close}>
 				{cancelLabel}
 			</Button>
-			<Button className="h-11 md:h-9" disabled={count === 0} onPress={store.ask}>
+			<Button
+				data-slot="add-panel-add"
+				className="h-11 md:h-9"
+				disabled={count === 0}
+				onPress={() => store.ask(present)}
+			>
 				{addLabel(count)}
 			</Button>
 		</div>
 	);
 };
 
-/** The note after a partly refused save. The refused ones stay chosen, each with its reason on its row. */
+/**
+ * The note after a partly refused save. Its region is always there, so a screen reader announces the note when it comes.
+ * The refused ones stay chosen, each with its reason on its row; the count follows them as they are taken back.
+ */
 export const AddPanelRefused = ({ label, message }: AddPanelRefusedProps) => {
-	const result = useSelect(useStore(), (state) => state.result);
-	if (result === null) {
-		return null;
-	}
+	const store = useStore();
+	const added = useSelect(store, (state) => state.result?.added);
+	const refused = useSelect(store, (state) => state.refusals.size);
 	return (
-		<div className={`shrink-0 pb-3 ${addPanelX}`}>
-			<Callout tone="warning">
-				<Callout.Icon label={label}>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth={2}
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					>
-						<path d="M12 9v4M12 17h.01M10.3 3.9L2.4 17.5A2 2 0 004.1 20.5h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
-					</svg>
-				</Callout.Icon>
-				<Callout.Text>{message(result.added, result.refused)}</Callout.Text>
-			</Callout>
+		<div role="status" data-slot="add-panel-refused" className="shrink-0">
+			{added !== undefined && refused > 0 && (
+				<div className={`pb-3 ${addPanelX}`}>
+					<Callout tone="warning">
+						<Callout.Icon label={label}>
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth={2}
+								strokeLinecap="round"
+								strokeLinejoin="round"
+							>
+								<path d="M12 9v4M12 17h.01M10.3 3.9L2.4 17.5A2 2 0 004.1 20.5h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
+							</svg>
+						</Callout.Icon>
+						<Callout.Text>{message(added, refused)}</Callout.Text>
+					</Callout>
+				</div>
+			)}
 		</div>
 	);
 };
@@ -63,50 +74,72 @@ export const AddPanelConfirm = ({
 	backLabel,
 	confirmLabel,
 	failedMessage,
+	leaveTitle,
+	leaveDescription,
+	stayLabel,
+	leaveLabel,
 }: AddPanelConfirmProps) => {
 	const store = useStore();
-	const { confirm } = useData();
+	const { confirm, leave, present } = useData();
 	const phase = useSelect(store, (state) => state.phase);
-	const choices = useSelect(store, (state) => state.choices);
+	const leaving = useSelect(store, (state) => state.leaving);
+	const stored = useSelect(store, (state) => state.choices);
 	const failed = useSelect(store, (state) => state.failed);
-	const count = choices.size;
+	const choices = liveOf(stored, present);
+	const count = choices.length;
 	const saving = phase === 'saving';
 	return (
-		<AlertDialog open={phase !== 'choosing'} onOpenChange={(open) => open || store.back()}>
-			<AlertDialog.Content>
-				<AlertDialog.Title>{title(count)}</AlertDialog.Title>
-				<AlertDialog.Description>{description(count)}</AlertDialog.Description>
-				<AlertDialog.Body className={count > 4 ? undefined : 'border-transparent'}>
-					<ul className="grid gap-2.5">
-						{[...choices.values()].map((item) => (
-							<li key={item.id} className={rowClass}>
-								{item.picture !== undefined && (
-									<span aria-hidden className={addPanelPicture}>
-										{item.picture}
+		<>
+			<AlertDialog open={phase !== 'choosing'} onOpenChange={(open) => open || store.back()}>
+				<AlertDialog.Content>
+					<AlertDialog.Title>{title(count)}</AlertDialog.Title>
+					<AlertDialog.Description>{description(count)}</AlertDialog.Description>
+					<AlertDialog.Body className={count > 4 ? undefined : 'border-transparent'}>
+						<ul className="grid gap-2.5">
+							{choices.map((item) => (
+								<li key={item.id} className={rowClass}>
+									{item.picture !== undefined && (
+										<span aria-hidden className={addPanelPicture}>
+											{item.picture}
+										</span>
+									)}
+									<span className="min-w-0 flex-1">
+										<span className={addPanelName}>{item.name}</span>
+										{item.detail !== undefined && <span className={addPanelDetail}>{item.detail}</span>}
 									</span>
-								)}
-								<span className="min-w-0 flex-1">
-									<span className={addPanelName}>{item.name}</span>
-									{item.detail !== undefined && <span className={addPanelDetail}>{item.detail}</span>}
-								</span>
-							</li>
-						))}
-					</ul>
-				</AlertDialog.Body>
-				{failed && (
-					<p role="alert" className="mt-3 shrink-0 text-sm text-destructive">
-						{failedMessage}
-					</p>
-				)}
-				<AlertDialog.Actions>
-					<Button variant="outline" className="h-11 md:h-9" disabled={saving} onPress={store.back}>
-						{backLabel}
-					</Button>
-					<Button className="h-11 md:h-9" loading={saving} onPress={confirm}>
-						{confirmLabel(count)}
-					</Button>
-				</AlertDialog.Actions>
-			</AlertDialog.Content>
-		</AlertDialog>
+								</li>
+							))}
+						</ul>
+					</AlertDialog.Body>
+					{failed && (
+						<p role="alert" className="mt-3 shrink-0 text-sm text-destructive">
+							{failedMessage(failed.added)}
+						</p>
+					)}
+					<AlertDialog.Actions>
+						<Button variant="outline" className="h-11 md:h-9" disabled={saving} onPress={store.back}>
+							{backLabel}
+						</Button>
+						<Button className="h-11 md:h-9" loading={saving} onPress={confirm}>
+							{confirmLabel(count)}
+						</Button>
+					</AlertDialog.Actions>
+				</AlertDialog.Content>
+			</AlertDialog>
+			<AlertDialog open={leaving} onOpenChange={(open) => open || store.stay()}>
+				<AlertDialog.Content>
+					<AlertDialog.Title>{leaveTitle}</AlertDialog.Title>
+					<AlertDialog.Description>{leaveDescription(count)}</AlertDialog.Description>
+					<AlertDialog.Actions>
+						<Button variant="outline" className="h-11 md:h-9" onPress={store.stay}>
+							{stayLabel}
+						</Button>
+						<Button className="h-11 md:h-9" onPress={leave}>
+							{leaveLabel}
+						</Button>
+					</AlertDialog.Actions>
+				</AlertDialog.Content>
+			</AlertDialog>
+		</>
 	);
 };

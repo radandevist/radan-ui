@@ -11,6 +11,7 @@ const scenarios: Scenario[] = [
 	{ id: 'long', label: 'Very long names', count: 30, long: true },
 	{ id: 'loading', label: 'Loading', count: 30, status: 'loading' },
 	{ id: 'error', label: 'Error', count: 30, status: 'error' },
+	{ id: 'slow', label: 'A search that answers late', count: 250, slow: true },
 	{ id: 'refused', label: 'A save partly refused', count: 40, refuses: true },
 	{ id: 'limit', label: 'Server limit of 20 per save', count: 250, limit: 20 },
 ];
