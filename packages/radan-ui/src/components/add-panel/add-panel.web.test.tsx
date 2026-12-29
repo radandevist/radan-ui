@@ -803,6 +803,33 @@ test('R3: the same after a full save: the confirmation never says « 0 » while 
 	expect(seen).toEqual([]);
 });
 
+test('R3: the same when the app closes the panel one task later, as with its state in the URL', async () => {
+	await open({ closeLater: true });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	const seen = await leaving(async () => {
+		fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+		await vi.waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).toBeNull());
+	});
+	expect(seen).toEqual([]);
+});
+
+test('after a full save with the panel kept open, the people added are not choices once the window is gone, and the app hears 0 once', async () => {
+	const onChoicesChange = vi.fn<(count: number) => void>();
+	await open({ stayOpen: true, onChoicesChange });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	const seen = await leaving(async () => {
+		fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
+		await vi.waitFor(() => expect(screen.queryByRole('alertdialog', { hidden: true })).toBeNull());
+	});
+	expect(seen).toEqual([]);
+	await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true));
+	expect(screen.queryByRole('button', { name: 'Remove Person 0' })).toBeNull();
+	expect(onChoicesChange.mock.calls.map(([count]) => count)).toEqual([1, 0]);
+});
+
 test('R3: the app still hears 0 at once when the panel closes', async () => {
 	const onChoicesChange = vi.fn<(count: number) => void>();
 	await open({ onChoicesChange });

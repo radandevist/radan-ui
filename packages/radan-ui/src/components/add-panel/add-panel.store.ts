@@ -31,6 +31,8 @@ export type PanelState = {
 	result: { added: number } | null;
 	/** The panel is gone: a save still running must not close the next one. */
 	ended: boolean;
+	/** A save took everyone: the choices go once the confirmation has finished leaving, not before (it still names them). */
+	saved: boolean;
 };
 
 const initial: PanelState = {
@@ -48,6 +50,7 @@ const initial: PanelState = {
 	failed: null,
 	result: null,
 	ended: false,
+	saved: false,
 };
 
 const without = (choices: ReadonlyMap<string, AddPanelItem>, ids: ReadonlySet<string>) =>
@@ -213,6 +216,8 @@ export const createStore = () => {
 			set({ query, only: false });
 			settle(find, wait);
 		},
+		/** The confirmation is gone: after a full save, nobody just added stays chosen (the panel may be kept open). */
+		finishSave: () => state.saved && set({ choices: new Map(), refusals: new Map(), only: false, result: null, saved: false }),
 		setOnly: (only: boolean) => set({ only: only && state.choices.size > 0 }),
 		toggle: (item: AddPanelItem) => {
 			if (item.present || state.present.has(item.id) || state.phase !== 'choosing') {
@@ -299,7 +304,7 @@ export const createStore = () => {
 			const items = marked(state.items, present);
 			if (!failed && choices.size === 0) {
 				// Everything went in: the panel closes, and its closing clears it.
-				set({ phase: 'choosing', present, items });
+				set({ phase: 'choosing', present, items, saved: true });
 				if (taken.size > 0) {
 					onAdded(taken.size);
 				}

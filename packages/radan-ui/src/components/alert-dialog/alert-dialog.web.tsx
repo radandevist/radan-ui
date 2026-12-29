@@ -11,8 +11,8 @@ import {
 } from './alert-dialog.parts.web';
 
 /** A confirmation dialog (`role="alertdialog"`): focus is trapped, Escape answers « no », a click outside does not. */
-const AlertDialogRoot = ({ open, onOpenChange, children }: AlertDialogProps) => (
-	<Primitive.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
+const AlertDialogRoot = ({ open, onOpenChange, onOpenChangeComplete, children }: AlertDialogProps) => (
+	<Primitive.Root open={open} onOpenChange={(next) => onOpenChange(next)} onOpenChangeComplete={onOpenChangeComplete}>
 		{children}
 	</Primitive.Root>
 );

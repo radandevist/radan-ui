@@ -90,7 +90,11 @@ export const AddPanelConfirm = ({
 	const saving = phase === 'saving';
 	return (
 		<>
-			<AlertDialog open={phase !== 'choosing'} onOpenChange={(open) => open || store.back()}>
+			<AlertDialog
+				open={phase !== 'choosing'}
+				onOpenChange={(open) => open || store.back()}
+				onOpenChangeComplete={(open) => open || store.finishSave()}
+			>
 				<AlertDialog.Content>
 					<AlertDialog.Title>{title(count)}</AlertDialog.Title>
 					<AlertDialog.Description>{description(count)}</AlertDialog.Description>
