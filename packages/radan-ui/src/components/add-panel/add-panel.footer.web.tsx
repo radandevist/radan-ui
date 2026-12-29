@@ -91,7 +91,7 @@ export const AddPanelConfirm = ({
 	return (
 		<>
 			<AlertDialog
-				open={phase !== 'choosing'}
+				open={phase === 'confirming' || phase === 'saving'}
 				onOpenChange={(open) => open || store.back()}
 				onOpenChangeComplete={(open) => open || store.finishSave()}
 			>

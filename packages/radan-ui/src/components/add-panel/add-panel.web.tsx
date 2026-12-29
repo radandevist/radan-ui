@@ -95,8 +95,9 @@ const AddPanelSession = ({
 		scrollRef,
 		close,
 		leave: () => {
-			store.stay();
-			onOpenChange(false);
+			if (store.leave()) {
+				onOpenChange(false);
+			}
 		},
 		search: (query: string) => {
 			store.type(query, search, debounce);

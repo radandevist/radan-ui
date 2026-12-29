@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 import type { AddPanelItem, AddPanelResult, AddPanelSearchFn, AddPanelSearchResult } from './add-panel.contract';
 
-export type Phase = 'choosing' | 'confirming' | 'saving';
+/** `saved`: everyone went in and the confirmation is leaving: nothing can be saved, asked or changed any more. */
+export type Phase = 'choosing' | 'confirming' | 'saving' | 'saved';
 /** `loading` before the first answer (and on « Try again »), `error` when the last search failed, else `ready`. */
 export type ListStatus = 'loading' | 'ready' | 'error';
 
@@ -31,8 +32,6 @@ export type PanelState = {
 	result: { added: number } | null;
 	/** The panel is gone: a save still running must not close the next one. */
 	ended: boolean;
-	/** A save took everyone: the choices go once the confirmation has finished leaving, not before (it still names them). */
-	saved: boolean;
 };
 
 const initial: PanelState = {
@@ -50,7 +49,6 @@ const initial: PanelState = {
 	failed: null,
 	result: null,
 	ended: false,
-	saved: false,
 };
 
 const without = (choices: ReadonlyMap<string, AddPanelItem>, ids: ReadonlySet<string>) =>
@@ -218,7 +216,8 @@ export const createStore = () => {
 		},
 		/** The confirmation is gone: after a full save, nobody just added stays chosen (the panel may be kept open). */
 		finishSave: () =>
-			state.saved && set({ choices: new Map(), refusals: new Map(), only: false, result: null, saved: false }),
+			state.phase === 'saved' &&
+			set({ choices: new Map(), refusals: new Map(), only: false, result: null, phase: 'choosing' }),
 		setOnly: (only: boolean) => set({ only: only && state.choices.size > 0 }),
 		toggle: (item: AddPanelItem) => {
 			if (item.present || state.present.has(item.id) || state.phase !== 'choosing') {
@@ -239,6 +238,9 @@ export const createStore = () => {
 			});
 		},
 		chooseAll: () => {
+			if (state.phase !== 'choosing') {
+				return;
+			}
 			const choices = new Map(state.choices);
 			for (const item of state.items) {
 				if (!item.present && !state.present.has(item.id)) {
@@ -247,19 +249,30 @@ export const createStore = () => {
 			}
 			set({ choices });
 		},
-		clear: () => set({ choices: new Map(), refusals: new Map(), only: false, result: null }),
+		clear: () =>
+			state.phase === 'choosing' && set({ choices: new Map(), refusals: new Map(), only: false, result: null }),
 		/** Opens the confirmation when something is chosen. */
-		ask: () => state.choices.size > 0 && set({ phase: 'confirming', failed: null, result: null }),
+		ask: () =>
+			state.phase === 'choosing' && state.choices.size > 0 && set({ phase: 'confirming', failed: null, result: null }),
 		back: () => state.phase === 'confirming' && set({ phase: 'choosing', failed: null }),
 		/** Closing was asked: with something chosen it asks first and returns true. */
 		askToLeave: () => {
-			const asked = state.choices.size > 0;
+			// Once everyone is saved there is nothing to lose: it closes without a question.
+			const asked = state.phase !== 'saved' && state.choices.size > 0;
 			if (asked) {
 				set({ leaving: true });
 			}
 			return asked;
 		},
 		stay: () => set({ leaving: false }),
+		/** « Leave » pressed: true once, so a double press closes once. */
+		leave: () => {
+			if (!state.leaving) {
+				return false;
+			}
+			set({ leaving: false });
+			return true;
+		},
 		/**
 		 * Sends the choices in batches of `limit` at most, one after the other. What the server took leaves the choices and
 		 * is marked as there; what it refused stays, with its reason. Resolves with how many were added and whether nothing
@@ -272,6 +285,10 @@ export const createStore = () => {
 			/** Called with how many went in, after the save and BEFORE the refresh: the app invalidates its cache here. */
 			onAdded: (count: number) => void,
 		) => {
+			// Only the confirmation saves: a second press while it saves or leaves does nothing.
+			if (state.phase !== 'confirming') {
+				return { added: 0, done: false };
+			}
 			const all = [...state.choices.values()];
 			const size = limit && limit > 0 ? Math.floor(limit) : Math.max(all.length, 1);
 			const taken = new Set<string>();
@@ -305,7 +322,7 @@ export const createStore = () => {
 			const items = marked(state.items, present);
 			if (!failed && choices.size === 0) {
 				// Everything went in: the panel closes, and its closing clears it.
-				set({ phase: 'choosing', present, items, saved: true });
+				set({ phase: 'saved', present, items });
 				if (taken.size > 0) {
 					onAdded(taken.size);
 				}
