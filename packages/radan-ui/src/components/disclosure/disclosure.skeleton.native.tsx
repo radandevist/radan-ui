@@ -27,7 +27,7 @@ import {
 /** Native has no `divide-y`: the group's rows with the hairline drawn between each two (shared by the real group). */
 export const DisclosureRows = ({ children }: { children: ReactNode }) =>
 	flattenChildren(children).map((row, index) => (
-		// react-doctor-disable-next-line react-doctor/no-array-index-as-key -- every element has its path as key (see `rows`); the index only keys a bare text, which has no identity
+		// react-doctor-disable-next-line react-doctor/no-array-index-as-key -- every element has its path as key (see `flattenChildren`); the index only keys a bare text, which has no identity
 		<Fragment key={isValidElement(row) && row.key !== null ? row.key : index}>
 			{index > 0 && <View className={disclosureNativeDivider} />}
 			{row}

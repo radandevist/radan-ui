@@ -1,7 +1,8 @@
-import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { flattenChildren } from '../../lib/flatten-children';
 import { BoneRegion } from '../bone-region/bone-region.native';
 import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
 import { Bone } from '../bone/bone.native';
@@ -32,16 +33,6 @@ import {
 /** The list's variant, read by each row for its padding; `undefined` outside a list (no padding, as on web). */
 const DataRowListContext = createContext<DataRowListVariant | undefined>(undefined);
 
-/** The rows, through fragments and arrays (a fragment is transparent in the web `dl` too); keys stay unique by path. */
-const rowsOf = (children: ReactNode, path = ''): ReactNode[] =>
-	Children.toArray(children).flatMap((child) => {
-		if (!isValidElement<{ children?: ReactNode }>(child)) {
-			return [child];
-		}
-		const key = `${path}${String(child.key)}`;
-		return child.type === Fragment ? rowsOf(child.props.children, `${key}/`) : [cloneElement(child, { key })];
-	});
-
 /** The list's rows, with the hairline between them when divided (the web's `divide-y`); every row reads the variant. */
 export const DataRowRows = ({
 	variant = 'divided',
@@ -51,7 +42,7 @@ export const DataRowRows = ({
 	children: ReactNode;
 }) => (
 	<DataRowListContext value={variant}>
-		{rowsOf(children).flatMap((row, i) =>
+		{flattenChildren(children).flatMap((row, i) =>
 			variant === 'divided' && i > 0
 				? // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a divider has no identity of its own: it sits between two rows that carry theirs, its place is its key
 					[<View key={`divider-${i}`} importantForAccessibility="no" className={dataRowNativeDivider} />, row]
