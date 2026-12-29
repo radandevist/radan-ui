@@ -53,7 +53,8 @@ export const DataRowRows = ({
 	<DataRowListContext value={variant}>
 		{rowsOf(children).flatMap((row, i) =>
 			variant === 'divided' && i > 0
-				? [<View key={`divider-${i}`} importantForAccessibility="no" className={dataRowNativeDivider} />, row]
+				? // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a divider has no identity of its own: it sits between two rows that carry theirs, its place is its key
+					[<View key={`divider-${i}`} importantForAccessibility="no" className={dataRowNativeDivider} />, row]
 				: [row],
 		)}
 	</DataRowListContext>

@@ -189,7 +189,7 @@ const Action = ({ children }: PhoneTopBarActionProps) => {
 
 /** The page-title slot's provider: wrap the shell (the bar and the screens) in it. */
 export const PageTitleProvider = ({ children }: { children: ReactNode }) => {
-	const [published, setPublished] = useState<PageTitle>();
+	const [published, setPublished] = useState<PageTitle | undefined>(undefined);
 	const value = useMemo(() => ({ published, publish: setPublished }), [published]);
 	return <PageTitleContext value={value}>{children}</PageTitleContext>;
 };

@@ -35,7 +35,8 @@ import {
 export const RecordListRows = ({ children }: { children?: ReactNode }) =>
 	flatten(children).flatMap((row, i) =>
 		i > 0
-			? [<View key={`divider-${i}`} importantForAccessibility="no" className={recordListNativeDivider} />, row]
+			? // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a divider has no identity of its own: it sits between two rows that carry theirs, its place is its key
+				[<View key={`divider-${i}`} importantForAccessibility="no" className={recordListNativeDivider} />, row]
 			: [row],
 	);
 

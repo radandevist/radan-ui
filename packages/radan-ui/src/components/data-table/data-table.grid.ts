@@ -43,6 +43,7 @@ export const useGridNavigation = (root: HTMLElement | null, enabled: boolean) =>
 		let stop: HTMLTableCellElement | null = null;
 		let focused = false;
 		let vertical = false;
+		let leaving: ReturnType<typeof setTimeout> | undefined;
 		const at = { row: 0, col: 0, want: 0 };
 		const take = (cell: HTMLTableCellElement) => {
 			if (stop) {
@@ -107,7 +108,8 @@ export const useGridNavigation = (root: HTMLElement | null, enabled: boolean) =>
 			}
 			// Focus went nowhere (a click on the page, a blur) or its cell was removed. A removal is seen by `apply` first
 			// (a microtask); if the stop is still there afterwards, focus is gone for good.
-			setTimeout(() => {
+			clearTimeout(leaving);
+			leaving = setTimeout(() => {
 				if (stop?.isConnected && !frame.contains(document.activeElement)) {
 					focused = false;
 				}
@@ -120,6 +122,7 @@ export const useGridNavigation = (root: HTMLElement | null, enabled: boolean) =>
 		frame.addEventListener('focusout', onFocusOut);
 		frame.addEventListener('keydown', onKeyDown);
 		return () => {
+			clearTimeout(leaving);
 			observer.disconnect();
 			frame.removeEventListener('focusin', onFocusIn);
 			frame.removeEventListener('focusout', onFocusOut);

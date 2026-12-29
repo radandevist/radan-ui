@@ -430,3 +430,19 @@ describe('DataTable shape in the head, footer and skeleton', () => {
 		expect(rowsOf[1]?.classList.contains('h-14')).toBe(true);
 	});
 });
+
+describe('DataTable grid clean-up', () => {
+	it('cancels the timer of a focus that was leaving when the table goes', () => {
+		const set = vi.spyOn(globalThis, 'setTimeout');
+		const clear = vi.spyOn(globalThis, 'clearTimeout');
+		const { unmount } = render(<Grid />);
+		cell('A1').focus();
+		set.mockClear();
+		fireEvent.focusOut(cell('A1'));
+		const timer = set.mock.results.at(-1)?.value;
+		expect(timer).toBeDefined();
+		unmount();
+		expect(clear).toHaveBeenCalledWith(timer);
+		vi.restoreAllMocks();
+	});
+});

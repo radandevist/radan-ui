@@ -1,3 +1,4 @@
+/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import {
 	Children,
 	cloneElement,
@@ -6,6 +7,7 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 	type ComponentRef,
@@ -96,14 +98,21 @@ const TabsRoot = ({ value, defaultValue, onValueChange, className, children }: T
 	const honoured = defaultValue !== undefined && inner === defaultValue;
 	const valid = inner !== undefined && tabs.has(inner) && (!tabs.get(inner) || honoured);
 	const current = value ?? (valid || tabs.size === 0 ? inner : firstEnabled);
-	const select = (next: string) => {
-		if (value === undefined) {
-			setInner(next);
-		}
-		onValueChange?.(next);
-	};
+	const select = useCallback(
+		(next: string) => {
+			if (value === undefined) {
+				setInner(next);
+			}
+			onValueChange?.(next);
+		},
+		[value, onValueChange],
+	);
+	const state = useMemo(
+		() => ({ value: current, select, register, unregister }),
+		[current, select, register, unregister],
+	);
 	return (
-		<TabsContext value={{ value: current, select, register, unregister }}>
+		<TabsContext value={state}>
 			<View className={cn(tabsRoot, className)}>{children}</View>
 		</TabsContext>
 	);
@@ -148,6 +157,7 @@ const TabsList = ({ variant = 'underline', className, children }: TabsListNative
 	return (
 		<TabsVariantContext value={variant}>
 			<PlaceContext
+				// react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values -- stateless bar: it re-renders with its parent, and the callback must see the current `active`
 				value={(tab, box) => {
 					geometry.current.boxes.set(tab, box);
 					if (tab === active) {

@@ -1,3 +1,4 @@
+/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import { cn } from '../../lib/cn';
 import type { DataRowLabelProps, DataRowListProps, DataRowPartProps } from './data-row.contract';
 import {

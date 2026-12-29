@@ -25,6 +25,7 @@ export const GRID_FOCUS =
 const Positioned = ({ children }: { children?: ReactNode }) => {
 	const cells = Children.toArray(children);
 	return cells.map((cell, index) => (
+		// react-doctor-disable-next-line react-doctor/no-array-index-as-key -- `Children.toArray` already gave every element its own key; the index only keys a bare text, which has no identity
 		<CellPositionContext key={isValidElement(cell) ? cell.key : index} value={{ index, count: cells.length }}>
 			{cell}
 		</CellPositionContext>
@@ -156,16 +157,18 @@ const GroupSpacer = () => {
 	);
 };
 
+const isFoot = (part: ReactNode) => isValidElement(part) && part.type === DataTableGroupFoot;
+
 /** The group's lines: each knows if it is first or last of the inset; a `Foot` closes it; the band follows. */
 const DataTableGroupLines = ({ children }: DataTableGroupLinesProps) => {
 	const parts = Children.toArray(children);
-	const isFoot = (part: ReactNode) => isValidElement(part) && part.type === DataTableGroupFoot;
 	const lines = parts.filter((part) => !isFoot(part));
 	const hasFoot = lines.length < parts.length;
 	return (
 		<>
 			{lines.map((line, i) => (
 				<LinePlaceContext
+					// react-doctor-disable-next-line react-doctor/no-array-index-as-key -- `Children.toArray` already gave every element its own key; the index only keys a bare text, which has no identity
 					key={isValidElement(line) ? line.key : i}
 					value={{ first: i === 0, last: !hasFoot && i === lines.length - 1 }}
 				>

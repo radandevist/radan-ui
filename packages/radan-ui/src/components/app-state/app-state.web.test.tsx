@@ -69,6 +69,7 @@ test('the error title is an h1, forwards its ref and tabIndex, and render picks 
 	expect(ref.current).toBe(title);
 	expect(title.tabIndex).toBe(-1);
 	cleanup();
+	// react-doctor-disable-next-line react-doctor/heading-has-content -- the heading's text is its children, drawn into the `render` element
 	render(<ErrorState.Title render={<h2 />}>Lost</ErrorState.Title>);
 	expect(screen.getByRole('heading', { level: 2 }).className).toBe(errorState.title);
 });

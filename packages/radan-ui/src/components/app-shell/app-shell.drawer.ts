@@ -42,6 +42,7 @@ const handlesOwnDrag = (target: Element | null) => {
 	}
 	for (let el = target; el; el = el.parentElement) {
 		const { touchAction } = getComputedStyle(el);
+		// react-doctor-disable-next-line react-doctor/js-set-map-lookups -- `touchAction` is a string, not a list: `includes` is a substring test
 		if (touchAction === 'none' || (touchAction.includes('pan-y') && !touchAction.includes('pan-x'))) {
 			return true;
 		}

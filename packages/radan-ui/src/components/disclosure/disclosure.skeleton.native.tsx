@@ -32,6 +32,7 @@ const rows = (children: ReactNode): ReactNode[] =>
 /** Native has no `divide-y`: the group's rows with the hairline drawn between each two (shared by the real group). */
 export const DisclosureRows = ({ children }: { children: ReactNode }) =>
 	rows(children).map((row, index) => (
+		// react-doctor-disable-next-line react-doctor/no-array-index-as-key -- `Children.toArray` already gave every element its own key; the index only keys a bare text, which has no identity
 		<Fragment key={isValidElement(row) && row.key !== null ? row.key : index}>
 			{index > 0 && <View className={disclosureNativeDivider} />}
 			{row}

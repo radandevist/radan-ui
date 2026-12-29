@@ -1,3 +1,4 @@
+/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import {
 	Children,
 	cloneElement,
@@ -10,6 +11,7 @@ import {
 	type ReactElement,
 	type ReactNode,
 } from 'react';
+// react-doctor-disable-next-line react-doctor/rn-prefer-reanimated -- Animated runs on the native driver (`useNativeDriver`); Reanimated would be a new peer dependency for every app
 import { Animated, Easing, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -124,6 +126,7 @@ const toMaxHeight = (value: string): number | `${number}%` => {
  * Inside a sheet, a block of content is the simple bordered block, never the double-wall card.
  */
 const SheetRoot = ({ open, onOpenChange, children }: SheetProps) => (
+	// react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values -- stateless root: it only re-renders with its parent, whose render also rebuilds its children
 	<SheetContext value={{ open, setOpen: onOpenChange }}>{children}</SheetContext>
 );
 
@@ -318,6 +321,7 @@ const SheetContent = ({
 						style={{ maxHeight: toMaxHeight(maxHeight), opacity: still ? fade : 1, transform: [{ translateY: y }] }}
 					>
 						<View className={cn(sheetNativeSurface, className)}>
+							{/* react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values -- re-renders only on open, close and exit; its readers are the title and the description */}
 							<PartsContext value={{ handlers: zones, title, close }}>
 								{/* The fixed top: the handle and `Sheet.Header`, one drag zone taken at the touch down; a control
 								    inside (the ✕) answers first and keeps its tap. Only the rest scrolls: on an Android phone a

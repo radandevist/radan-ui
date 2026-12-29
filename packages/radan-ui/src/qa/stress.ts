@@ -63,6 +63,7 @@ const stressOne = async (config: NavStressConfig, seed: number, out: string): Pr
 			const taps = 2 + Math.floor(next() * 5);
 			for (let i = 0; i < taps; i++) {
 				// Never back out of the app (the first entry): a run on a blank page asserts nothing, and the adapter's state would be gone.
+				// react-doctor-disable-next-line react-doctor/async-await-in-loop -- each tap waits for the one before: that is the user being simulated
 				const canGoBack = await page.evaluate(() => !!window.__TSR_ROUTER__?.history.canGoBack());
 				if (next() < 0.2 && canGoBack) {
 					await page.goBack({ timeout: 3000 }).catch(() => undefined);
@@ -116,6 +117,7 @@ export const runNavStress = async (config: NavStressConfig): Promise<NavStressRu
 	const out = config.screenshotDir ?? mkdtempSync(path.join(tmpdir(), 'nav-stress-'));
 	const runs: NavStressRun[] = [];
 	for (const seed of config.seeds ?? [1, 2, 3]) {
+		// react-doctor-disable-next-line react-doctor/async-await-in-loop -- the seeds run one after the other on purpose: one page, one run at a time
 		runs.push(await stressOne(config, seed, out));
 	}
 	return runs;

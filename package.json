@@ -10,6 +10,7 @@
 	"scripts": {
 		"typecheck": "turbo run typecheck",
 		"lint": "pnpm --filter @radandevist/radan-ui build:lint-plugin && oxlint --quiet --ignore-pattern 'packages/radan-ui/tests/fixtures/**' --ignore-pattern 'apps/expo-consumer/**' .",
+		"react-doctor": "pnpm --filter @radandevist/radan-ui react-doctor",
 		"format": "oxfmt --write .",
 		"format:check": "oxfmt --check .",
 		"test": "turbo run test",
@@ -22,7 +23,7 @@
 		"catalog:dev": "turbo run build --filter=@radandevist/radan-ui && pnpm --filter catalog dev",
 		"catalog:build": "turbo run build --filter=catalog",
 		"test:visual": "pnpm --filter catalog test:visual",
-		"check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build && pnpm docs:check && pnpm check:package && pnpm size"
+		"check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm react-doctor && pnpm test && pnpm build && pnpm docs:check && pnpm check:package && pnpm size"
 	},
 	"devDependencies": {
 		"@changesets/changelog-github": "^1.0.1",

@@ -1,5 +1,6 @@
+/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import { useRender } from '@base-ui/react/use-render';
-import { Children, createContext, isValidElement, useContext, useId, useState } from 'react';
+import { Children, createContext, isValidElement, useContext, useId, useState, type ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
 import { Collapse } from '../collapse/collapse.web';
@@ -101,6 +102,7 @@ const DisclosureRoot = ({
 		render,
 		props: { 'data-open': isOpen || undefined, className, children },
 	});
+	// react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values -- the root re-renders for its own `open` state, which is the value; its children come from the same render
 	return <DisclosureContext value={{ open: isOpen, toggle, labelId, contentId }}>{element}</DisclosureContext>;
 };
 
@@ -173,9 +175,10 @@ const DisclosureMetaIcon = ({ label, className, children }: DisclosureMetaIconPr
 	</>
 );
 
+const isIcon = (part: ReactNode) => isValidElement(part) && part.type === DisclosureMetaIcon;
+
 const DisclosureMeta = ({ tone = 'muted', className, children }: DisclosureMetaProps) => {
 	const parts = Children.toArray(children);
-	const isIcon = (part: (typeof parts)[number]) => isValidElement(part) && part.type === DisclosureMetaIcon;
 	const text = parts.filter((part) => !isIcon(part));
 	return (
 		<span data-tone={tone} className={cn(disclosureMeta, disclosureMetaFit[tone], disclosureMetaTone[tone], className)}>

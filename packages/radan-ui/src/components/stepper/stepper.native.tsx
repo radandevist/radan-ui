@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
+/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { AccessibilityInfo, Platform, Pressable, Text, View, type TextInput as RNTextInput } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -123,9 +124,10 @@ const StepperFrame = ({ className, children }: StepperFrameProps) => {
 	const { disabled } = useStepper();
 	const [focused, setFocused] = useState(false);
 	const [invalid, setInvalid] = useState(false);
+	const frame = useMemo(() => ({ setFocused, setInvalid }), []);
 	return (
 		<FrameContext value>
-			<NativeFrameContext value={{ setFocused, setInvalid }}>
+			<NativeFrameContext value={frame}>
 				<View
 					className={cn(
 						stepperFrame,
