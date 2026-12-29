@@ -593,3 +593,17 @@ test('`render`: the element keeps its own press (run first) and its label; child
 	await fireEvent.press(screen.getByRole('button', { name: 'Trier' }));
 	expect(screen.getByText('Body')).toBeTruthy();
 });
+
+test('a first move 1 ms after the touch is no sample: a 40 px move then a slow one does not fling', async () => {
+	const onOpenChange = jest.fn();
+	await render(<Host initial onOpenChange={onOpenChange} />);
+	await layout(400);
+	const grab = (screen.getByTestId('surface').children[0] as unknown as Host).children[0] as Host;
+	const on = grab.props as Record<string, (event?: unknown) => unknown>;
+	const touch = (x: number, y: number, t: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: t } });
+	on.onStartShouldSetResponder?.(touch(0, 0, 0));
+	on.onMoveShouldSetResponder?.(touch(0, 40, 1)); // 40 px/ms if it counted
+	await act(async () => on.onResponderMove?.(touch(0, 45, 90)));
+	await act(async () => on.onResponderRelease?.(touch(0, 45, 92)));
+	expect(onOpenChange).not.toHaveBeenCalled();
+});

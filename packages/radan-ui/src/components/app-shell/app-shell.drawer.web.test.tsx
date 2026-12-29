@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -138,25 +138,54 @@ test('past 35 % or a flick to the right it opens; a tap or a flick back does not
 	expect(shouldOpen(2, 300, 0.9)).toBe(false);
 });
 
-test('a swipe that stops before it is let go does not open on speed; a real flick does', async () => {
-	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+// A pointer event with its time set by hand (from 1000 ms: React reads a 0 as no time): no real time, so a busy machine cannot turn this test red.
+const fireAt = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', init: PointerEventInit, t: number) => {
+	const event = createEvent[type](type === 'pointerDown' ? document.body : window, init);
+	Object.defineProperty(event, 'timeStamp', { value: 1000 + t });
+	fireEvent(type === 'pointerDown' ? document.body : window, event);
+};
+
+// Moves are [time in ms, x in px]; the touch goes down at 8 px and 0 ms.
+test.each([
+	[
+		'a fast swipe, let go at once: it opens',
+		[
+			[10, 30],
+			[30, 100],
+		],
+		31,
+		true,
+	],
+	[
+		'a fast swipe, then stopped 150 ms before the release: it stays shut',
+		[
+			[10, 30],
+			[30, 100],
+		],
+		180,
+		false,
+	],
+	[
+		'a stall of 105 ms, then one move that carries the way: it opens',
+		[
+			[8, 20],
+			[113, 100],
+		],
+		116,
+		true,
+	],
+] as const)('edge swipe: %s', async (_name, moves, release, opens) => {
 	// jsdom has no layout: a drawer 1000 px wide, so 92 px is far from 35 % of it.
 	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1000);
-	const swipe = async (pause: number) => {
-		render(<Host start={false} />);
-		const p = { pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch' };
-		fireEvent.pointerDown(document.body, { ...p, clientX: 8, clientY: 300 });
-		fireEvent.pointerMove(window, { ...p, clientX: 30, clientY: 300 });
-		await wait(20);
-		fireEvent.pointerMove(window, { ...p, clientX: 100, clientY: 300 });
-		await wait(pause);
-		fireEvent.pointerUp(window, { ...p, clientX: 100, clientY: 300 });
-		await wait(400);
-		const opened = screen.queryByRole('dialog') !== null;
-		cleanup();
-		return opened;
-	};
-	expect(await swipe(0)).toBe(true);
-	expect(await swipe(150)).toBe(false);
+	render(<Host start={false} />);
+	const p = { pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch', clientY: 300 };
+	fireAt('pointerDown', { ...p, clientX: 8 }, 0);
+	for (const [t, x] of moves) {
+		fireAt('pointerMove', { ...p, clientX: x }, t);
+	}
+	fireAt('pointerUp', { ...p, clientX: moves.at(-1)?.[1] ?? 0 }, release);
+	// The settle is real time (250 ms), the gesture is not.
+	await new Promise((resolve) => setTimeout(resolve, 400));
+	expect(screen.queryByRole('dialog') !== null).toBe(opens);
 	vi.restoreAllMocks();
 });

@@ -23,15 +23,15 @@ const MIN_MS = 8;
 type Speed = { last: number; lastT: number; velocity: number };
 
 /**
- * Folds a move (position `at` along the axis, event time `t`) into the smoothed speed, in px/ms. After a pause the old
- * speed is dropped. The times are the events', never the clock's.
+ * Folds a move (position `at` along the axis, event time `t`) into the smoothed speed, in px/ms.  The times are the events', never the clock's.
  */
 export const trackSpeed = (d: Speed, at: number, t: number) => {
 	const dt = t - d.lastT;
 	if (dt < MIN_MS) {
 		return;
 	}
-	d.velocity = dt > STALE_MS ? 0 : 0.8 * ((at - d.last) / dt) + 0.2 * d.velocity;
+	// After a pause only the old speed is dropped: the move that ends it still carries its distance over the real time.
+	d.velocity = 0.8 * ((at - d.last) / dt) + 0.2 * (dt > STALE_MS ? 0 : d.velocity);
 	d.last = at;
 	d.lastT = t;
 };
