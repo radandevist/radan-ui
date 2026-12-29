@@ -77,7 +77,7 @@ test('a choice makes a chip, moves the footer and is announced; the chip takes i
 	fireEvent.click(row('Person 2'));
 	expect(screen.getByText('2 people chosen')).toBeTruthy();
 	expect(screen.getByRole('button', { name: 'Add 2 people' })).toBeTruthy();
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 0' }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 0,/ }));
 	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
 	expect(row('Person 0').getAttribute('aria-pressed')).toBe('false');
 });
@@ -293,7 +293,7 @@ test('5: the focus never falls to the page: after « Choose all », « Back to t
 		fireEvent.click(row(name));
 	}
 	// Four choices: two chips and « +2 ». Taking one back leaves three chips and no « +N ».
-	const chip = screen.getByRole('button', { name: 'Remove Person 0' });
+	const chip = screen.getByRole('button', { name: /^Remove Person 0,/ });
 	chip.focus();
 	fireEvent.click(chip);
 	const active = document.activeElement;
@@ -322,9 +322,9 @@ test('16: the refused count follows the choices: taking the refused ones back up
 	fireEvent.click(screen.getByRole('button', { name: 'Add 3 people' }));
 	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 3 people' }));
 	await screen.findByText('1 added, 2 refused');
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 2' }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 2,/ }));
 	expect(screen.getByText('1 added, 1 refused')).toBeTruthy();
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 3' }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 3,/ }));
 	expect(screen.queryByText(/refused/)).toBeNull();
 });
 
@@ -394,7 +394,7 @@ test('choices are kept when the search changes, even when the new results do not
 	type('zzz');
 	await screen.findByText('No one found', { exact: false });
 	expect(screen.queryByRole('button', { name: 'Person 3' })).toBeNull();
-	expect(screen.getByRole('button', { name: 'Remove Person 3' })).toBeTruthy();
+	expect(screen.getByRole('button', { name: /^Remove Person 3,/ })).toBeTruthy();
 	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
 });
 
@@ -614,15 +614,15 @@ test('the application can know that choices exist, to guard its own navigation',
 	await open({ onChoicesChange });
 	fireEvent.click(row('Person 0'));
 	fireEvent.click(row('Person 2'));
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 0' }));
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 2' }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 0,/ }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 2,/ }));
 	expect(onChoicesChange.mock.calls.map(([count]) => count)).toEqual([1, 2, 1, 0]);
 });
 
 test('F: removing the last chip with the keyboard puts the focus in the search box, not on the drawer', async () => {
 	await open();
 	fireEvent.click(row('Person 0'));
-	const chip = screen.getByRole('button', { name: 'Remove Person 0' });
+	const chip = screen.getByRole('button', { name: /^Remove Person 0,/ });
 	chip.focus();
 	fireEvent.click(chip);
 	expect(document.activeElement).toBe(box());
@@ -826,7 +826,7 @@ test('after a full save with the panel kept open, the people added are not choic
 	});
 	expect(seen).toEqual([]);
 	await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true));
-	expect(screen.queryByRole('button', { name: 'Remove Person 0' })).toBeNull();
+	expect(screen.queryByRole('button', { name: /^Remove Person 0,/ })).toBeNull();
 	expect(onChoicesChange.mock.calls.map(([count]) => count)).toEqual([1, 0]);
 });
 
@@ -906,7 +906,7 @@ test('after a full save the people just added are never choices, even when the a
 	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
 	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 	await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true));
-	expect(screen.queryByRole('button', { name: 'Remove Person 0' })).toBeNull();
+	expect(screen.queryByRole('button', { name: /^Remove Person 0,/ })).toBeNull();
 	expect(screen.queryByRole('button', { name: 'Add 1 person' })).toBeNull();
 });
 
@@ -998,4 +998,45 @@ test('a refused row keeps its second line and the reason comes under it', async 
 	expect(refused.textContent?.indexOf('person2@example.com')).toBeLessThan(
 		refused.textContent?.indexOf('Already invited') ?? 0,
 	);
+});
+
+test('same names: chosen from two searches, the chips also show the detail; the accessible name always holds it; others are unchanged', async () => {
+	const twins: AddPanelItem[] = [
+		{ id: 'a1', name: 'Amelie Lefebvre', detail: 'amelie.one@example.com' },
+		{ id: 'a2', name: 'Amelie Lefebvre', detail: 'amelie.two@example.com' },
+		{ id: 'a3', name: 'Amelie Lefebvre', detail: 'amelie.three@example.com' },
+		{ id: 'h1', name: 'Hugo Simon', detail: 'hugo@example.com' },
+	];
+	await open({ items: twins });
+	fireEvent.click(row('Hugo Simon'));
+	type('one');
+	await screen.findByRole('button', { name: 'Amelie Lefebvre' });
+	fireEvent.click(row('Amelie Lefebvre'));
+	// One Amelie alone: her chip shows the name only, but its name for a screen reader holds the e-mail.
+	let chips = screen.getAllByRole('button', { name: /^Remove / });
+	expect(chips.map((chip) => chip.textContent)).toEqual(['Hugo Simon', 'Amelie Lefebvre']);
+	expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+		'Remove Hugo Simon, hugo@example.com',
+		'Remove Amelie Lefebvre, amelie.one@example.com',
+	]);
+	type('two');
+	await vi.waitFor(() => expect(row('Amelie Lefebvre').textContent).toContain('amelie.two'));
+	fireEvent.click(row('Amelie Lefebvre'));
+	chips = screen.getAllByRole('button', { name: /^Remove / });
+	expect(chips.map((chip) => chip.textContent)).toEqual([
+		'Hugo Simon',
+		'Amelie Lefebvre · amelie.one@example.com',
+		'Amelie Lefebvre · amelie.two@example.com',
+	]);
+	type('three');
+	await vi.waitFor(() => expect(row('Amelie Lefebvre').textContent).toContain('amelie.three'));
+	fireEvent.click(row('Amelie Lefebvre'));
+	// Three of the same name (the line holds three on a computer, two and « +N » otherwise): each shows its detail.
+	const shown = screen.getAllByRole('button', { name: /^Remove Amelie/ });
+	expect(shown.length).toBeGreaterThanOrEqual(1);
+	for (const chip of shown) {
+		expect(chip.textContent).toMatch(/ · amelie\.\w+@example\.com$/);
+	}
+	// Rows are unchanged: the name, with the e-mail on its own line.
+	expect(row('Amelie Lefebvre').textContent).toMatch(/^Amelie Lefebvreamelie\.three@example\.com/);
 });

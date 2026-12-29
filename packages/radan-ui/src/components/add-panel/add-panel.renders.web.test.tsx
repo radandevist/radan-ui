@@ -75,7 +75,7 @@ test('250 rows: choosing one renders that row, the chips and the footer, and not
 	expect(counts.parts.has('Search')).toBe(false);
 	// Taking it back again: the same, one row.
 	reset();
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 7' }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 7,/ }));
 	expect([...counts.rows]).toEqual([['Person 7', 1]]);
 });
 
