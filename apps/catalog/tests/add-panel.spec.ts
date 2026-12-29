@@ -317,3 +317,26 @@ test('the look of the accepted mock-up: soft 9 px chips, a white « +N », rows 
 	const text = await box(first.locator('span.min-w-0'));
 	expect(Math.round(text.x - (picture.x + picture.width))).toBe(10);
 });
+
+test.describe('a touch phone held sideways', () => {
+	test.use({ hasTouch: true, isMobile: true });
+	test('the footer buttons stay 44 px high, and the footer is still in sight', async ({ page }) => {
+		const size = { width: 844, height: 390 };
+		const panel = await open(page, 'many', size);
+		for (const name of ['Cancel', /^Add/]) {
+			const button = await box(panel.getByRole('button', { name }).last());
+			expect(button.height).toBeGreaterThanOrEqual(43.5);
+			expect(button.y + button.height).toBeLessThanOrEqual(size.height);
+		}
+	});
+});
+
+test('« Clear the search » is a bordered button like « Try again »', async ({ page }) => {
+	const panel = await open(page, 'many');
+	await panel.getByRole('textbox').fill('zzzzqq');
+	const clear = panel.getByRole('button', { name: 'Clear the search' });
+	await expect(clear).toBeVisible();
+	const shadow = await clear.evaluate((el) => getComputedStyle(el).boxShadow);
+	expect(shadow).not.toBe('none');
+	expect(await clear.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
+});

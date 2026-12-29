@@ -8,7 +8,7 @@ import {
 	AddPanel,
 	type AddPanelItem,
 	type AddPanelResult,
-	type AddPanelSearch,
+	type AddPanelSearchFn,
 	type AddPanelSearchResult,
 } from './add-panel.web';
 
@@ -40,7 +40,7 @@ type Call = {
 /** A search that answers when the test says so: every call is kept. */
 const controlled = () => {
 	const calls: Call[] = [];
-	const search: AddPanelSearch = (query, { signal }) =>
+	const search: AddPanelSearchFn = (query, { signal }) =>
 		new Promise((resolve, reject) => {
 			calls.push({ query, signal, resolve, reject: () => reject(new Error('down')) });
 		});
@@ -373,7 +373,7 @@ test('13: « Remove all » on a touch screen does not put the focus in the searc
 
 test('the footer button is off with no choice; the box is searched once the typing has paused, an empty box at once', async () => {
 	const base = serverOf(people(5));
-	const search = vi.fn<AddPanelSearch>(base);
+	const search = vi.fn<AddPanelSearchFn>(base);
 	await open({ search, debounce: 40 });
 	expect(search).toHaveBeenCalledTimes(1);
 	expect(search.mock.calls[0]?.[0]).toBe('');
@@ -505,7 +505,7 @@ test('B: a failed search shows its error with the retry, even while the box has 
 });
 
 test('A: closing clears the panel: a quick reopening starts clean, with the empty box answered and nothing dimmed', async () => {
-	const search = vi.fn<AddPanelSearch>(serverOf(people(5)));
+	const search = vi.fn<AddPanelSearchFn>(serverOf(people(5)));
 	const { opener } = await open({ search });
 	type('person 3');
 	await screen.findByRole('button', { name: 'Person 3' });
@@ -521,7 +521,7 @@ test('A: closing clears the panel: a quick reopening starts clean, with the empt
 });
 
 test('4: « Clear the search » in the no-result state empties the box, searches again and puts the focus back in it', async () => {
-	const search = vi.fn<AddPanelSearch>(serverOf(people(5)));
+	const search = vi.fn<AddPanelSearchFn>(serverOf(people(5)));
 	await open({ search });
 	type('zzz');
 	fireEvent.click(await screen.findByRole('button', { name: 'Clear the search' }));
@@ -548,7 +548,7 @@ test('G: someone found already there is never a choice, whatever search brings t
 	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(async () => undefined);
 	const all = people(8);
 	// The server says Person 0 is there only when asked for « person 0 »: the other answers still hold him as free.
-	const search: AddPanelSearch = async (query) => {
+	const search: AddPanelSearchFn = async (query) => {
 		const found = all.filter((item) => `${item.name}`.toLowerCase().includes(query.trim().toLowerCase()));
 		return {
 			items: found.map((item) => (query === 'person 0' && item.id === 'p0' ? { ...item, present: true } : item)),
@@ -579,7 +579,7 @@ test('G: someone found already there is never a choice, whatever search brings t
 });
 
 test('what a save added is marked as there at once, and the list is refreshed quietly', async () => {
-	const search = vi.fn<AddPanelSearch>(serverOf(people(5)));
+	const search = vi.fn<AddPanelSearchFn>(serverOf(people(5)));
 	await open({ search, onSave: refusing(['p3']) });
 	fireEvent.click(row('Person 0'));
 	fireEvent.click(row('Person 3'));
@@ -704,4 +704,139 @@ test('12: closed by the app during a save and opened again: the new opening is c
 	await act(async () => finish());
 	expect(onOpenChange).not.toHaveBeenCalledWith(false);
 	expect(screen.getByRole('dialog')).toBeTruthy();
+});
+
+test('R1: typing and erasing during the first load still ends with the list: a search is on its way for the box', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	type('m');
+	type('');
+	await vi.waitFor(() => expect(calls.some((call) => !call.signal.aborted && call.query === '')).toBe(true));
+	await answer(
+		calls.findLast((call) => !call.signal.aborted),
+		people(5),
+	);
+	expect(screen.getByRole('button', { name: 'Person 0' })).toBeTruthy();
+	expect(screen.queryByText('Loading')).toBeNull();
+});
+
+test('R1: a space typed during the first load does not leave the skeleton for ever', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	type(' ');
+	await vi.waitFor(() => expect(calls.some((call) => !call.signal.aborted)).toBe(true));
+	await answer(
+		calls.findLast((call) => !call.signal.aborted),
+		people(5),
+	);
+	expect(screen.getByRole('button', { name: 'Person 0' })).toBeTruthy();
+});
+
+test('R2: a partly refused save while a search is on its way does not leave the list dimmed for ever', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} onSave={refusing(['p2'])} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	await answer(calls[0], people(5));
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	type('mia');
+	await vi.waitFor(() => expect(calls).toHaveLength(2));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people', hidden: true }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+	const live = calls.filter((call) => !call.signal.aborted);
+	expect(live.some((call) => call.query === 'mia')).toBe(true);
+	await answer(
+		live.findLast((call) => call.query === 'mia'),
+		[{ id: 'm', name: 'Mia' }],
+	);
+	expect(document.querySelector('[aria-busy]')).toBeNull();
+});
+
+/** Watches the text of the windows while they leave: jsdom has no animations, so one that takes 60 ms is faked, as in a browser. */
+const leaving = async (run: () => Promise<void>) => {
+	const seen: string[] = [];
+	Object.defineProperty(Element.prototype, 'getAnimations', {
+		configurable: true,
+		value: () => [{ finished: new Promise((done) => setTimeout(done, 60)) }],
+	});
+	const watch = new MutationObserver(() => {
+		for (const window of screen.queryAllByRole('alertdialog', { hidden: true })) {
+			if (/\b0 (people|person)|Confirm 0/.test(window.textContent ?? '')) {
+				seen.push(window.textContent ?? '');
+			}
+		}
+	});
+	watch.observe(document.body, { subtree: true, childList: true, characterData: true });
+	await run();
+	await new Promise((done) => setTimeout(done, 150));
+	watch.disconnect();
+	Reflect.deleteProperty(Element.prototype, 'getAnimations');
+	return seen;
+};
+
+test('R3: the windows keep their last number while they leave, after « Leave »: « 0 » is never shown', async () => {
+	await open();
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	const seen = await leaving(async () => {
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		fireEvent.click(within(await warn('Leave without adding?')).getByRole('button', { name: 'Leave' }));
+	});
+	expect(seen).toEqual([]);
+});
+
+test('R3: the same after a full save: the confirmation never says « 0 » while it leaves', async () => {
+	await open();
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	const seen = await leaving(async () => {
+		fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+		await vi.waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).toBeNull());
+	});
+	expect(seen).toEqual([]);
+});
+
+test('R3: the app still hears 0 at once when the panel closes', async () => {
+	const onChoicesChange = vi.fn<(count: number) => void>();
+	await open({ onChoicesChange });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+	fireEvent.click(within(await warn('Leave without adding?')).getByRole('button', { name: 'Leave' }));
+	await vi.waitFor(() => expect(onChoicesChange.mock.calls.map(([count]) => count)).toEqual([1, 0]));
+});
+
+test('R4: « Try again » with the keyboard puts the focus in the search box, not on the drawer', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	await act(async () => calls[0]?.reject());
+	const retry = await screen.findByRole('button', { name: 'Try again' });
+	retry.focus();
+	fireEvent.click(retry);
+	expect(document.activeElement).toBe(box());
+});
+
+test('R6: « Clear the search » is a bordered button, like « Try again », not a link', async () => {
+	await open({ items: [] });
+	type('zzz');
+	const clear = await screen.findByRole('button', { name: 'Clear the search' });
+	expect(clear.className).toContain('bg-background');
+	expect(clear.className).not.toContain('underline');
+});
+
+test('R5: the library says it needs React 19.2 (useEffectEvent)', async () => {
+	const { readFileSync } = await import('node:fs');
+	const pkg: { peerDependencies: Record<string, string> } = JSON.parse(
+		readFileSync(`${process.cwd()}/package.json`, 'utf8'),
+	);
+	expect(pkg.peerDependencies.react).toBe('>=19.2');
+	expect(pkg.peerDependencies['react-dom']).toBe('>=19.2');
 });

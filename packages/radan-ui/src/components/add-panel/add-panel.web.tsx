@@ -21,7 +21,7 @@ import { createStore } from './add-panel.store';
 /**
  * Adding things to the view a person is looking at, in one shape: a drawer (a bottom sheet on a phone) with a search that
  * the server answers, the choices as chips on one line, a plain list with an icon button at the end of each row, and a
- * footer. Nothing is saved before the confirmation. The application gives the items, their states and what to do on save;
+ * footer. Nothing is saved before the confirmation. The application gives one search function, who is already there and what to do on save;
  * the words come from the parts. Opened by your own button (`open` / `onOpenChange`): the focus returns to it.
  */
 const AddPanelRoot = (props: AddPanelProps) => {
@@ -54,20 +54,20 @@ const AddPanelSession = ({
 		store.revive();
 		return store.end;
 	}, [store]);
-	// Outside system: the server. The first search when it opens; what is waiting, on its way or chosen goes when it closes
-	// (so the application hears 0 at once and a reopening is clean).
+	// Outside system: the server. The first search when it opens; what is waiting or on its way stops when it closes. The
+	// choices stay in the store while the windows leave (they still say their last number); a reopening is a new store.
 	useEffect(() => {
 		if (!open) {
 			return;
 		}
 		begin();
-		return () => {
-			store.stop();
-			store.clear();
-		};
+		return store.close;
 	}, [store, open]);
-	// Outside system: the application hears the number of choices each time it changes, and 0 when the panel is gone.
+	// Outside system: the application hears the number of choices each time it changes, and 0 at once when the panel closes.
 	useEffect(() => {
+		if (!open) {
+			return;
+		}
 		let last = store.get().choices.size;
 		const off = store.subscribe(() => {
 			const count = store.get().choices.size;
@@ -82,7 +82,7 @@ const AddPanelSession = ({
 				report(0);
 			}
 		};
-	}, [store]);
+	}, [store, open]);
 	// Nothing closes while a save runs: not Escape, not the backdrop, not Cancel. Choices not saved: it asks first.
 	const close = () => {
 		if (store.get().phase === 'saving' || store.askToLeave()) {
@@ -104,7 +104,7 @@ const AddPanelSession = ({
 		},
 		retry: () => void store.retry(search),
 		confirm: async () => {
-			const { added, done } = await store.save(onSave, limit);
+			const { added, done } = await store.save(onSave, limit, search);
 			if (added > 0) {
 				onSaved?.(added);
 			}
@@ -113,8 +113,6 @@ const AddPanelSession = ({
 			}
 			if (done) {
 				onOpenChange(false);
-			} else if (added > 0) {
-				void store.refresh(search);
 			}
 		},
 	};
@@ -169,7 +167,7 @@ export type {
 	AddPanelRefusedProps,
 	AddPanelResult,
 	AddPanelRetryProps,
-	AddPanelSearch,
+	AddPanelSearchFn,
 	AddPanelSearchProps,
 	AddPanelSearchResult,
 	AddPanelSkeletonProps,

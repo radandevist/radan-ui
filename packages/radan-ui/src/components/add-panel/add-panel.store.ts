@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import type { AddPanelItem, AddPanelResult, AddPanelSearch, AddPanelSearchResult } from './add-panel.contract';
+import type { AddPanelItem, AddPanelResult, AddPanelSearchFn, AddPanelSearchResult } from './add-panel.contract';
 
 export type Phase = 'choosing' | 'confirming' | 'saving';
 /** `loading` before the first answer (and on « Try again »), `error` when the last search failed, else `ready`. */
@@ -69,6 +69,9 @@ export const createStore = () => {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let controller: AbortController | undefined;
 	let token = 0;
+	let closed = false;
+	/** The text of the search that is on its way and not yet answered or dropped. */
+	let flying: string | undefined;
 	const set = (patch: Partial<PanelState>) => {
 		state = { ...state, ...patch };
 		for (const listener of listeners) {
@@ -81,6 +84,7 @@ export const createStore = () => {
 		clearTimeout(timer);
 		controller?.abort();
 		controller = undefined;
+		flying = undefined;
 		token += 1;
 	};
 
@@ -107,21 +111,72 @@ export const createStore = () => {
 		});
 	};
 
-	const run = async (find: AddPanelSearch, query: string, quiet: boolean) => {
+	const run = async (find: AddPanelSearchFn, query: string, quiet: boolean) => {
+		if (closed) {
+			return;
+		}
 		controller?.abort();
 		const mine = (token += 1);
 		const own = new AbortController();
 		controller = own;
+		flying = query;
 		try {
 			const answer = await find(query, { signal: own.signal });
 			if (mine === token) {
+				flying = undefined;
 				receive(answer, query);
 			}
 		} catch {
-			if (mine === token && !quiet) {
-				set({ status: 'error', asked: query });
+			if (mine === token) {
+				flying = undefined;
+				if (!quiet) {
+					set({ status: 'error', asked: query });
+				}
 			}
 		}
+	};
+
+	/** The box's text is on screen and answered: nothing to wait for. */
+	const answered = () => state.status === 'ready' && state.query.trim() === state.asked.trim();
+
+	/**
+	 * THE invariant: the list is never pending without a search on its way (or about to start) for the text in the box.
+	 * Every path that changes the box, or that stops a search, ends here. When the box is answered it only drops what is
+	 * on its way for another text; else it (re)starts the search for the box: at once for an empty box, after `wait` otherwise.
+	 */
+	const settle = (find: AddPanelSearchFn, wait: number) => {
+		clearTimeout(timer);
+		if (answered()) {
+			if (flying !== undefined && flying.trim() !== state.asked.trim()) {
+				controller?.abort();
+				controller = undefined;
+				flying = undefined;
+				token += 1;
+			}
+			return;
+		}
+		if (flying !== undefined && flying.trim() === state.query.trim()) {
+			return;
+		}
+		stop();
+		if (state.query.trim() === '' || wait <= 0) {
+			void run(find, state.query, false);
+		} else {
+			timer = setTimeout(() => void run(find, state.query, false), wait);
+		}
+	};
+
+	/**
+	 * After a save: ask again for the text in the box, to see who is there now. Quietly when that text is already on screen
+	 * (a failure then changes nothing); else the search the box was waiting for simply starts now, so it is never left behind.
+	 */
+	const refresh = (find: AddPanelSearchFn) => {
+		if (closed || state.ended) {
+			return;
+		}
+		const quiet = answered();
+		stop();
+		void run(find, state.query, quiet);
 	};
 
 	return {
@@ -133,32 +188,30 @@ export const createStore = () => {
 			};
 		},
 		stop,
+		/** The panel closes: nothing runs for it any more, and nothing starts (a save that ends late does not search). */
+		close: () => {
+			stop();
+			closed = true;
+		},
 		end: () => {
 			stop();
 			set({ ended: true });
 		},
 		revive: () => set({ ended: false }),
 		/** The panel opened: the first search, for the empty box. */
-		begin: (find: AddPanelSearch) => run(find, state.query, false),
+		begin: (find: AddPanelSearchFn) => {
+			closed = false;
+			return run(find, state.query, false);
+		},
 		/** « Try again »: the box's text again, with the skeleton meanwhile. */
-		retry: (find: AddPanelSearch) => {
+		retry: (find: AddPanelSearchFn) => {
 			set({ status: 'loading' });
 			return run(find, state.query, false);
 		},
-		/** After a save: the same query again, quietly, to refresh who is there and the total. */
-		refresh: (find: AddPanelSearch) => run(find, state.asked, true),
 		/** Typing: the box changes at once, the search follows once the typing has paused (at once for an empty box). */
-		type: (query: string, find: AddPanelSearch, wait: number) => {
+		type: (query: string, find: AddPanelSearchFn, wait: number) => {
 			set({ query, only: false });
-			stop();
-			if (query.trim() === state.asked.trim()) {
-				return;
-			}
-			if (query.trim() === '') {
-				void run(find, query, false);
-			} else {
-				timer = setTimeout(() => void run(find, query, false), wait);
-			}
+			settle(find, wait);
 		},
 		setOnly: (only: boolean) => set({ only: only && state.choices.size > 0 }),
 		toggle: (item: AddPanelItem) => {
@@ -206,7 +259,11 @@ export const createStore = () => {
 		 * is marked as there; what it refused stays, with its reason. Resolves with how many were added and whether nothing
 		 * is left (the panel can close).
 		 */
-		save: async (onSave: (batch: AddPanelItem[]) => Promise<AddPanelResult>, limit: number | undefined) => {
+		save: async (
+			onSave: (batch: AddPanelItem[]) => Promise<AddPanelResult>,
+			limit: number | undefined,
+			find: AddPanelSearchFn,
+		) => {
 			const all = [...state.choices.values()];
 			const size = limit && limit > 0 ? Math.floor(limit) : Math.max(all.length, 1);
 			const taken = new Set<string>();
@@ -254,6 +311,9 @@ export const createStore = () => {
 				failed: failed ? { added: taken.size } : null,
 				result: refused.size > 0 ? { added: taken.size } : null,
 			});
+			if (taken.size > 0) {
+				refresh(find);
+			}
 			return { added: taken.size, done: false };
 		},
 	};

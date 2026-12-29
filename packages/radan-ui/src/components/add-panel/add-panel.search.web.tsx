@@ -20,7 +20,7 @@ const glyph = {
 
 /**
  * The search box: the text is in the store, so a keystroke renders this box and, when it empties or fills it, the caption.
- * The application hears it in a transition: its request and the list it renders never hold the typing back.
+ * The panel searches once the typing has paused (`debounce`), so the typing never waits on the server or on the list.
  */
 export const AddPanelSearch = ({ label, placeholder, clearLabel, className }: AddPanelSearchProps) => {
 	const store = useStore();
