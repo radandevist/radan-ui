@@ -90,9 +90,11 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 	const shown = all.slice(0, crowded ? room - 1 : room);
 	const rest = all.length - shown.length;
 	// Two chosen people with the same name are told apart by their detail (the e-mail), cut by the same rule as a long name.
-	const twins = new Set(
-		all.filter((item, index) => all.findIndex((other) => other.name === item.name) !== index).map((item) => item.name),
-	);
+	const seen = new Set<string>();
+	const twins = new Set<string>();
+	for (const item of all) {
+		(seen.has(item.name) ? twins : seen).add(item.name);
+	}
 	return (
 		<>
 			<p role="status" className="sr-only">
