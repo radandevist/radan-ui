@@ -29,7 +29,7 @@ export type AddPanelSearchResult = {
 };
 
 /** The server search of the panel. Reject when it failed (the list shows its `Failed` part with the retry). */
-export type AddPanelSearch = (query: string, options: { signal: AbortSignal }) => Promise<AddPanelSearchResult>;
+export type AddPanelSearchFn = (query: string, options: { signal: AbortSignal }) => Promise<AddPanelSearchResult>;
 
 /** The state and the data of the panel. The words come from its parts. */
 export type AddPanelProps = {
@@ -43,8 +43,14 @@ export type AddPanelProps = {
 	 * the typing has stopped for `debounce` ms (at once for an empty box), again after a save (quietly, to refresh who is
 	 * there), and on « Try again ». Resolve with the items and the total; reject when it failed. Honour `signal`: it is
 	 * aborted when a newer search starts or the panel closes. The answer of an old search is never shown.
+	 *
+	 * The list does not follow your data while the panel is open: giving a new `search` function does not search again (so
+	 * one rebuilt at each render is fine and makes no loop), and the total and who is there change only at the next search,
+	 * which comes with the typing, « Try again » or a save. With a cache (TanStack Query): `qc.fetchQuery(options(query))`
+	 * takes no signal, so an unused `signal` is fine (a late answer is dropped and stays in the cache); and invalidate in
+	 * `onSaved`, which runs before the refresh, or the refresh reads the cache.
 	 */
-	search: AddPanelSearch;
+	search: AddPanelSearchFn;
 	/**
 	 * How long the typing must pause before `search` is called, in ms.
 	 * @default 300

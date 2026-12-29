@@ -171,8 +171,8 @@ export const AddPanelClearSearch = ({ children }: AddPanelClearSearchProps) => {
 	const { search } = useData();
 	return (
 		<Button
-			variant="link"
-			className={cn(textButton, 'mt-3')}
+			variant="outline"
+			className="mt-3"
 			onClick={(event) => {
 				search('');
 				focusSearch(event.currentTarget);
@@ -197,7 +197,15 @@ export const AddPanelFailed = ({ children }: AddPanelStateProps) => {
 export const AddPanelRetry = ({ children }: AddPanelRetryProps) => {
 	const { retry } = useData();
 	return (
-		<Button variant="outline" className="mt-3" onClick={retry}>
+		<Button
+			variant="outline"
+			className="mt-3"
+			onClick={(event) => {
+				// The button goes with the failure: the focus goes to the box, as « Clear the search » does.
+				retry();
+				focusSearch(event.currentTarget);
+			}}
+		>
 			{children}
 		</Button>
 	);

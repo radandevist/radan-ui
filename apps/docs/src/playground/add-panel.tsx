@@ -1,4 +1,4 @@
-import { AddPanel, type AddPanelItem, type AddPanelSearch } from '@radandevist/radan-ui/add-panel';
+import { AddPanel, type AddPanelItem, type AddPanelSearchFn } from '@radandevist/radan-ui/add-panel';
 import { Button } from '@radandevist/radan-ui/button';
 import { useState } from 'react';
 
@@ -24,7 +24,7 @@ const icons = {
 const plural = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
 // A made-up server: it answers after a short wait, and stops when the panel aborts the search.
-const search: AddPanelSearch = (query, { signal }) =>
+const search: AddPanelSearchFn = (query, { signal }) =>
 	new Promise((resolve, reject) => {
 		signal.addEventListener('abort', () => reject(new Error('aborted')));
 		setTimeout(() => {

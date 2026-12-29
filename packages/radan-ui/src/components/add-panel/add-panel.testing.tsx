@@ -8,7 +8,7 @@ import {
 	type AddPanelItem,
 	type AddPanelListProps,
 	type AddPanelProps,
-	type AddPanelSearch,
+	type AddPanelSearchFn,
 } from './add-panel.web';
 
 /** The panel with English words, for the tests: the library has no words of its own. */
@@ -77,7 +77,7 @@ export const Words = ({ extra, highlight }: { extra?: ReactNode; highlight?: Add
 
 /** A server over `items`: it answers `{ items, total }` for a query, by the text of the name and the detail. */
 export const serverOf =
-	(items: readonly AddPanelItem[], total = items.length): AddPanelSearch =>
+	(items: readonly AddPanelItem[], total = items.length): AddPanelSearchFn =>
 	async (query) => {
 		const key = query.trim().toLowerCase();
 		const found = items.filter((item) => `${item.name} ${item.detail ?? ''}`.toLowerCase().includes(key));

@@ -46,4 +46,4 @@ export const addPanelIcon =
 
 export const addPanelState = 'flex flex-col items-center gap-1 px-5 py-12 text-center text-sm text-muted-foreground';
 
-export const addPanelFooter = `grid shrink-0 grid-cols-[1fr_1.6fr] gap-2 border-t border-border py-3 pb-[calc(12px+env(safe-area-inset-bottom))] md:flex md:justify-end md:pb-3.5 [@media(max-height:480px)]:py-2 [@media(max-height:480px)]:pb-2 ${addPanelX}`;
+export const addPanelFooter = `grid shrink-0 grid-cols-[1fr_1.6fr] gap-2 border-t border-border py-3 pb-[calc(12px+env(safe-area-inset-bottom))] md:flex md:justify-end md:pb-3.5 [@media(max-height:480px)]:py-2 [@media(max-height:480px)]:pb-[calc(8px+env(safe-area-inset-bottom))] ${addPanelX}`;
