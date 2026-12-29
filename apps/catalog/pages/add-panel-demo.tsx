@@ -48,7 +48,7 @@ const icons = {
 
 const person = (index: number, long: boolean, twin = false): AddPanelItem => {
 	const name = twin ? 'Amelie Lefebvre' : `${first[index % 20]} ${last[(index * 7 + Math.floor(index / 20)) % 12]}`;
-	const full = long ? `${name} de la Rochefoucauld-Montmorency-Beauvau-Craon ${index}` : name;
+	const full = long && !twin ? `${name} de la Rochefoucauld-Montmorency-Beauvau-Craon ${index}` : name;
 	return {
 		id: `p${index}`,
 		name: full,

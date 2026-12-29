@@ -423,7 +423,7 @@ for (const [name, size] of [
 		for (let index = 0; index < shown; index++) {
 			const label = chips.nth(index).locator('span').first();
 			expect(await cut(label)).toBe(false);
-			texts.push(await label.evaluate((el) => el instanceof HTMLElement ? el.innerText : ''));
+			texts.push(await label.evaluate((el) => (el instanceof HTMLElement ? el.innerText : '')));
 		}
 		expect(new Set(texts).size).toBe(shown);
 		for (const text of texts) {
