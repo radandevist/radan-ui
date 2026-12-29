@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 import type { Browser } from 'playwright-core';
 import { describe, expect, test } from 'vitest';
 
-import { QaSetupError, runNavStress } from './index';
+import { addPanelProblems, QaSetupError, runNavStress } from './index';
 import { COUNT_CALLS, NO_NAVIGATION_API } from './walk';
 
 /** A browser that drives nothing: `has` = what the page answers to the router / adapter probes. */
@@ -107,6 +107,23 @@ describe('the walk init scripts', () => {
 		window.navigation = {};
 		runInNewContext(NO_NAVIGATION_API, { window, Window });
 		expect('navigation' in window).toBe(false);
+	});
+});
+
+// The browser half of `addPanelProblems` is proven on fixtures in apps/catalog/tests/add-panel-check.spec.ts (jsdom has no layout).
+describe('addPanelProblems', () => {
+	const pageSaying = (answer: { problems: string[]; seen: number }) =>
+		({ evaluate: async () => answer }) as unknown as Parameters<typeof addPanelProblems>[0];
+
+	test('no drawer open: it throws instead of passing for nothing', async () => {
+		await expect(addPanelProblems(pageSaying({ problems: [], seen: 0 }))).rejects.toThrow(QaSetupError);
+	});
+
+	test('a drawer looked at and clean: empty; a problem comes with the rule it breaks', async () => {
+		expect(await addPanelProblems(pageSaying({ problems: [], seen: 1 }))).toEqual([]);
+		const [problem] = await addPanelProblems(pageSaying({ problems: ['drawer "Add": a table'], seen: 1 }));
+		expect(problem).toContain('drawer "Add": a table');
+		expect(problem).toContain('docs/rules/adding-to-the-view.md');
 	});
 });
 

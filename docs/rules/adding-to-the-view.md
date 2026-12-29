@@ -1,0 +1,64 @@
+# Adding things to the current view: one drawer, `AddPanel` (HARD)
+
+**HARD, owner decision 29/12/2026, on an accepted mock-up**, for every app. Adding items (members, roles, organisations,
+accounts) to the view a person is looking at has ONE shape, and it is `@radandevist/radan-ui/add-panel`. An app never
+writes it again.
+
+Web scope: a right drawer from `md`, a bottom sheet below. It completes [choosing-in-a-list.md](./choosing-in-a-list.md):
+that rule stays right for a **field inside a form**; this one is for **a page that gets more rows**.
+
+- **A call to action in the page header opens it.** « Add members » is a button of the page, never a row of the table.
+- **A search box on top, searched on the server**; then the chosen items as chips; then a plain list. **Never a table,
+  never a checkbox, never a switch** in that drawer.
+- **A row is a picture, a name, a second line, and at the END a transparent icon button without text**: the plus variant
+  to choose, the minus variant to take back. No repeated words in the rows.
+- **What is already there stays in the list**, greyed, with the check icon, and cannot be chosen.
+- **The list holds the first 100**, says « first 100 out of 230 » and tells the person to search for the others.
+- **The chosen items stay on ONE line**: two or three chips, then « +98 » (shows only the choices, to check them or take
+  some back), then « Remove all ». The drawer never grows with the choice. « Choose all » once above the list: the items shown.
+  Choices are kept when the search changes.
+- **Nothing is saved before the footer's « Add 3 people »**; an alert dialog names what will be added and saves. It keeps its
+  size: the number is in its title and on its button, the list scrolls inside, both buttons stay in sight.
+- **While saving, nothing closes** and the button shows progress. **If some are refused**: say how many were added, keep only
+  the refused ones chosen, each with its reason.
+- **The server's limit per save is the panel's**: over it, it sends several batches; the person never reads an error about size.
+- **Alignment**: the pictures start on the left edge of the search box; the icons, « Choose all » and « Remove all » end on its
+  right edge, on a phone too.
+- **Loading, empty, nothing found and error** are states of the list; the rows of the previous search are never shown for the new one.
+
+## Use it
+
+The application gives the items (already searched and cut by the server), the total, the status, who is already there, the
+words, and what to do on save. The component holds the whole flow. The word « person » is nowhere in it: the icons and the
+words are yours, so roles, organisations and accounts use it the same way.
+
+```tsx
+<AddPanel open={open} onOpenChange={setOpen} items={items} total={total} status={status} limit={100} onSave={save} onSearchChange={setQuery}>
+	<AddPanel.Content>
+		<AddPanel.Header closeLabel="Close">
+			<AddPanel.Title>Add members</AddPanel.Title>
+		</AddPanel.Header>
+		<AddPanel.Search label="Search" clearLabel="Clear" />
+		<AddPanel.Refused label="Warning" message={…} />
+		<AddPanel.Chosen removeLabel={…} showLabel="Show my choices" clearLabel="Remove all" announce={…} />
+		<AddPanel.List icons={…} itemLabel={…} caption={…} …>
+			<AddPanel.List.Empty>…</AddPanel.List.Empty>
+		</AddPanel.List>
+		<AddPanel.Footer cancelLabel="Cancel" addLabel={…} />
+		<AddPanel.Confirm title={…} description={…} backLabel="Back" confirmLabel={…} failedMessage="…" />
+	</AddPanel.Content>
+</AddPanel>
+```
+
+Debounce the request in your app: `onSearchChange` is called at every keystroke, inside a transition, so typing never waits on the list.
+
+## How it is checked
+
+- **In the library**: `add-panel.web.test.tsx` (the flow), `add-panel.renders.web.test.tsx` (choosing one of 250 renders that
+  row, the chips and the footer, not the other rows) and `apps/catalog/tests/add-panel.spec.ts` (alignments, one line, the
+  confirmation's size, keyboard, reduced motion, RTL, in a real browser).
+- **In each app**, `addPanelProblems(page)` of `@radandevist/radan-ui/qa` finds a drawer or a sheet built by hand from a list of
+  items (a table, checkboxes or switches in it): see [design-with-many.md](./design-with-many.md#how-it-is-checked).
+
+Related: [forms-in-drawer.md](./forms-in-drawer.md), [mobile-native.md](./mobile-native.md),
+[composition.md](./composition.md), [error-and-empty-states.md](./error-and-empty-states.md).

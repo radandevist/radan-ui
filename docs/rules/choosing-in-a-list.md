@@ -15,10 +15,13 @@ matter, and hide what is already ticked.
 - **Choosing one item only** is the same search without the chips.
 - **Checkboxes stay for a fixed, short set**: the permissions of a module, a yes/no choice.
 - **Selecting rows of a table** to act on them is not a field: its checkboxes stay.
+- **Adding items to a page** (« Add members » on a role page) is not a field either: it is the drawer of
+  [adding-to-the-view.md](./adding-to-the-view.md) (`AddPanel`), which holds the same search with chips and more.
 
 ## How it is checked
 
 In review, there is no automatic check: no tool can tell whether a list can grow. The library has no such field yet, so each app
 owns one shared component for it, and a test of that component: the search reaches the server, and a chip survives a new search.
 
-Related: [forms-in-drawer.md](./forms-in-drawer.md), [error-and-empty-states.md](./error-and-empty-states.md).
+Related: [adding-to-the-view.md](./adding-to-the-view.md), [design-with-many.md](./design-with-many.md),
+[forms-in-drawer.md](./forms-in-drawer.md), [error-and-empty-states.md](./error-and-empty-states.md).
