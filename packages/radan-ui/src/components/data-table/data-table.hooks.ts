@@ -1,28 +1,52 @@
 import { useEffect } from 'react';
 
-// ponytail: constant-speed scroll while the mouse sits within 96px of an edge.
-// No easing/gradient — the scrollbar, shift+wheel and swipe cover the rest.
+// ponytail: constant-speed scroll while the mouse rests within 96px of an edge, never over the pinned first column
+// (its checkboxes and links live there). No easing/gradient: the scrollbar, shift+wheel and swipe cover the rest.
+// It never fights the person: a sideways wheel, a press (a click on a control, a drag, the scrollbar) stops it, and it
+// stays stopped until the pointer has left the zone.
 export const useEdgeScroll = (el: HTMLElement | null) => {
 	useEffect(() => {
 		if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== false) {
 			return;
 		}
 		let timer = 0;
+		let held = false;
+		const stop = () => clearInterval(timer);
+		const hold = () => {
+			held = true;
+			stop();
+		};
+		const leave = () => {
+			stop();
+			held = false;
+		};
 		const move = (e: PointerEvent) => {
+			if (e.pointerType !== 'mouse') {
+				return;
+			}
 			const r = el.getBoundingClientRect();
-			const step = (r.right - e.clientX < 96 ? 12 : 0) - (e.clientX - r.left < 96 ? 12 : 0);
-			clearInterval(timer);
-			if (step) {
+			// The pinned first cell of a row (not the empty state's one-cell row).
+			const pinned =
+				el.querySelector('tr:not([data-grid-skip]) > td:first-child')?.getBoundingClientRect().right ?? r.left;
+			const step = (r.right - e.clientX < 96 ? 12 : 0) - (e.clientX - r.left < 96 && e.clientX > pinned ? 12 : 0);
+			stop();
+			if (!step) {
+				held = false;
+			} else if (!held) {
 				timer = window.setInterval(() => (el.scrollLeft += step), 16);
 			}
 		};
-		const stop = () => clearInterval(timer);
+		const wheel = (e: WheelEvent) => e.deltaX !== 0 && hold();
 		el.addEventListener('pointermove', move);
-		el.addEventListener('pointerleave', stop);
+		el.addEventListener('pointerleave', leave);
+		el.addEventListener('pointerdown', hold);
+		el.addEventListener('wheel', wheel, { passive: true });
 		return () => {
-			clearInterval(timer);
+			stop();
 			el.removeEventListener('pointermove', move);
-			el.removeEventListener('pointerleave', stop);
+			el.removeEventListener('pointerleave', leave);
+			el.removeEventListener('pointerdown', hold);
+			el.removeEventListener('wheel', wheel);
 		};
 	}, [el]);
 };

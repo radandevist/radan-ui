@@ -24,7 +24,7 @@ const Arrow = ({ direction }: { direction: SortDirection }) => (
 	</svg>
 );
 
-/** The sort slot after a sortable label, always reserved: the direction arrow, else a hover/focus hint. */
+/** The sort slot after a sortable label, always reserved: the direction arrow, else a hover/focus hint. A column sorted but not sortable for the moment keeps its arrow. */
 const SortSlot = ({ direction }: { direction: SortDirection | undefined }) =>
 	direction ? (
 		<Arrow direction={direction} />
@@ -86,7 +86,7 @@ export const DataTableHead = ({ top = 'md:top-0', onMove, className, ...props }:
 								>
 									<Icon className="size-3.5 shrink-0" />
 									<span className="truncate">{column.label}</span>
-									{column.sortable && <SortSlot direction={direction} />}
+									{(column.sortable || direction) && <SortSlot direction={direction} />}
 								</button>
 							);
 							return (

@@ -112,11 +112,14 @@ const DataTableTable = ({ className, children, ...props }: DataTableTableProps) 
  * its top, and following the rows sideways. Shown after the rows (`order-last`) wherever it stands in the markup, so a
  * slow link streams it in at once, not after every row. In a grid the arrows reach it from the last row.
  */
-const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className }: DataTableFooterProps) => {
+const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className, ...props }: DataTableFooterProps) => {
 	const { columns, grid } = useTableState();
 	const pinnedRef = usePinnedRef();
 	return (
 		<div
+			// A name needs a role to be announced; in a grid the footer is part of the grid, which has its own.
+			role={!grid && (props['aria-label'] ?? props['aria-labelledby']) ? 'group' : undefined}
+			{...props}
 			ref={pinnedRef}
 			data-grid-foot
 			className={cn('sticky z-10 order-last shrink-0 overflow-hidden bg-background', bottom, className)}
@@ -171,7 +174,7 @@ const DataTableBody = ({ className, onScroll, children, ...props }: DataTableBod
 		<div
 			{...props}
 			ref={setScroller}
-			className={cn('min-h-0 flex-1 overflow-x-auto [container-type:inline-size]', className)}
+			className={cn('flex min-h-0 flex-1 flex-col overflow-x-auto [container-type:inline-size]', className)}
 			onScroll={(e) => {
 				followScroll(pinned.current, e.currentTarget.scrollLeft);
 				onScroll?.(e);
@@ -179,7 +182,7 @@ const DataTableBody = ({ className, onScroll, children, ...props }: DataTableBod
 		>
 			{/* Full height only once the spacer is there: while the page streams in (a slow link), the rows that
 			    arrived would share the height left and show stretched until the rest came. */}
-			<TableShell columns={columns} className="[&:has(tr[data-spacer])]:h-full">
+			<TableShell columns={columns} className="[&:has(tr[data-spacer])]:flex-auto">
 				<tbody role={grid ? 'rowgroup' : undefined}>
 					{rows.length === 0 ? empty : rows}
 					{/* One bordered cell per column. With rows, `h-full` claims the height itself: left over, the browser would

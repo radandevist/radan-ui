@@ -74,3 +74,87 @@ test('the header, the rows and the totals line up, at the start and after a side
 		expect(foot).toEqual(head);
 	}
 });
+
+test('a short table keeps its vertical lines down to the totals', async ({ page }) => {
+	await open(page, 'short', 'A-3');
+	const gap = await page.evaluate(() => {
+		const spacer = document.querySelector('tr[data-spacer] td')?.getBoundingClientRect();
+		const foot = document.querySelector('[data-grid-foot]')?.getBoundingClientRect();
+		return spacer && foot ? { height: spacer.height, gap: foot.top - spacer.bottom } : null;
+	});
+	expect(gap?.height).toBeGreaterThan(100);
+	expect(Math.abs(gap?.gap ?? 99)).toBeLessThan(2);
+});
+
+// The sideways scroll near an edge, with a real mouse and wheel: it helps a resting pointer and never fights the person.
+test.describe('edge scroll', () => {
+	const scroller = (page: Page) => page.locator('div:has(> table tr[data-spacer])');
+	const left = (page: Page) => scroller(page).evaluate((el) => el.scrollLeft);
+	const box = async (page: Page) => {
+		const b = await scroller(page).boundingBox();
+		if (!b) {
+			throw new Error('no table');
+		}
+		return b;
+	};
+	const settle = async (page: Page): Promise<[number, number]> => {
+		const before = await left(page);
+		await page.waitForTimeout(250);
+		return [before, await left(page)];
+	};
+
+	test('a resting pointer near the right edge scrolls the table', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(100);
+	});
+
+	test('over the pinned first column the table is left where the person put it', async ({ page }) => {
+		await open(page, 'page');
+		await scroller(page).evaluate((el) => el.scrollTo({ left: 200, behavior: 'instant' }));
+		const b = await box(page);
+		await page.mouse.move(b.x + 40, b.y + 100);
+		await page.waitForTimeout(400);
+		expect(await left(page)).toBe(200);
+	});
+
+	test('a sideways wheel stops it until the pointer has left the zone', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(50);
+		await page.mouse.wheel(-150, 0);
+		await page.waitForTimeout(100);
+		const [before, after] = await settle(page);
+		expect(after).toBe(before);
+		await page.mouse.move(b.x + b.width - 30, b.y + 100);
+		const [still, later] = await settle(page);
+		expect(later).toBe(still);
+		// Out of the zone and back in: it scrolls again.
+		await page.mouse.move(b.x + b.width / 2, b.y + 100);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(after);
+	});
+
+	test('a press (a click on a control, a drag) stops it', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(50);
+		await page.mouse.down();
+		await page.waitForTimeout(50);
+		const [before, after] = await settle(page);
+		expect(after).toBe(before);
+		await page.mouse.up();
+	});
+
+	test('with reduced motion nothing moves by itself', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await page.waitForTimeout(400);
+		expect(await left(page)).toBe(0);
+	});
+});
