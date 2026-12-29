@@ -1,5 +1,6 @@
-import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
 
+import { flattenChildren } from '../../lib/flatten-children';
 import type { SplitBarSegmentProps } from './split-bar.contract';
 import { spokenShares } from './split-bar.shares';
 
@@ -24,10 +25,7 @@ const warn = (message: string) => {
 
 /** The `SplitBar.Segment` children, through arrays and fragments; anything else is reported (dev) and dropped. */
 const segments = (children: ReactNode): ReactElement<SplitBarSegmentProps>[] =>
-	Children.toArray(children).flatMap((child) => {
-		if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
-			return segments(child.props.children);
-		}
+	flattenChildren(children).flatMap((child) => {
 		if (isValidElement<SplitBarSegmentProps>(child) && child.type === SplitBarSegment) {
 			return [child];
 		}

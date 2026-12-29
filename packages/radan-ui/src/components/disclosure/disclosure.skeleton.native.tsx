@@ -1,7 +1,8 @@
-import { Children, Fragment, cloneElement, isValidElement, type ReactNode } from 'react';
+import { Fragment, isValidElement, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { flattenChildren } from '../../lib/flatten-children';
 import { BoneRegion } from '../bone-region/bone-region.native';
 import { BoneTextLine } from '../bone-text-line/bone-text-line.native';
 import { Bone } from '../bone/bone.native';
@@ -23,20 +24,9 @@ import {
 	disclosureNativeRow,
 } from './disclosure.variants';
 
-// The rows of a group, fragments opened (a `.map()` in a fragment is still rows). The key carries the path through the
-// fragments: two fragments give the same keys, and without the path rows would clash and a removed one would stay.
-const rows = (children: ReactNode, path = ''): ReactNode[] =>
-	Children.toArray(children).flatMap((child) => {
-		if (!isValidElement<{ children?: ReactNode }>(child)) {
-			return [child];
-		}
-		const key = `${path}${String(child.key)}`;
-		return child.type === Fragment ? rows(child.props.children, `${key}/`) : [cloneElement(child, { key })];
-	});
-
 /** Native has no `divide-y`: the group's rows with the hairline drawn between each two (shared by the real group). */
 export const DisclosureRows = ({ children }: { children: ReactNode }) =>
-	rows(children).map((row, index) => (
+	flattenChildren(children).map((row, index) => (
 		// react-doctor-disable-next-line react-doctor/no-array-index-as-key -- every element has its path as key (see `rows`); the index only keys a bare text, which has no identity
 		<Fragment key={isValidElement(row) && row.key !== null ? row.key : index}>
 			{index > 0 && <View className={disclosureNativeDivider} />}
