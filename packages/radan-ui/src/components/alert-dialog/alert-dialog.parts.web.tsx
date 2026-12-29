@@ -2,12 +2,7 @@ import { AlertDialog as Primitive } from '@base-ui/react/alert-dialog';
 import type { ElementType, ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
-import {
-	alertDialogActions,
-	alertDialogBody,
-	alertDialogDescription,
-	alertDialogTitle,
-} from './alert-dialog.variants';
+import { alertDialogActions, alertDialogBody, alertDialogDescription, alertDialogTitle } from './alert-dialog.variants';
 
 // The four text parts are one shape: an element with the part's classes first and the caller's after.
 const part =

@@ -3,8 +3,8 @@ import { Dialog } from '@base-ui/react/dialog';
 import { cn } from '../../lib/cn';
 import { useSheetDrag } from '../sheet/sheet.drag';
 import { sheetBackdrop } from '../sheet/sheet.variants';
-import type { AddPanelContentProps } from './add-panel.contract';
 import { useData } from './add-panel.context';
+import type { AddPanelContentProps } from './add-panel.contract';
 import { addPanelGrab, addPanelHandle, addPanelPopup } from './add-panel.variants';
 
 /** The surface. The focus lands in the search box (the surface itself on a touch screen, so no keyboard rises). */

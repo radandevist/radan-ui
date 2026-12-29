@@ -1,8 +1,8 @@
 import { AlertDialog as Primitive } from '@base-ui/react/alert-dialog';
 
-import type { AlertDialogProps } from './alert-dialog.contract';
 import { AlertDialogClose } from './alert-dialog.close.web';
 import { AlertDialogContent } from './alert-dialog.content.web';
+import type { AlertDialogProps } from './alert-dialog.contract';
 import {
 	AlertDialogActions,
 	AlertDialogBody,

@@ -1,9 +1,9 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { startTransition, useRef, useState } from 'react';
 
-import type { AddPanelProps } from './add-panel.contract';
 import { AddPanelContent } from './add-panel.content.web';
 import { DataContext, StoreContext } from './add-panel.context';
+import type { AddPanelProps } from './add-panel.contract';
 import { AddPanelConfirm, AddPanelFooter, AddPanelRefused } from './add-panel.footer.web';
 import { AddPanelDescription, AddPanelHeader, AddPanelTitle } from './add-panel.header.web';
 import { AddPanelEmpty, AddPanelFailed, AddPanelList, AddPanelNoResult } from './add-panel.list.web';

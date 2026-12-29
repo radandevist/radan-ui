@@ -84,7 +84,8 @@ const en = {
 	show: 'Show my choices',
 	removeAll: 'Remove all',
 	itemLabel: (name: string, present: boolean) => (present ? `${name}, already has this role` : name),
-	caption: (shown: number, total: number) => (total > shown ? `First ${shown} people out of ${total}` : `${total} people`),
+	caption: (shown: number, total: number) =>
+		total > shown ? `First ${shown} people out of ${total}` : `${total} people`,
 	found: (found: number) => `${found} ${found === 1 ? 'person' : 'people'} found`,
 	mine: 'My choices',
 	chooseAll: 'Choose all',
@@ -101,7 +102,9 @@ const en = {
 	add: 'Add',
 	confirmTitle: (count: number) => `Give the Editor role to ${count} ${count === 1 ? 'person' : 'people'}?`,
 	confirmText: (count: number) =>
-		count > 1 ? 'They will have the rights of this role at once.' : 'This person will have the rights of this role at once.',
+		count > 1
+			? 'They will have the rights of this role at once.'
+			: 'This person will have the rights of this role at once.',
 	confirmBack: 'Back',
 	saveFailed: 'Nothing could be saved. Try again.',
 	reason: 'Already invited to another organisation',
@@ -140,7 +143,9 @@ const fr: typeof en = {
 	add: 'Ajouter',
 	confirmTitle: (count) => `Donner le rôle Éditeur à ${count} personne${count > 1 ? 's' : ''} ?`,
 	confirmText: (count) =>
-		count > 1 ? 'Elles auront tout de suite les droits de ce rôle.' : 'Cette personne aura tout de suite les droits de ce rôle.',
+		count > 1
+			? 'Elles auront tout de suite les droits de ce rôle.'
+			: 'Cette personne aura tout de suite les droits de ce rôle.',
 	confirmBack: 'Revenir',
 	saveFailed: "Rien n'a pu être enregistré. Réessaie.",
 	reason: 'Déjà invitée dans une autre organisation',
@@ -187,7 +192,10 @@ const Words = () => (
 				{words.failed}
 			</AddPanel.List.Failed>
 		</AddPanel.List>
-		<AddPanel.Footer cancelLabel={words.cancel} addLabel={(count) => (count === 0 ? words.add : `${words.add} ${words.plural(count)}`)} />
+		<AddPanel.Footer
+			cancelLabel={words.cancel}
+			addLabel={(count) => (count === 0 ? words.add : `${words.add} ${words.plural(count)}`)}
+		/>
 		<AddPanel.Confirm
 			title={words.confirmTitle}
 			description={words.confirmText}
@@ -212,7 +220,11 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 			<Button variant="outline" onPress={() => setOpen(true)}>
 				{scenario.label}
 			</Button>
-			{batches.length > 0 && <p className="mt-1 text-xs text-muted-foreground">{words.batches}: {batches.join(' + ')}</p>}
+			{batches.length > 0 && (
+				<p className="mt-1 text-xs text-muted-foreground">
+					{words.batches}: {batches.join(' + ')}
+				</p>
+			)}
 			<AddPanel
 				open={open}
 				onOpenChange={setOpen}

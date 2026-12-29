@@ -4,12 +4,7 @@ import type { ElementType } from 'react';
 import { cn } from '../../lib/cn';
 import type { AddPanelHeaderProps, AddPanelTextProps } from './add-panel.contract';
 import { addPanelCloseWeb } from './add-panel.states.web';
-import {
-	addPanelClose,
-	addPanelDescription,
-	addPanelHeader,
-	addPanelTitle,
-} from './add-panel.variants';
+import { addPanelClose, addPanelDescription, addPanelHeader, addPanelTitle } from './add-panel.variants';
 
 export const AddPanelHeader = ({ closeLabel, children }: AddPanelHeaderProps) => (
 	<div className={addPanelHeader}>
