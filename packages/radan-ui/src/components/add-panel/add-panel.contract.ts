@@ -20,8 +20,16 @@ export type AddPanelRefusal = { id: string; reason: string };
 /** What `onSave` returns: nothing when every item was accepted, else the ones that were not. */
 export type AddPanelResult = { refused?: AddPanelRefusal[] } | void;
 
-/** `loading` shows skeleton rows, `error` the `AddPanel.Failed` part. While the items answer another query than the box holds (`itemsFor`), the list is pending whatever the status says. */
-export type AddPanelStatus = 'ready' | 'loading' | 'error';
+/** What `search` answers: the items of the answered query, already cut by the server (the first 100, or the matches), and how many it matches in all. */
+export type AddPanelSearchResult = {
+	/** The items to show. Build them in `search`, once per answer: the panel keeps these objects until the next answer. */
+	items: readonly AddPanelItem[];
+	/** How many items the query matches in all, `items.length` or more. Beyond that, the list says to search for the others. */
+	total: number;
+};
+
+/** The server search of the panel. Reject when it failed (the list shows its `Failed` part with the retry). */
+export type AddPanelSearch = (query: string, options: { signal: AbortSignal }) => Promise<AddPanelSearchResult>;
 
 /** The state and the data of the panel. The words come from its parts. */
 export type AddPanelProps = {
@@ -29,24 +37,19 @@ export type AddPanelProps = {
 	open: boolean;
 	/** Called when the panel asks to open or close: Escape, the backdrop, the cross, Cancel, a swipe down, and after a full success. It never asks to close while a save is running, and with choices not saved it asks « Leave without adding? » first, so it is called after « Leave ». */
 	onOpenChange: (open: boolean) => void;
-	/** The items to show, already searched and cut by the server (the first 100, or the matches). */
-	items: readonly AddPanelItem[];
-	/** How many items the search matches in all, `items.length` or more. Beyond that, the list says to search for the others. */
-	total: number;
 	/**
-	 * `loading` while the search is on its way, `error` when it failed.
-	 * @default 'ready'
+	 * Searches on the server. The panel owns the query, the wait and the answers, so the items, the total, the loading and
+	 * the error can never be out of step with the search box: it calls `search('')` when it opens, `search(text)` once
+	 * the typing has stopped for `debounce` ms (at once for an empty box), again after a save (quietly, to refresh who is
+	 * there), and on « Try again ». Resolve with the items and the total; reject when it failed. Honour `signal`: it is
+	 * aborted when a newer search starts or the panel closes. The answer of an old search is never shown.
 	 */
-	status?: AddPanelStatus;
+	search: AddPanelSearch;
 	/**
-	 * The query `items` answer: what you searched for, not what the box holds. While it differs from the box (the request is
-	 * debounced or on its way, or an old answer came late) the list is dimmed and cannot be used, « Choose all » is off and
-	 * no « nobody » or « no one found » is said for a query that was not answered. Give it whenever you give `onSearchChange`.
-	 * It is also what the matched text is highlighted for.
+	 * How long the typing must pause before `search` is called, in ms.
+	 * @default 300
 	 */
-	itemsFor?: string;
-	/** Called with the text of the search box, in a transition: typing never waits on the list. Debounce the request in your app. */
-	onSearchChange?: (query: string) => void;
+	debounce?: number;
 	/**
 	 * Called with how many items are chosen, each time it changes. Use it to guard your own navigation: the panel asks
 	 * « Leave without adding? » itself for every way to close it, but a link of your app is not one of them.
@@ -126,7 +129,7 @@ export type AddPanelRefusedProps = {
 	message: (added: number, refused: number) => string;
 };
 
-/** The state of a row, for its accessible name. */
+/** The three icons at the end of a row, one per state of the row. */
 export type AddPanelIcons = {
 	/** At the end of a row that can be chosen (a person with a plus). */
 	add: ReactNode;
@@ -140,11 +143,11 @@ export type AddPanelIcons = {
 export type AddPanelListProps = {
 	/** The three icons at the end of a row. Plus and minus variants are your icon set's. */
 	icons: AddPanelIcons;
-	/** The accessible name of a row. It replaces the row's text for a screen reader: say the item, what tells two of them apart (the second line, an e-mail address: two people can share a name) and whether it is already there (« Jean Garcia, jean@example.com, already has this role »). A chosen row is `aria-pressed`: do not say it here. */
-	itemLabel: (item: AddPanelItem, present: boolean) => string;
+	/** The accessible name of a row. It replaces the row's text for a screen reader: say the item, what tells two of them apart (the second line, an e-mail address: two people can share a name) and whether it is already there (« Jean Garcia, jean@example.com, already has this role »; the item says it with `item.present`). A chosen row is `aria-pressed`: do not say it here. */
+	itemLabel: (item: AddPanelItem) => string;
 	/**
 	 * The text of a row with the part that matches the search marked. The default marks it with `mark`, ignoring case and
-	 * accents; give your own to change it, or `(text) => text` for none. It only runs when `itemsFor` is given. Rows are drawn again when their item, their name (`itemLabel`) or the match changes: give the function when the panel mounts, a change of the function alone does not redraw them.
+	 * accents; give your own to change it, or `(text) => text` for none. It marks the query of the answer on the screen. Rows are drawn again when their item, their name (`itemLabel`) or the match changes: give the function when the panel mounts, a change of the function alone does not redraw them.
 	 */
 	highlight?: (text: string, query: string) => ReactNode;
 	/** The caption without a search: « First 100 people out of 230 ». */
@@ -161,13 +164,19 @@ export type AddPanelListProps = {
 	moreHint: (rest: number) => string;
 	/** What a screen reader says while the rows load. Translate it in your app. */
 	loadingLabel: string;
-	/** `AddPanel.List.Empty`, `.NoResult` (with `.ClearSearch` in it), `.Failed`: the parts for the states. */
+	/** `AddPanel.List.Empty`, `.NoResult` (put `.ClearSearch` in it if you want the button), `.Failed` (with `.Retry` in it): the parts for the states. */
 	children?: ReactNode;
 };
 
 /** A state of the list. It shows its children, centred, only in its state. */
 export type AddPanelStateProps = {
-	/** The title and the sentence, and an action if there is one (« Clear the search », « Try again »). */
+	/** The title and the sentence, and an action if there is one (`AddPanel.List.ClearSearch`, `AddPanel.List.Retry`). */
+	children: ReactNode;
+};
+
+/** The button that retries the search, for the failed state: « Try again ». It searches the box's text again. */
+export type AddPanelRetryProps = {
+	/** Its text. */
 	children: ReactNode;
 };
 

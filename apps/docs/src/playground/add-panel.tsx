@@ -1,10 +1,10 @@
-import { AddPanel, type AddPanelItem } from '@radandevist/radan-ui/add-panel';
+import { AddPanel, type AddPanelItem, type AddPanelSearch } from '@radandevist/radan-ui/add-panel';
 import { Button } from '@radandevist/radan-ui/button';
 import { useState } from 'react';
 
 import { definePlayground, oneOf, pick } from './kit';
 
-const statuses = ['ready', 'loading', 'error'] as const;
+const servers = ['answers', 'never answers', 'fails'] as const;
 const names = ['Mia Dupont', 'Hugo Simon', 'Camille Bernard', 'Jean Garcia', 'Lina Robert', 'Paul Fontaine'];
 const items: AddPanelItem[] = names.map((name, index) => ({
 	id: `p${index}`,
@@ -24,7 +24,26 @@ const icons = {
 };
 const plural = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
-const Example = ({ status }: { status: (typeof statuses)[number] }) => {
+// A made-up server: it answers after a short wait, never answers, or fails. It stops when the panel aborts the search.
+const serverOf =
+	(server: (typeof servers)[number]): AddPanelSearch =>
+	(query, { signal }) =>
+		new Promise((resolve, reject) => {
+			signal.addEventListener('abort', () => reject(new Error('aborted')));
+			if (server === 'never answers') {
+				return;
+			}
+			setTimeout(() => {
+				const found = items.filter((item) => `${item.name} ${item.detail}`.toLowerCase().includes(query.toLowerCase()));
+				if (server === 'fails') {
+					reject(new Error('The server failed'));
+				} else {
+					resolve({ items: found, total: found.length });
+				}
+			}, 300);
+		});
+
+const Example = ({ server }: { server: (typeof servers)[number] }) => {
 	const [open, setOpen] = useState(false);
 	return (
 		<>
@@ -34,9 +53,7 @@ const Example = ({ status }: { status: (typeof statuses)[number] }) => {
 			<AddPanel
 				open={open}
 				onOpenChange={setOpen}
-				items={status === 'ready' ? items : []}
-				total={items.length}
-				status={status}
+				search={serverOf(server)}
 				onSave={async () => new Promise((resolve) => setTimeout(() => resolve(undefined), 600))}
 			>
 				<AddPanel.Content>
@@ -54,7 +71,7 @@ const Example = ({ status }: { status: (typeof statuses)[number] }) => {
 					/>
 					<AddPanel.List
 						icons={icons}
-						itemLabel={(item, present) => (present ? `${item.name}, already has this role` : item.name)}
+						itemLabel={(item) => (item.present ? `${item.name}, already has this role` : item.name)}
 						caption={(shown, total) => `${shown} of ${total}`}
 						resultsCaption={(found) => `${found} found`}
 						choicesCaption="My choices"
@@ -65,9 +82,13 @@ const Example = ({ status }: { status: (typeof statuses)[number] }) => {
 					>
 						<AddPanel.List.Empty>Nobody to add</AddPanel.List.Empty>
 						<AddPanel.List.NoResult>
-							No one found<AddPanel.List.ClearSearch>Clear the search</AddPanel.List.ClearSearch>
+							No one found
+							<AddPanel.List.ClearSearch>Clear the search</AddPanel.List.ClearSearch>
 						</AddPanel.List.NoResult>
-						<AddPanel.List.Failed>The search failed</AddPanel.List.Failed>
+						<AddPanel.List.Failed>
+							The search failed
+							<AddPanel.List.Retry>Try again</AddPanel.List.Retry>
+						</AddPanel.List.Failed>
 					</AddPanel.List>
 					<AddPanel.Footer cancelLabel="Cancel" addLabel={(n) => (n === 0 ? 'Add' : `Add ${plural(n)}`)} />
 					<AddPanel.Confirm
@@ -88,13 +109,20 @@ const Example = ({ status }: { status: (typeof statuses)[number] }) => {
 };
 
 export default definePlayground({
-	controls: { status: pick('ready', ...statuses) },
-	view: (v) => <Example status={oneOf(statuses, v.status)} />,
-	code: (v, attrs) =>
+	controls: { server: pick('answers', ...servers) },
+	view: (v) => <Example server={oneOf(servers, v.server)} />,
+	code: () =>
 		[
 			"import { AddPanel } from '@radandevist/radan-ui/add-panel';",
 			'',
-			`<AddPanel open={open} onOpenChange={setOpen} items={items} itemsFor={query} total={total}${attrs(['status'])} limit={100} onSearchChange={setQuery} onSave={addMembers} onSaved={refresh}>`,
+			'// The panel owns the box, the wait, the loading, the error and the order of the answers: you only answer a query.',
+			'const search = async (query, { signal }) => {',
+			'  const response = await fetch(`/api/members?q=${encodeURIComponent(query)}`, { signal });',
+			"  if (!response.ok) throw new Error('search failed');",
+			'  return response.json(); // { items, total }',
+			'};',
+			'',
+			'<AddPanel open={open} onOpenChange={setOpen} search={search} limit={100} onSave={addMembers} onSaved={refresh} onChoicesChange={setChosen}>',
 			'  <AddPanel.Content>',
 			'    <AddPanel.Header closeLabel="Close">',
 			'      <AddPanel.Title>Add members</AddPanel.Title>',
@@ -103,10 +131,10 @@ export default definePlayground({
 			'    <AddPanel.Search label="Search" placeholder="Name or e-mail…" clearLabel="Clear" />',
 			'    <AddPanel.Refused label="Warning" message={refusedMessage} />',
 			'    <AddPanel.Chosen removeLabel={removeLabel} showLabel="Show my choices" clearLabel="Remove all" announce={announce} />',
-			'    <AddPanel.List icons={{ add: <UserPlus />, remove: <UserMinus />, present: <UserCheck /> }} itemLabel={itemLabel} caption={caption} resultsCaption={found} choicesCaption="My choices" chooseAllLabel="Choose all" backLabel="Back to the list" moreHint={more} loadingLabel="Loading">',
+			'    <AddPanel.List icons={icons} itemLabel={itemLabel} caption={caption} resultsCaption={found} choicesCaption="My choices" chooseAllLabel="Choose all" backLabel="Back to the list" moreHint={more} loadingLabel="Loading">',
 			'      <AddPanel.List.Empty>Nobody to add</AddPanel.List.Empty>',
-			'      <AddPanel.List.NoResult>No one found<AddPanel.List.ClearSearch>Clear the search</AddPanel.List.ClearSearch></AddPanel.List.NoResult>',
-			'      <AddPanel.List.Failed>The search failed</AddPanel.List.Failed>',
+			'      <AddPanel.List.NoResult>No one found <AddPanel.List.ClearSearch>Clear the search</AddPanel.List.ClearSearch></AddPanel.List.NoResult>',
+			'      <AddPanel.List.Failed>The search failed <AddPanel.List.Retry>Try again</AddPanel.List.Retry></AddPanel.List.Failed>',
 			'    </AddPanel.List>',
 			'    <AddPanel.Footer cancelLabel="Cancel" addLabel={addLabel} />',
 			'    <AddPanel.Confirm title={title} description={description} backLabel="Back" confirmLabel={confirmLabel} failedMessage={failedMessage} leaveTitle="Leave without adding?" leaveDescription={leaveDescription} stayLabel="Stay" leaveLabel="Leave" />',

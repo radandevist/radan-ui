@@ -1,29 +1,28 @@
+import { useRef } from 'react';
+
 import { AlertDialog } from '../alert-dialog/alert-dialog.web';
 import { Button } from '../button/button.web';
 import { Callout } from '../callout/callout.web';
 import { useData, useStore } from './add-panel.context';
 import type { AddPanelConfirmProps, AddPanelFooterProps, AddPanelRefusedProps } from './add-panel.contract';
-import { liveOf, useSelect } from './add-panel.store';
+import { useSelect } from './add-panel.store';
 import { addPanelDetail, addPanelFooter, addPanelName, addPanelPicture, addPanelX } from './add-panel.variants';
 
 const rowClass = 'flex items-center gap-2.5';
+// 44 px on a phone, 36 px from md and on a screen 480 px high or less (the footer must stay in sight there).
+const compact = 'h-11 md:h-9 [@media(max-height:480px)]:h-9';
 
 /** Cancel and « Add 3 people »: nothing is saved before the confirmation that this one opens. */
 export const AddPanelFooter = ({ cancelLabel, addLabel }: AddPanelFooterProps) => {
 	const store = useStore();
-	const { close, present } = useData();
-	const count = useSelect(store, (state) => liveOf(state.choices, present).length);
+	const { close } = useData();
+	const count = useSelect(store, (state) => state.choices.size);
 	return (
 		<div className={addPanelFooter}>
-			<Button variant="outline" className="h-11 md:h-9" onPress={close}>
+			<Button variant="outline" className={compact} onPress={close}>
 				{cancelLabel}
 			</Button>
-			<Button
-				data-slot="add-panel-add"
-				className="h-11 md:h-9"
-				disabled={count === 0}
-				onPress={() => store.ask(present)}
-			>
+			<Button data-slot="add-panel-add" className={compact} disabled={count === 0} onPress={store.ask}>
 				{addLabel(count)}
 			</Button>
 		</div>
@@ -80,12 +79,13 @@ export const AddPanelConfirm = ({
 	leaveLabel,
 }: AddPanelConfirmProps) => {
 	const store = useStore();
-	const { confirm, leave, present } = useData();
+	const stayRef = useRef<HTMLButtonElement>(null);
+	const { confirm, leave } = useData();
 	const phase = useSelect(store, (state) => state.phase);
 	const leaving = useSelect(store, (state) => state.leaving);
 	const stored = useSelect(store, (state) => state.choices);
 	const failed = useSelect(store, (state) => state.failed);
-	const choices = liveOf(stored, present);
+	const choices = [...stored.values()];
 	const count = choices.length;
 	const saving = phase === 'saving';
 	return (
@@ -117,25 +117,26 @@ export const AddPanelConfirm = ({
 						</p>
 					)}
 					<AlertDialog.Actions>
-						<Button variant="outline" className="h-11 md:h-9" disabled={saving} onPress={store.back}>
+						<Button variant="outline" className={compact} disabled={saving} onPress={store.back}>
 							{backLabel}
 						</Button>
-						<Button className="h-11 md:h-9" loading={saving} onPress={confirm}>
+						<Button className={compact} loading={saving} onPress={confirm}>
 							{confirmLabel(count)}
 						</Button>
 					</AlertDialog.Actions>
 				</AlertDialog.Content>
 			</AlertDialog>
 			<AlertDialog open={leaving} onOpenChange={(open) => open || store.stay()}>
-				<AlertDialog.Content>
+				<AlertDialog.Content initialFocus={stayRef}>
 					<AlertDialog.Title>{leaveTitle}</AlertDialog.Title>
 					<AlertDialog.Description>{leaveDescription(count)}</AlertDialog.Description>
 					<AlertDialog.Actions>
-						<Button variant="outline" className="h-11 md:h-9" onPress={store.stay}>
-							{stayLabel}
-						</Button>
-						<Button className="h-11 md:h-9" onPress={leave}>
+						{/* The loss is not the visual default: « Stay » is the strong button, « Leave » the quiet one. */}
+						<Button variant="outline" className={compact} onPress={leave}>
 							{leaveLabel}
+						</Button>
+						<Button ref={stayRef} className={compact} onPress={store.stay}>
+							{stayLabel}
 						</Button>
 					</AlertDialog.Actions>
 				</AlertDialog.Content>

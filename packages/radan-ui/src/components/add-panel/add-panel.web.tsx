@@ -1,5 +1,5 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { AddPanelContent } from './add-panel.content.web';
 import { DataContext, StoreContext } from './add-panel.context';
@@ -12,6 +12,7 @@ import {
 	AddPanelFailed,
 	AddPanelList,
 	AddPanelNoResult,
+	AddPanelRetry,
 } from './add-panel.list.web';
 import { AddPanelChosen, AddPanelSearch } from './add-panel.search.web';
 import { AddPanelSkeleton } from './add-panel.skeleton.web';
@@ -36,50 +37,61 @@ const AddPanelRoot = (props: AddPanelProps) => {
 const AddPanelSession = ({
 	open,
 	onOpenChange,
-	items,
-	total,
-	status = 'ready',
-	itemsFor,
-	onSearchChange,
+	search,
+	debounce = 300,
 	onChoicesChange,
 	limit,
 	onSave,
 	onSaved,
 	children,
 }: AddPanelProps) => {
-	const [store] = useState(() => createStore(itemsFor ?? ''));
+	const [store] = useState(createStore);
+	const scrollRef = useRef<HTMLDivElement>(null);
+	const begin = useEffectEvent(() => void store.begin(search));
+	const report = useEffectEvent((count: number) => onChoicesChange?.(count));
 	// Outside system: the panel is gone, and a save still running must not close the next one (reason of `store.ended`).
 	useEffect(() => {
 		store.revive();
 		return store.end;
 	}, [store]);
-	// Outside system: the application hears the number of choices each time it changes (and unsubscribes with the panel).
+	// Outside system: the server. The first search when it opens; what is waiting, on its way or chosen goes when it closes
+	// (so the application hears 0 at once and a reopening is clean).
+	useEffect(() => {
+		if (!open) {
+			return;
+		}
+		begin();
+		return () => {
+			store.stop();
+			store.clear();
+		};
+	}, [store, open]);
+	// Outside system: the application hears the number of choices each time it changes, and 0 when the panel is gone.
 	useEffect(() => {
 		let last = store.get().choices.size;
-		return store.subscribe(() => {
+		const off = store.subscribe(() => {
 			const count = store.get().choices.size;
 			if (count !== last) {
 				last = count;
-				onChoicesChange?.(count);
+				report(count);
 			}
 		});
-	}, [store, onChoicesChange]);
-	const scrollRef = useRef<HTMLDivElement>(null);
-	const present = useMemo(() => new Set(items.flatMap((item) => (item.present ? [item.id] : []))), [items]);
+		return () => {
+			off();
+			if (last !== 0) {
+				report(0);
+			}
+		};
+	}, [store]);
 	// Nothing closes while a save runs: not Escape, not the backdrop, not Cancel. Choices not saved: it asks first.
 	const close = () => {
-		if (store.get().phase === 'saving' || store.askToLeave(present)) {
+		if (store.get().phase === 'saving' || store.askToLeave()) {
 			return false;
 		}
 		onOpenChange(false);
 		return true;
 	};
 	const data = {
-		items,
-		total,
-		status,
-		itemsFor,
-		present,
 		scrollRef,
 		close,
 		leave: () => {
@@ -87,34 +99,29 @@ const AddPanelSession = ({
 			onOpenChange(false);
 		},
 		search: (query: string) => {
-			store.setQuery(query);
+			store.type(query, search, debounce);
 			scrollRef.current?.scrollTo({ top: 0 });
-			startTransition(() => onSearchChange?.(query));
 		},
+		retry: () => void store.retry(search),
 		confirm: async () => {
-			const { added, done } = await store.save(onSave, limit, present);
+			const { added, done } = await store.save(onSave, limit);
 			if (added > 0) {
 				onSaved?.(added);
 			}
-			if (done && !store.get().ended) {
-				onChoicesChange?.(0);
+			if (store.get().ended) {
+				return;
+			}
+			if (done) {
 				onOpenChange(false);
+			} else if (added > 0) {
+				void store.refresh(search);
 			}
 		},
 	};
 	return (
 		<StoreContext value={store}>
 			<DataContext value={data}>
-				<Dialog.Root
-					open={open}
-					onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-					// The application's search starts clean at the next opening.
-					onOpenChangeComplete={(isOpen) => {
-						if (!isOpen && store.get().query !== '') {
-							onSearchChange?.('');
-						}
-					}}
-				>
+				<Dialog.Root open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
 					{children}
 				</Dialog.Root>
 			</DataContext>
@@ -140,6 +147,7 @@ export const AddPanel = Object.assign(AddPanelRoot, {
 		NoResult: AddPanelNoResult,
 		ClearSearch: AddPanelClearSearch,
 		Failed: AddPanelFailed,
+		Retry: AddPanelRetry,
 	}),
 	Footer: AddPanelFooter,
 	Confirm: AddPanelConfirm,
@@ -160,9 +168,11 @@ export type {
 	AddPanelRefusal,
 	AddPanelRefusedProps,
 	AddPanelResult,
+	AddPanelRetryProps,
+	AddPanelSearch,
 	AddPanelSearchProps,
+	AddPanelSearchResult,
 	AddPanelSkeletonProps,
 	AddPanelStateProps,
-	AddPanelStatus,
 	AddPanelTextProps,
 } from './add-panel.contract';

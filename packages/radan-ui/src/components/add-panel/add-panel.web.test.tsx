@@ -3,22 +3,51 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { useState } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { Host, people, Words } from './add-panel.testing';
-import { AddPanel, type AddPanelItem, type AddPanelResult } from './add-panel.web';
+import { Host, people, serverOf, Words } from './add-panel.testing';
+import {
+	AddPanel,
+	type AddPanelItem,
+	type AddPanelResult,
+	type AddPanelSearch,
+	type AddPanelSearchResult,
+} from './add-panel.web';
 
 afterEach(cleanup);
 
-const open = async (props: Parameters<typeof Host>[0] = {}) => {
+/** Opens the panel and waits for the first answer (the skeleton is gone), unless the search never answers. */
+const open = async (props: Parameters<typeof Host>[0] = {}, waits = true) => {
 	const view = render(<Host {...props} />);
 	const opener = screen.getByRole('button', { name: 'Open' });
 	opener.focus();
 	fireEvent.click(opener);
 	const dialog = await screen.findByRole('dialog', { name: 'Add members' });
+	if (waits) {
+		await vi.waitFor(() => expect(screen.queryByText('Loading')).toBeNull());
+	}
 	return { ...view, dialog, opener };
 };
 const row = (name: string) => screen.getByRole('button', { name: name });
 const confirm = () => screen.findByRole('alertdialog');
+const box = () => screen.getByRole('textbox', { name: 'Search people' });
+const type = (text: string) => fireEvent.change(box(), { target: { value: text } });
 
+type Call = {
+	query: string;
+	signal: AbortSignal;
+	resolve: (answer: AddPanelSearchResult) => void;
+	reject: () => void;
+};
+/** A search that answers when the test says so: every call is kept. */
+const controlled = () => {
+	const calls: Call[] = [];
+	const search: AddPanelSearch = (query, { signal }) =>
+		new Promise((resolve, reject) => {
+			calls.push({ query, signal, resolve, reject: () => reject(new Error('down')) });
+		});
+	return { calls, search };
+};
+const answer = (call: Call | undefined, items: AddPanelItem[], total = items.length) =>
+	act(async () => call?.resolve({ items, total }));
 test('closed: nothing but the opener. Open: a dialog named by its title, the focus in the search box', async () => {
 	render(<Host />);
 	expect(screen.queryByRole('dialog')).toBeNull();
@@ -51,27 +80,6 @@ test('a choice makes a chip, moves the footer and is announced; the chip takes i
 	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 0' }));
 	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
 	expect(row('Person 0').getAttribute('aria-pressed')).toBe('false');
-});
-
-test('the footer button is off with no choice, and the search box is told in a transition', async () => {
-	const onSearchChange = vi.fn<(query: string) => void>();
-	await open({ onSearchChange });
-	expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
-	fireEvent.change(screen.getByRole('textbox', { name: 'Search people' }), { target: { value: 'ann' } });
-	expect(onSearchChange).toHaveBeenLastCalledWith('ann');
-	fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-	expect(onSearchChange).toHaveBeenLastCalledWith('');
-});
-
-test('choices are kept when the search changes, even when the new results do not hold them', async () => {
-	const { rerender } = render(<Host items={people(5)} />);
-	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
-	await screen.findByRole('dialog');
-	fireEvent.click(row('Person 3'));
-	rerender(<Host items={[{ id: 'z', name: 'Zoe Other' }]} />);
-	expect(screen.queryByRole('button', { name: 'Person 3' })).toBeNull();
-	expect(screen.getByRole('button', { name: 'Remove Person 3' })).toBeTruthy();
-	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
 });
 
 test('Choose all takes the items shown, not the ones already there; then it is gone', async () => {
@@ -189,7 +197,8 @@ test('partly refused: the refused stay chosen with their reason, a note says how
 	expect(row('Person 2').getAttribute('aria-pressed')).toBe('true');
 	expect(screen.queryByRole('button', { name: 'Person 0' })).toBeNull();
 	fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
-	expect(row('Person 0').getAttribute('aria-pressed')).toBe('false');
+	// The ones that went in are there now, so no longer something to choose.
+	expect(row('Person 0, already there')).toHaveProperty('disabled', true);
 	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
 });
 
@@ -226,21 +235,6 @@ test('onSave rejects: the confirmation stays with its message, the choices are k
 	expect(onSave).toHaveBeenCalledTimes(2);
 });
 
-test('states: loading shows skeleton rows (never the old rows), error and nothing found say so', async () => {
-	const { rerender } = render(<Host status="loading" items={people(3)} />);
-	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
-	await screen.findByRole('dialog');
-	expect(screen.queryByRole('button', { name: 'Person 0' })).toBeNull();
-	expect(screen.getByText('Loading')).toBeTruthy();
-	rerender(<Host status="error" items={[]} />);
-	expect(screen.getByRole('alert').textContent).toBe('Search failed');
-	rerender(<Host items={[]} />);
-	expect(screen.getByText('Nobody to add')).toBeTruthy();
-	fireEvent.change(screen.getByRole('textbox', { name: 'Search people' }), { target: { value: 'zzz' } });
-	expect(screen.getByText('No one found')).toBeTruthy();
-	expect(screen.queryByText('Nobody to add')).toBeNull();
-});
-
 test('Cancel with nothing chosen closes at once, and nothing survives the next opening', async () => {
 	const onOpenChange = vi.fn<(open: boolean) => void>();
 	await open({ onOpenChange });
@@ -269,49 +263,6 @@ const refusing = (ids: string[]) =>
 		refused: batch.filter((item) => ids.includes(item.id)).map((item) => ({ id: item.id, reason: 'Already invited' })),
 	}));
 
-test('1: after a partly refused save the list shows the refused choices with their reason, and the way back', async () => {
-	// 40 items, the refused one is far down and the search no longer holds it: the reason must still be on screen.
-	await open({ items: people(40), total: 40, onSave: refusing(['p30']) });
-	fireEvent.click(row('Person 0'));
-	fireEvent.click(row('Person 30'));
-	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
-	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
-	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-	expect(screen.getByText('Already invited')).toBeTruthy();
-	expect(screen.getByText('My choices')).toBeTruthy();
-	expect(screen.queryByRole('button', { name: 'Person 5' })).toBeNull();
-	fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
-	expect(screen.getByRole('button', { name: 'Person 5' })).toBeTruthy();
-});
-
-test('2: while the items answer another query than the box, the list is pending and « Choose all » cannot act', async () => {
-	const { rerender } = render(<Host items={people(5)} itemsFor="" />);
-	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
-	await screen.findByRole('dialog');
-	expect(screen.getByRole('button', { name: 'Choose all' })).toHaveProperty('disabled', false);
-	fireEvent.change(screen.getByRole('textbox', { name: 'Search people' }), { target: { value: 'zoe' } });
-	expect(screen.getByRole('button', { name: 'Choose all', hidden: true })).toHaveProperty('disabled', true);
-	const list = screen.getByText('5 found').closest('[aria-busy]');
-	expect(list?.hasAttribute('inert')).toBe(true);
-	rerender(<Host items={[{ id: 'z', name: 'Zoe Other' }]} itemsFor="zoe" />);
-	expect(screen.getByRole('button', { name: 'Zoe Other' })).toBeTruthy();
-	expect(screen.getByText('1 found')).toBeTruthy();
-	expect(screen.getByText('1 found').closest('[aria-busy]')).toBeNull();
-});
-
-test('2: an empty answer to the old query is not « nobody to add » nor « no one found » for the new one', async () => {
-	const { rerender } = render(<Host items={[]} itemsFor="" />);
-	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
-	await screen.findByRole('dialog');
-	expect(screen.getByText('Nobody to add')).toBeTruthy();
-	fireEvent.change(screen.getByRole('textbox', { name: 'Search people' }), { target: { value: 'a' } });
-	expect(screen.queryByText('Nobody to add')).toBeNull();
-	expect(screen.queryByText(/No one found/)).toBeNull();
-	expect(screen.getByText('Loading')).toBeTruthy();
-	rerender(<Host items={[]} itemsFor="a" />);
-	expect(screen.getByText(/No one found/)).toBeTruthy();
-});
-
 test('3: a failure after some batches says how many went in', async () => {
 	let calls = 0;
 	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(async () => {
@@ -328,17 +279,6 @@ test('3: a failure after some batches says how many went in', async () => {
 	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 5 people' }));
 	expect((await screen.findByRole('alert')).textContent).toBe('Only 2 saved.');
 	expect(onSaved).toHaveBeenCalledWith(2);
-});
-
-test('4: « Clear the search » in the no-result state empties the box, tells the app and puts the focus back in it', async () => {
-	const onSearchChange = vi.fn<(query: string) => void>();
-	await open({ items: [], onSearchChange });
-	const box = screen.getByRole('textbox', { name: 'Search people' });
-	fireEvent.change(box, { target: { value: 'zzz' } });
-	fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
-	expect(onSearchChange).toHaveBeenLastCalledWith('');
-	expect(box).toHaveProperty('value', '');
-	expect(document.activeElement).toBe(box);
 });
 
 test('5: the focus never falls to the page: after « Choose all », « Back to the list » and a chip that takes « +N » with it', async () => {
@@ -372,44 +312,6 @@ test('6: the note of a partly refused save lives in a status region that is alwa
 	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
 	await vi.waitFor(() => expect(region?.textContent).toContain('1 added, 1 refused'));
 	expect(document.querySelector('[data-slot="add-panel-refused"]')).toBe(region);
-});
-
-test('7: the matched text is highlighted, ignoring case and accents, and the app can replace the highlight', async () => {
-	const items = [{ id: 'a', name: 'Élodie Mia', detail: 'elodie@example.com' }];
-	const { rerender } = render(<Host items={items} itemsFor="" />);
-	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
-	await screen.findByRole('dialog');
-	expect(document.querySelector('mark')).toBeNull();
-	fireEvent.change(screen.getByRole('textbox', { name: 'Search people' }), { target: { value: 'ELO' } });
-	rerender(<Host items={items} itemsFor="ELO" />);
-	const marks = [...document.querySelectorAll('mark')].map((mark) => mark.textContent);
-	expect(marks).toEqual(['Élo', 'elo']);
-	cleanup();
-	render(<Host items={items} itemsFor="ELO" highlight={(text, query) => `${text}|${query}`} />);
-	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
-	await screen.findByRole('dialog');
-	expect(document.querySelector('mark')).toBeNull();
-	expect(screen.getByText('Élodie Mia|ELO')).toBeTruthy();
-});
-
-test('9 and 10: someone added meanwhile leaves the choices at the next items, and is not counted nor sent', async () => {
-	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(async () => undefined);
-	const first = people(5);
-	const { rerender } = render(<Host items={first} onSave={onSave} />);
-	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
-	await screen.findByRole('dialog');
-	fireEvent.click(row('Person 0'));
-	fireEvent.click(row('Person 2'));
-	expect(screen.getByRole('button', { name: 'Add 2 people' })).toBeTruthy();
-	rerender(
-		<Host items={first.map((item) => (item.id === 'p0' ? { ...item, present: true } : item))} onSave={onSave} />,
-	);
-	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
-	expect(screen.queryByRole('button', { name: 'Remove Person 0' })).toBeNull();
-	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
-	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
-	await vi.waitFor(() => expect(onSave).toHaveBeenCalledOnce());
-	expect(onSave.mock.calls[0]?.[0]?.map((item) => item.id)).toEqual(['p2']);
 });
 
 test('16: the refused count follows the choices: taking the refused ones back updates then removes the note', async () => {
@@ -456,6 +358,257 @@ test('leaving: no question with nothing chosen, and none after a save that took 
 	expect(onOpenChange).toHaveBeenLastCalledWith(false);
 });
 
+test('13: « Remove all » on a touch screen does not put the focus in the search box (no keyboard)', async () => {
+	vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+	try {
+		await open({ items: people(30), total: 30 });
+		fireEvent.click(screen.getByRole('button', { name: 'Choose all' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Remove all' }));
+		expect(document.activeElement?.tagName).not.toBe('INPUT');
+		expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+	} finally {
+		vi.unstubAllGlobals();
+	}
+});
+
+test('the footer button is off with no choice; the box is searched once the typing has paused, an empty box at once', async () => {
+	const base = serverOf(people(5));
+	const search = vi.fn<AddPanelSearch>(base);
+	await open({ search, debounce: 40 });
+	expect(search).toHaveBeenCalledTimes(1);
+	expect(search.mock.calls[0]?.[0]).toBe('');
+	expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
+	type('a');
+	type('an');
+	expect(search).toHaveBeenCalledTimes(1);
+	await vi.waitFor(() => expect(search).toHaveBeenCalledTimes(2));
+	expect(search.mock.calls[1]?.[0]).toBe('an');
+	fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+	expect(search).toHaveBeenCalledTimes(3);
+	expect(search.mock.calls[2]?.[0]).toBe('');
+});
+
+test('choices are kept when the search changes, even when the new results do not hold them', async () => {
+	await open({ items: people(5) });
+	fireEvent.click(row('Person 3'));
+	type('zzz');
+	await screen.findByText('No one found', { exact: false });
+	expect(screen.queryByRole('button', { name: 'Person 3' })).toBeNull();
+	expect(screen.getByRole('button', { name: 'Remove Person 3' })).toBeTruthy();
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+});
+
+test('states: loading shows skeleton rows, an error comes with its retry that works, empty says so', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	expect(screen.queryByRole('button', { name: 'Person 0' })).toBeNull();
+	expect(screen.getByText('Loading')).toBeTruthy();
+	await act(async () => calls[0]?.reject());
+	expect((await screen.findByRole('alert')).textContent).toContain('Search failed');
+	fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+	expect(screen.getByText('Loading')).toBeTruthy();
+	expect(calls).toHaveLength(2);
+	await answer(calls[1], people(3));
+	expect(screen.getByRole('button', { name: 'Person 0' })).toBeTruthy();
+	expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('empty server: « nobody to add »; a search that finds nothing: « no one found », with no caption above it', async () => {
+	await open({ items: [] });
+	expect(screen.getByText('Nobody to add')).toBeTruthy();
+	type('zzz');
+	await screen.findByText(/No one found/);
+	expect(screen.queryByText('Nobody to add')).toBeNull();
+	expect(screen.queryByText('0 found')).toBeNull();
+});
+
+test('1: after a partly refused save the list shows the refused choices with their reason, and the way back', async () => {
+	await open({ items: people(40), onSave: refusing(['p30']) });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 30'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+	expect(screen.getByText('Already invited')).toBeTruthy();
+	expect(screen.getByText('My choices')).toBeTruthy();
+	expect(screen.queryByRole('button', { name: 'Person 5' })).toBeNull();
+	fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
+	expect(screen.getByRole('button', { name: 'Person 5' })).toBeTruthy();
+});
+
+test('2: while the answer is for another query than the box, the list is pending and « Choose all » cannot act', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	await answer(calls[0], people(5));
+	expect(screen.getByRole('button', { name: 'Choose all' })).toHaveProperty('disabled', false);
+	type('zoe');
+	await vi.waitFor(() => expect(calls).toHaveLength(2));
+	expect(screen.getByRole('button', { name: 'Choose all', hidden: true })).toHaveProperty('disabled', true);
+	const list = screen.getByRole('button', { name: 'Person 0', hidden: true }).closest('[aria-busy]');
+	expect(list?.hasAttribute('inert')).toBe(true);
+	await answer(calls[1], [{ id: 'z', name: 'Zoe Other' }]);
+	expect(screen.getByRole('button', { name: 'Zoe Other' })).toBeTruthy();
+	expect(screen.getByText('1 found').closest('[aria-busy]')).toBeNull();
+});
+
+test('2: an answer that comes late, after a newer search started, is never shown (the old one is aborted)', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	await answer(calls[0], people(5));
+	type('a');
+	await vi.waitFor(() => expect(calls).toHaveLength(2));
+	type('ab');
+	await vi.waitFor(() => expect(calls).toHaveLength(3));
+	expect(calls[1]?.signal.aborted).toBe(true);
+	await answer(calls[2], [{ id: 'ab', name: 'Abel' }]);
+	await answer(calls[1], [
+		{ id: 'a', name: 'Anna' },
+		{ id: 'a2', name: 'Alan' },
+	]);
+	expect(screen.getByRole('button', { name: 'Abel' })).toBeTruthy();
+	expect(screen.queryByRole('button', { name: 'Anna' })).toBeNull();
+});
+
+test('2: while the answer is late and there is nothing to dim, the skeleton shows and its text can be read', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	await answer(calls[0], []);
+	expect(screen.getByText('Nobody to add')).toBeTruthy();
+	type('a');
+	await vi.waitFor(() => expect(calls).toHaveLength(2));
+	expect(screen.queryByText('Nobody to add')).toBeNull();
+	expect(screen.getByText('Loading').closest('[inert]')).toBeNull();
+});
+
+test('B: a failed search shows its error with the retry, even while the box has moved on', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	await answer(calls[0], people(5));
+	type('zoe');
+	await vi.waitFor(() => expect(calls).toHaveLength(2));
+	await act(async () => calls[1]?.reject());
+	expect((await screen.findByRole('alert')).textContent).toContain('Search failed');
+	expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+	type('zoe2');
+	expect(screen.getByRole('alert')).toBeTruthy();
+	expect(screen.getByRole('alert').closest('[inert]')).toBeNull();
+});
+
+test('A: closing clears the panel: a quick reopening starts clean, with the empty box answered and nothing dimmed', async () => {
+	const search = vi.fn<AddPanelSearch>(serverOf(people(5)));
+	const { opener } = await open({ search });
+	type('person 3');
+	await screen.findByRole('button', { name: 'Person 3' });
+	fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	fireEvent.click(opener);
+	await screen.findByRole('dialog');
+	await vi.waitFor(() => expect(screen.queryByText('Loading')).toBeNull());
+	expect(box()).toHaveProperty('value', '');
+	expect(screen.getByRole('button', { name: 'Person 0' }).closest('[aria-busy]')).toBeNull();
+	expect(screen.getByRole('button', { name: 'Choose all' })).toHaveProperty('disabled', false);
+	expect(search.mock.calls.at(-1)?.[0]).toBe('');
+});
+
+test('4: « Clear the search » in the no-result state empties the box, searches again and puts the focus back in it', async () => {
+	const search = vi.fn<AddPanelSearch>(serverOf(people(5)));
+	await open({ search });
+	type('zzz');
+	fireEvent.click(await screen.findByRole('button', { name: 'Clear the search' }));
+	expect(search.mock.calls.at(-1)?.[0]).toBe('');
+	expect(box()).toHaveProperty('value', '');
+	expect(document.activeElement).toBe(box());
+});
+
+test('7: the matched text of the answer is highlighted, ignoring case and accents, and the app can replace the highlight', async () => {
+	const items = [{ id: 'a', name: 'Élodie Mia', detail: 'elodie@example.com' }];
+	await open({ items });
+	expect(document.querySelector('mark')).toBeNull();
+	type('ELO');
+	await vi.waitFor(() => expect(document.querySelectorAll('mark')).toHaveLength(2));
+	expect([...document.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['Élo', 'elo']);
+	cleanup();
+	await open({ items, highlight: (text, query) => `${text}|${query}` });
+	type('ELO');
+	await screen.findByText('Élodie Mia|ELO');
+	expect(document.querySelector('mark')).toBeNull();
+});
+
+test('G: someone found already there is never a choice, whatever search brings them back; one source for the list, the number and the save', async () => {
+	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(async () => undefined);
+	const all = people(8);
+	// The server says Person 0 is there only when asked for « person 0 »: the other answers still hold him as free.
+	const search: AddPanelSearch = async (query) => {
+		const found = all.filter((item) => `${item.name}`.toLowerCase().includes(query.trim().toLowerCase()));
+		return {
+			items: found.map((item) => (query === 'person 0' && item.id === 'p0' ? { ...item, present: true } : item)),
+			total: found.length,
+		};
+	};
+	await open({ search, onSave });
+	for (const name of ['Person 0', 'Person 2', 'Person 3']) {
+		fireEvent.click(row(name));
+	}
+	expect(screen.getByRole('button', { name: 'Add 3 people' })).toBeTruthy();
+	type('person 0');
+	await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add 2 people' })).toBeTruthy());
+	fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+	await screen.findByRole('button', { name: 'Person 5' });
+	// Back to the full answer, where he is free again: still not a choice.
+	expect(screen.getByRole('button', { name: 'Person 0, already there' })).toHaveProperty('disabled', true);
+	expect(screen.getByRole('button', { name: 'Add 2 people' })).toBeTruthy();
+	fireEvent.click(screen.getByRole('button', { name: 'Choose all' }));
+	expect(screen.getByRole('button', { name: 'Add 6 people' })).toBeTruthy();
+	fireEvent.click(screen.getByRole('button', { name: /Show my choices/ }));
+	expect(screen.queryByRole('button', { name: /^Person 0/ })).toBeNull();
+	expect(screen.getAllByRole('button', { name: /^Person \d$/ })).toHaveLength(6);
+	fireEvent.click(screen.getByRole('button', { name: 'Add 6 people' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 6 people' }));
+	await vi.waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+	expect(onSave.mock.calls[0]?.[0]?.map((item) => item.id)).not.toContain('p0');
+});
+
+test('what a save added is marked as there at once, and the list is refreshed quietly', async () => {
+	const search = vi.fn<AddPanelSearch>(serverOf(people(5)));
+	await open({ search, onSave: refusing(['p3']) });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 3'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+	fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
+	expect(screen.getByRole('button', { name: 'Person 0, already there' })).toHaveProperty('disabled', true);
+	await vi.waitFor(() => expect(search.mock.calls.length).toBeGreaterThan(1));
+});
+
+test('D: the number goes back to 0 when the person leaves, after a save, and when the app closes the panel', async () => {
+	const onChoicesChange = vi.fn<(count: number) => void>();
+	await open({ onChoicesChange });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+	fireEvent.click(within(await warn('Leave without adding?')).getByRole('button', { name: 'Leave' }));
+	await vi.waitFor(() => expect(onChoicesChange.mock.calls.at(-1)?.[0]).toBe(0));
+	expect(onChoicesChange.mock.calls.map(([count]) => count)).toEqual([1, 2, 0]);
+	cleanup();
+	const saved = vi.fn<(count: number) => void>();
+	await open({ onChoicesChange: saved });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
+	await vi.waitFor(() => expect(saved.mock.calls.at(-1)?.[0]).toBe(0));
+});
+
 test('the application can know that choices exist, to guard its own navigation', async () => {
 	const onChoicesChange = vi.fn<(count: number) => void>();
 	await open({ onChoicesChange });
@@ -464,6 +617,49 @@ test('the application can know that choices exist, to guard its own navigation',
 	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 0' }));
 	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 2' }));
 	expect(onChoicesChange.mock.calls.map(([count]) => count)).toEqual([1, 2, 1, 0]);
+});
+
+test('F: removing the last chip with the keyboard puts the focus in the search box, not on the drawer', async () => {
+	await open();
+	fireEvent.click(row('Person 0'));
+	const chip = screen.getByRole('button', { name: 'Remove Person 0' });
+	chip.focus();
+	fireEvent.click(chip);
+	expect(document.activeElement).toBe(box());
+});
+
+test('minor: « Back to the list » while the cleared search is not answered puts the focus in the box, not on an inert row', async () => {
+	const { calls, search } = controlled();
+	render(<Host search={search} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog');
+	await answer(calls[0], people(30));
+	type('person');
+	await vi.waitFor(() => expect(calls).toHaveLength(2));
+	await answer(calls[1], people(30));
+	fireEvent.click(screen.getByRole('button', { name: 'Choose all' }));
+	fireEvent.click(screen.getByRole('button', { name: '+27 Show my choices' }));
+	await vi.waitFor(() => expect(calls).toHaveLength(3));
+	fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
+	expect(document.activeElement).toBe(box());
+});
+
+test('minor: asked to leave, the focus is on « Stay » and « Leave » is the quiet button', async () => {
+	await open();
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+	const alert = await warn('Leave without adding?');
+	await vi.waitFor(() => expect(document.activeElement).toBe(within(alert).getByRole('button', { name: 'Stay' })));
+	expect(within(alert).getByRole('button', { name: 'Leave' }).className).not.toBe(
+		within(alert).getByRole('button', { name: 'Stay' }).className,
+	);
+});
+
+test('18: no caption above « no one found »', async () => {
+	await open({ items: [] });
+	type('zzz');
+	await screen.findByText(/No one found/);
+	expect(screen.queryByText('0 found')).toBeNull();
 });
 
 test('12: closed by the app during a save and opened again: the new opening is clean and the old save does not close it', async () => {
@@ -485,8 +681,8 @@ test('12: closed by the app during a save and opened again: the new opening is c
 						setShown(next);
 						onOpenChange(next);
 					}}
-					items={people(5)}
-					total={5}
+					search={serverOf(people(5))}
+					debounce={0}
 					onSave={onSave}
 				>
 					<Words />
@@ -496,6 +692,7 @@ test('12: closed by the app during a save and opened again: the new opening is c
 	};
 	render(<Twice />);
 	await screen.findByRole('dialog');
+	await screen.findByRole('button', { name: 'Person 0' });
 	fireEvent.click(row('Person 0'));
 	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
 	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
@@ -507,24 +704,4 @@ test('12: closed by the app during a save and opened again: the new opening is c
 	await act(async () => finish());
 	expect(onOpenChange).not.toHaveBeenCalledWith(false);
 	expect(screen.getByRole('dialog')).toBeTruthy();
-});
-
-test('13: « Remove all » on a touch screen does not put the focus in the search box (no keyboard)', async () => {
-	vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
-	try {
-		await open({ items: people(30), total: 30 });
-		fireEvent.click(screen.getByRole('button', { name: 'Choose all' }));
-		fireEvent.click(screen.getByRole('button', { name: 'Remove all' }));
-		expect(document.activeElement?.tagName).not.toBe('INPUT');
-		expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
-	} finally {
-		vi.unstubAllGlobals();
-	}
-});
-
-test('18: no caption above « no one found »', async () => {
-	await open({ items: [] });
-	fireEvent.change(screen.getByRole('textbox', { name: 'Search people' }), { target: { value: 'zzz' } });
-	expect(screen.queryByText('0 found')).toBeNull();
-	expect(screen.getByText(/No one found/)).toBeTruthy();
 });

@@ -1,17 +1,27 @@
 import { useSyncExternalStore } from 'react';
 
-import type { AddPanelItem, AddPanelResult } from './add-panel.contract';
+import type { AddPanelItem, AddPanelResult, AddPanelSearch, AddPanelSearchResult } from './add-panel.contract';
 
 export type Phase = 'choosing' | 'confirming' | 'saving';
+/** `loading` before the first answer (and on « Try again »), `error` when the last search failed, else `ready`. */
+export type ListStatus = 'loading' | 'ready' | 'error';
 
 export type PanelState = {
-	/** Kept across searches: the whole item, since a later search may not return it. Insertion order is the order of choice. */
+	/** Kept across searches: the whole item, since a later search may not return it. Insertion order is the order of choice. The one source of « my choices », of their number and of the save. */
 	choices: ReadonlyMap<string, AddPanelItem>;
 	/** Why the server refused a chosen item, by id. */
 	refusals: ReadonlyMap<string, string>;
 	/** The list shows only the choices. */
 	only: boolean;
+	/** What the box holds. */
 	query: string;
+	/** The query of the answer on the list: it differs from `query` while the typing waits or the request is on its way. */
+	asked: string;
+	items: readonly AddPanelItem[];
+	total: number;
+	status: ListStatus;
+	/** Everyone seen as already there, in any answer or by a save: never a choice, whatever search brings them back. */
+	present: ReadonlySet<string>;
 	phase: Phase;
 	/** Closing was asked with choices not saved: the window « Leave without adding? » is open. */
 	leaving: boolean;
@@ -28,6 +38,11 @@ const initial: PanelState = {
 	refusals: new Map(),
 	only: false,
 	query: '',
+	asked: '',
+	items: [],
+	total: 0,
+	status: 'loading',
+	present: new Set(),
 	phase: 'choosing',
 	leaving: false,
 	failed: null,
@@ -35,24 +50,77 @@ const initial: PanelState = {
 	ended: false,
 };
 
-/** The choices that are still to add: someone who is there since the last items is not one of them. */
-export const liveOf = (choices: ReadonlyMap<string, AddPanelItem>, present: ReadonlySet<string>) =>
-	[...choices.values()].filter((item) => !present.has(item.id));
-
 const without = (choices: ReadonlyMap<string, AddPanelItem>, ids: ReadonlySet<string>) =>
 	new Map([...choices].filter(([id]) => !ids.has(id)));
 
+/** The items with the ones known to be there marked so, keeping the objects of the others. */
+const marked = (items: readonly AddPanelItem[], present: ReadonlySet<string>) =>
+	items.map((item) => (present.has(item.id) && !item.present ? { ...item, present: true } : item));
+
 /**
- * The choices live outside React state: a part subscribes to the one thing it shows (a row to « is mine chosen », the
- * footer to the count), so choosing one item renders that row, the chips and the footer, not the other rows.
+ * The choices and the search live outside React state: a part subscribes to the one thing it shows (a row to « is mine
+ * chosen », the footer to the count), so choosing one item renders that row, the chips and the footer, not the other rows.
+ * The store also owns the search: the wait after typing, the request, its abort and the order of the answers, so what the
+ * list shows is always the answer of one query, and `query` (the box) and `asked` (the answer) tell when it is late.
  */
-export const createStore = (query = '') => {
-	let state: PanelState = { ...initial, query };
+export const createStore = () => {
+	let state: PanelState = initial;
 	const listeners = new Set<() => void>();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let controller: AbortController | undefined;
+	let token = 0;
 	const set = (patch: Partial<PanelState>) => {
 		state = { ...state, ...patch };
 		for (const listener of listeners) {
 			listener();
+		}
+	};
+
+	/** Nothing is waiting or on its way any more, and an answer that comes late is dropped. */
+	const stop = () => {
+		clearTimeout(timer);
+		controller?.abort();
+		controller = undefined;
+		token += 1;
+	};
+
+	const receive = (answer: AddPanelSearchResult, query: string) => {
+		const present = new Set(state.present);
+		for (const item of answer.items) {
+			if (item.present) {
+				present.add(item.id);
+			}
+		}
+		// Someone who is there is not a choice: out of the choices and the refusals at once, whatever search showed them.
+		const choices = without(state.choices, present);
+		const refusals = new Map([...state.refusals].filter(([id]) => !present.has(id)));
+		set({
+			items: marked(answer.items, present),
+			total: answer.total,
+			status: 'ready',
+			asked: query,
+			present,
+			choices,
+			refusals,
+			only: state.only && choices.size > 0,
+			result: refusals.size === 0 ? null : state.result,
+		});
+	};
+
+	const run = async (find: AddPanelSearch, query: string, quiet: boolean) => {
+		controller?.abort();
+		const mine = (token += 1);
+		const own = new AbortController();
+		controller = own;
+		try {
+			const answer = await find(query, { signal: own.signal });
+			if (mine === token) {
+				receive(answer, query);
+			}
+		} catch {
+			if (mine === token && !quiet) {
+				set({ status: 'error', asked: query });
+			}
 		}
 	};
 
@@ -64,12 +132,37 @@ export const createStore = (query = '') => {
 				listeners.delete(listener);
 			};
 		},
-		end: () => set({ ended: true }),
+		stop,
+		end: () => {
+			stop();
+			set({ ended: true });
+		},
 		revive: () => set({ ended: false }),
-		setQuery: (next: string) => set({ query: next, only: false }),
+		/** The panel opened: the first search, for the empty box. */
+		begin: (find: AddPanelSearch) => run(find, state.query, false),
+		/** « Try again »: the box's text again, with the skeleton meanwhile. */
+		retry: (find: AddPanelSearch) => {
+			set({ status: 'loading' });
+			return run(find, state.query, false);
+		},
+		/** After a save: the same query again, quietly, to refresh who is there and the total. */
+		refresh: (find: AddPanelSearch) => run(find, state.asked, true),
+		/** Typing: the box changes at once, the search follows once the typing has paused (at once for an empty box). */
+		type: (query: string, find: AddPanelSearch, wait: number) => {
+			set({ query, only: false });
+			stop();
+			if (query.trim() === state.asked.trim()) {
+				return;
+			}
+			if (query.trim() === '') {
+				void run(find, query, false);
+			} else {
+				timer = setTimeout(() => void run(find, query, false), wait);
+			}
+		},
 		setOnly: (only: boolean) => set({ only: only && state.choices.size > 0 }),
 		toggle: (item: AddPanelItem) => {
-			if (item.present || state.phase !== 'choosing') {
+			if (item.present || state.present.has(item.id) || state.phase !== 'choosing') {
 				return;
 			}
 			const choices = new Map(state.choices);
@@ -86,27 +179,22 @@ export const createStore = (query = '') => {
 				result: refusals.size === 0 ? null : state.result,
 			});
 		},
-		chooseAll: (items: readonly AddPanelItem[]) => {
+		chooseAll: () => {
 			const choices = new Map(state.choices);
-			for (const item of items) {
-				if (!item.present) {
+			for (const item of state.items) {
+				if (!item.present && !state.present.has(item.id)) {
 					choices.set(item.id, item);
 				}
 			}
 			set({ choices });
 		},
 		clear: () => set({ choices: new Map(), refusals: new Map(), only: false, result: null }),
-		/** Opens the confirmation when something is left to add; the ones that are there since are dropped from the choices. */
-		ask: (present: ReadonlySet<string>) => {
-			const choices = without(state.choices, present);
-			if (choices.size > 0) {
-				set({ choices, phase: 'confirming', failed: null, result: null });
-			}
-		},
+		/** Opens the confirmation when something is chosen. */
+		ask: () => state.choices.size > 0 && set({ phase: 'confirming', failed: null, result: null }),
 		back: () => state.phase === 'confirming' && set({ phase: 'choosing', failed: null }),
-		/** Closing was asked: with something to add it asks first and returns true. */
-		askToLeave: (present: ReadonlySet<string>) => {
-			const asked = liveOf(state.choices, present).length > 0;
+		/** Closing was asked: with something chosen it asks first and returns true. */
+		askToLeave: () => {
+			const asked = state.choices.size > 0;
 			if (asked) {
 				set({ leaving: true });
 			}
@@ -114,15 +202,12 @@ export const createStore = (query = '') => {
 		},
 		stay: () => set({ leaving: false }),
 		/**
-		 * Sends the choices in batches of `limit` at most, one after the other. What the server took leaves the choices; what it
-		 * refused stays, with its reason. Resolves with how many were added and whether nothing is left (the panel can close).
+		 * Sends the choices in batches of `limit` at most, one after the other. What the server took leaves the choices and
+		 * is marked as there; what it refused stays, with its reason. Resolves with how many were added and whether nothing
+		 * is left (the panel can close).
 		 */
-		save: async (
-			onSave: (batch: AddPanelItem[]) => Promise<AddPanelResult>,
-			limit: number | undefined,
-			present: ReadonlySet<string>,
-		) => {
-			const all = liveOf(state.choices, present);
+		save: async (onSave: (batch: AddPanelItem[]) => Promise<AddPanelResult>, limit: number | undefined) => {
+			const all = [...state.choices.values()];
 			const size = limit && limit > 0 ? Math.floor(limit) : Math.max(all.length, 1);
 			const taken = new Set<string>();
 			const refused = new Map<string, string>();
@@ -150,15 +235,19 @@ export const createStore = (query = '') => {
 			} catch {
 				failed = true;
 			}
-			const choices = without(without(state.choices, taken), present);
+			const present = new Set([...state.present, ...taken]);
+			const choices = without(state.choices, taken);
+			const items = marked(state.items, present);
 			if (!failed && choices.size === 0) {
-				// Everything went in: the panel closes (a new opening starts from a new store).
-				set({ phase: 'choosing' });
+				// Everything went in: the panel closes, and its closing clears it.
+				set({ phase: 'choosing', present, items });
 				return { added: taken.size, done: true };
 			}
 			set({
 				choices,
 				refusals: refused,
+				present,
+				items,
 				// What the server refused is what is left: show it, with its reasons.
 				only: !failed && refused.size > 0,
 				phase: failed ? 'confirming' : 'choosing',
