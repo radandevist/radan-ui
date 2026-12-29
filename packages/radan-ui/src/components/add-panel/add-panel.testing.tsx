@@ -94,6 +94,8 @@ type HostProps = Partial<
 	onOpenChange?: (open: boolean) => void;
 	/** An app that ignores `onOpenChange(false)`: the panel stays open. */
 	stayOpen?: boolean;
+	/** An app that closes the panel one task later (its state is in the URL). */
+	closeLater?: boolean;
 	highlight?: AddPanelListProps['highlight'];
 };
 
@@ -109,6 +111,7 @@ export const Host = ({
 	onChoicesChange,
 	onOpenChange,
 	stayOpen,
+	closeLater,
 	highlight,
 }: HostProps) => {
 	const [open, setOpen] = useState(false);
@@ -120,7 +123,9 @@ export const Host = ({
 			<AddPanel
 				open={open}
 				onOpenChange={(next) => {
-					if (!stayOpen || next) {
+					if (closeLater && !next) {
+						setTimeout(() => setOpen(false), 0);
+					} else if (!stayOpen || next) {
 						setOpen(next);
 					}
 					onOpenChange?.(next);

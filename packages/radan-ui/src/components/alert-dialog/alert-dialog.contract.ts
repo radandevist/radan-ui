@@ -9,6 +9,8 @@ export type AlertDialogProps = {
 	 * Ignore the `false` while something is saving: nothing closes then.
 	 */
 	onOpenChange: (open: boolean) => void;
+	/** Called when the window has finished opening (`true`) or leaving (`false`), animation included. */
+	onOpenChangeComplete?: (open: boolean) => void;
 	/** `AlertDialog.Content`. */
 	children: ReactNode;
 };
