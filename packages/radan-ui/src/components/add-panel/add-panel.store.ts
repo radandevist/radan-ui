@@ -217,7 +217,8 @@ export const createStore = () => {
 			settle(find, wait);
 		},
 		/** The confirmation is gone: after a full save, nobody just added stays chosen (the panel may be kept open). */
-		finishSave: () => state.saved && set({ choices: new Map(), refusals: new Map(), only: false, result: null, saved: false }),
+		finishSave: () =>
+			state.saved && set({ choices: new Map(), refusals: new Map(), only: false, result: null, saved: false }),
 		setOnly: (only: boolean) => set({ only: only && state.choices.size > 0 }),
 		toggle: (item: AddPanelItem) => {
 			if (item.present || state.present.has(item.id) || state.phase !== 'choosing') {
