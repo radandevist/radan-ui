@@ -21,7 +21,7 @@ export const groups: { title: string; words: string; items: string[] }[] = [
 	{
 		title: 'Actions and fields',
 		words: 'Buttons, text fields, numbers and sliders.',
-		items: ['Button', 'Input', 'Stepper', 'Slider'],
+		items: ['Button', 'Input', 'Chip', 'Stepper', 'Slider'],
 	},
 	{
 		title: 'Showing data',
@@ -36,8 +36,8 @@ export const groups: { title: string; words: string; items: string[] }[] = [
 	},
 	{
 		title: 'Opening and closing',
-		words: 'Sheets, folding rows and smooth reveals.',
-		items: ['Sheet', 'Disclosure', 'Collapse'],
+		words: 'Sheets, confirmations, the add panel, folding rows and smooth reveals.',
+		items: ['Sheet', 'AlertDialog', 'AddPanel', 'Disclosure', 'Collapse'],
 	},
 	{
 		title: 'Loading',
@@ -51,7 +51,10 @@ export const sectionOf = (slug: string) => (slug.startsWith('components/') ? 'Co
 
 /** The lead of a page that says one thing per platform. `web` is the description of its MDX file (checked by `check:output`). */
 export const leads = new Map([
-	['install', { web: 'For a React 19 app with Tailwind CSS 4.', native: 'For an Expo app with NativeWind 5.' }],
+	[
+		'install',
+		{ web: 'For a React 19.2 or later app with Tailwind CSS 4.', native: 'For an Expo app with NativeWind 5.' },
+	],
 ]);
 
 export const slugOf = (name: string) => kebab(name.replace('TanStack adapter', 'tanstack-router'));

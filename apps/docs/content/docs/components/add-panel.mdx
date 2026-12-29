@@ -1,0 +1,53 @@
+---
+title: AddPanel
+description: A drawer to add things to the page, with a search, the choices as chips, a plain list and a confirmation.
+types: AddPanelProps, AddPanelContentProps as AddPanel.Content, AddPanelHeaderProps as AddPanel.Header, AddPanelTextProps as AddPanel.Title, AddPanelSearchProps as AddPanel.Search, AddPanelRefusedProps as AddPanel.Refused, AddPanelChosenProps as AddPanel.Chosen, AddPanelListProps as AddPanel.List, AddPanelStateProps as AddPanel.List.Empty, AddPanelClearSearchProps as AddPanel.List.ClearSearch, AddPanelRetryProps as AddPanel.List.Retry, AddPanelFooterProps as AddPanel.Footer, AddPanelConfirmProps as AddPanel.Confirm, AddPanelSkeletonProps as AddPanel.Skeleton
+---
+
+Use it when a page gets more rows: members of a role, roles of a member, organisations, accounts. A button in the page header opens it. It is a right drawer from 768 px and a bottom sheet below. It holds the whole flow, so no app writes it again. The word « person » is nowhere in it: your icons and your words say what is added.
+
+<Notice level="warning" title="Never a table, never a checkbox">
+	The list is plain rows with an icon button at the end of each one. A table, or a list of checkboxes or switches, is
+	not part of this pattern.
+</Notice>
+
+The app gives one thing for the data: `search`, a function that answers a query with `{ items, total }`. The panel owns everything around it, so the items, the total, the loading, the error and the search box cannot be out of step: it asks `search('')` when it opens, `search(text)` once the typing has paused (`debounce`, 300 ms by default), again after a save, and on « Try again », it aborts the search that a newer one replaces, and it never shows the answer of an old search. The app also gives who is already there (`present`), the words, and what to do on save. The panel gives the choices and keeps them across searches, shows them on ONE line (« +98 » shows only the choices), saves in batches of `limit`, and keeps the refused ones chosen with their reason. Nothing is saved before the confirmation.
+
+<Notice level="note" title="Typing never waits on the list">
+	Until the answer to the box is there, the list is dimmed and cannot be used, and « Choose all » is off. An error comes
+	with its retry (`AddPanel.List.Retry`) whatever else is waiting. Choosing one item renders that row, the chips and the
+	footer, not the other rows. Rows are kept as the answer gave them: build the items, pictures included, inside
+	`search`, once per answer (the usual way), and a render of your app or a keystroke renders no row. The matched text is
+	highlighted; give `highlight` to change it.
+</Notice>
+
+<Notice level="note" title="With a cache such as TanStack Query">
+	Call the cache from `search` and invalidate in `onSaved`, which runs before the panel searches again, or the refresh
+	reads the cache (code below). `fetchQuery` takes no signal: leave `signal` unused (a late answer is dropped and stays
+	in the cache), or call `cancelQueries` when it aborts to stop the request. Prefetching the first search before the
+	panel opens shows the first rows without a loading frame.
+</Notice>
+
+```tsx
+search={async (q) => {
+  const { rows, total } = await qc.fetchQuery(membersQuery(q));
+  return { items: rows.map(toItem), total };
+}}
+onSaved={() => void qc.invalidateQueries({ queryKey: ['members', roleId] })}
+```
+
+<Notice level="note" title="The list does not follow your data while it is open">
+	Giving a new `search` function does not search again, so one rebuilt at each render makes no loop. The total, and who
+	is there, change at the next search: the typing, « Try again » or a save. React 19.2 or later is needed.
+</Notice>
+
+<Notice level="note" title="Leaving with choices asks first">
+	Escape, the backdrop, Cancel, the cross and a swipe ask « Leave without adding? » when choices are not saved (the
+	words are those of `AddPanel.Confirm`). With nothing chosen, or after a save that took everyone, they close at once;
+	with refused people still chosen, they ask. `onChoicesChange` gives your app the number of choices (0 when the panel
+	closes), to guard its own links.
+</Notice>
+
+The cases the rule asks for (0, 1, 3, 100 and 250 items, long names, loading, error, a save partly refused, a server limit) are on the `add-panel` page of the library's catalogue, and measured by its Playwright spec.
+
+<Playground of="add-panel" />

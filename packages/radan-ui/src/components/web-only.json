@@ -6,5 +6,17 @@
 	"data-table": {
 		"reason": "The list table is a web desktop layout (sticky header, sideways scroll, hover); the phone shows the caller's cards",
 		"issue": "https://github.com/radandevist/radan-ui/issues/96"
+	},
+	"add-panel": {
+		"reason": "Built on web dialogs and a right drawer from md; a native bottom sheet with the same flow follows the phone app work",
+		"issue": "https://github.com/radandevist/radan-ui/issues/198"
+	},
+	"alert-dialog": {
+		"reason": "A web confirmation window on Base UI; the native one is a Modal with the same parts, with the native add panel",
+		"issue": "https://github.com/radandevist/radan-ui/issues/198"
+	},
+	"chip": {
+		"reason": "A web button pill; the native one comes with the native add panel",
+		"issue": "https://github.com/radandevist/radan-ui/issues/198"
 	}
 }
