@@ -1218,3 +1218,16 @@ test('a request answered by « Stay » twice (double click) answers once', async
 	fireEvent.click(stay);
 	expect(spies.stay).toHaveBeenCalledTimes(1);
 });
+
+test('« Leave » ignored by the application: the next Escape asks again', async () => {
+	render(<Host stayOpen />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog', { name: 'Add members' });
+	await vi.waitFor(() => expect(screen.queryByText('Loading')).toBeNull());
+	fireEvent.click(row('Person 0'));
+	fireEvent.keyDown(screen.getByRole('dialog', { name: 'Add members' }), { key: 'Escape' });
+	fireEvent.click(within(await warn('Leave without adding?')).getByRole('button', { name: 'Leave' }));
+	await new Promise((done) => setTimeout(done, 100));
+	fireEvent.keyDown(screen.getByRole('dialog', { name: 'Add members' }), { key: 'Escape' });
+	await warn('Leave without adding?');
+});

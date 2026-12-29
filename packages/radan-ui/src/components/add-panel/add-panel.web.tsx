@@ -55,7 +55,7 @@ const AddPanelSession = ({
 	const answerLeave = useEffectEvent(() => {
 		if (store.get().phase === 'saving') {
 			leaveRequest?.onStay();
-		} else if (!store.askToLeave()) {
+		} else if (!store.askToLeave(true)) {
 			leaveRequest?.onLeave();
 		}
 	});

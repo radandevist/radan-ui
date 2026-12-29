@@ -260,13 +260,20 @@ export const createStore = () => {
 			}
 		},
 		/** Opens the confirmation when something is chosen. */
-		ask: () =>
-			state.phase === 'choosing' && state.choices.size > 0 && set({ phase: 'confirming', failed: null, result: null }),
+		ask: () => {
+			accepted = false;
+			if (state.phase === 'choosing' && state.choices.size > 0) {
+				set({ phase: 'confirming', failed: null, result: null });
+			}
+		},
 		back: () => state.phase === 'confirming' && set({ phase: 'choosing', failed: null }),
 		/** Closing was asked: with something chosen it asks first and returns true. */
-		askToLeave: () => {
+		askToLeave: (fromRequest = false) => {
+			// « Leave » accepted is used once, and only by the router's request that follows it; any other close asks again.
+			const skip = fromRequest && accepted;
+			accepted = false;
 			// Once everyone is saved there is nothing to lose: it closes without a question.
-			const asked = !accepted && state.phase !== 'saved' && state.choices.size > 0;
+			const asked = !skip && state.phase !== 'saved' && state.choices.size > 0;
 			if (asked) {
 				set({ leaving: true });
 			}
