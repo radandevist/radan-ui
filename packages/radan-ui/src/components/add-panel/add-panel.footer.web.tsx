@@ -99,7 +99,7 @@ export const AddPanelConfirm = ({
 					<AlertDialog.Title>{title(count)}</AlertDialog.Title>
 					<AlertDialog.Description>{description(count)}</AlertDialog.Description>
 					<AlertDialog.Body className={count > 4 ? undefined : 'border-transparent'}>
-						<ul className="grid gap-2.5">
+						<ul className="grid grid-cols-1 gap-2.5">
 							{choices.map((item) => (
 								<li key={item.id} className={rowClass}>
 									{item.picture !== undefined && (

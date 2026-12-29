@@ -117,7 +117,7 @@ export type AddPanelSearchProps = {
  * « Remove all ». The panel never grows with the choice.
  */
 export type AddPanelChosenProps = {
-	/** The accessible name of one chip: « Remove Mia Dupont ». */
+	/** The accessible name of one chip: « Remove Mia Dupont ». The panel adds the item's `detail` after it (« Remove Mia Dupont, mia@example.com »), so do not put it in yours. A chip shows the detail instead of the name when two chosen items have the same name. */
 	removeLabel: (item: AddPanelItem) => string;
 	/** The accessible name of « +98 » after its text, which shows only the choices in the list and back: « Show my choices » gives « +98 Show my choices ». */
 	showLabel: string;

@@ -46,13 +46,13 @@ const icons = {
 	present: path(`${head} M6 21v-2a4 4 0 0 1 4 -4h4 M15 19l2 2l4 -4`),
 };
 
-const person = (index: number, long: boolean): AddPanelItem => {
-	const name = `${first[index % 20]} ${last[(index * 7 + Math.floor(index / 20)) % 12]}`;
+const person = (index: number, long: boolean, twin = false): AddPanelItem => {
+	const name = twin ? 'Amelie Lefebvre' : `${first[index % 20]} ${last[(index * 7 + Math.floor(index / 20)) % 12]}`;
 	const full = long ? `${name} de la Rochefoucauld-Montmorency-Beauvau-Craon ${index}` : name;
 	return {
 		id: `p${index}`,
 		name: full,
-		detail: `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
+		detail: twin ? `amelie${index}@mail.mg` : `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
 		picture: (
 			<span
 				className="grid size-8 place-items-center text-[11px] font-bold text-white"

@@ -53,9 +53,6 @@ const RowView = ({ item, icons, label, removes, matched, highlight }: RowProps) 
 				aria-label={label}
 				aria-describedby={reason === undefined ? undefined : reasonId}
 				onClick={(event) => {
-					if (!store.press(item, event.detail)) {
-						return;
-					}
 					if (removes) {
 						focusAround(event.currentTarget.parentElement!);
 					}

@@ -1023,10 +1023,11 @@ test('same names: chosen from two searches, the chips also show the detail; the 
 	await vi.waitFor(() => expect(row('Amelie Lefebvre').textContent).toContain('amelie.two'));
 	fireEvent.click(row('Amelie Lefebvre'));
 	chips = screen.getAllByRole('button', { name: /^Remove / });
+	// The detail takes the place of the name: it is what tells them apart on the screen.
 	expect(chips.map((chip) => chip.textContent)).toEqual([
 		'Hugo Simon',
-		'Amelie Lefebvre · amelie.one@example.com',
-		'Amelie Lefebvre · amelie.two@example.com',
+		'amelie.one@example.com',
+		'amelie.two@example.com',
 	]);
 	type('three');
 	await vi.waitFor(() => expect(row('Amelie Lefebvre').textContent).toContain('amelie.three'));
@@ -1035,8 +1036,27 @@ test('same names: chosen from two searches, the chips also show the detail; the 
 	const shown = screen.getAllByRole('button', { name: /^Remove Amelie/ });
 	expect(shown.length).toBeGreaterThanOrEqual(1);
 	for (const chip of shown) {
-		expect(chip.textContent).toMatch(/ · amelie\.\w+@example\.com$/);
+		expect(chip.textContent).toMatch(/^amelie\.\w+@example\.com$/);
+		expect(chip.getAttribute('aria-label')).toContain('Amelie Lefebvre');
 	}
 	// Rows are unchanged: the name, with the e-mail on its own line.
 	expect(row('Amelie Lefebvre').textContent).toMatch(/^Amelie Lefebvreamelie\.three@example\.com/);
+});
+
+test('one guard for the whole panel: the second click of a double click on another button does nothing', async () => {
+	await open({ items: people(8) });
+	// « Choose all » under the second click of a double click on the first row.
+	fireEvent.click(row('Person 0'), { detail: 1 });
+	fireEvent.click(screen.getByRole('button', { name: 'Choose all' }), { detail: 2 });
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+	// The same on a chip: the chip that takes the place of the removed one is not removed too.
+	fireEvent.click(row('Person 2'), { detail: 1 });
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 0,/ }), { detail: 1 });
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 2,/ }), { detail: 2 });
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+	// Two separate quick clicks (detail 1 each) and the keyboard (detail 0) count.
+	fireEvent.click(row('Person 4'), { detail: 1 });
+	fireEvent.click(row('Person 5'), { detail: 1 });
+	fireEvent.click(row('Person 6'), { detail: 0 });
+	expect(screen.getByRole('button', { name: 'Add 4 people' })).toBeTruthy();
 });

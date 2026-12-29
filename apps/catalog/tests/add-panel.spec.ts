@@ -371,26 +371,99 @@ for (const width of [390, 320]) {
 	});
 }
 
-test('a very long name takes its share only: each chip is readable and none is crushed', async ({ page }) => {
+const cut = (label: Locator) => label.evaluate((el) => el.scrollWidth > el.clientWidth);
+const chipsOf = (panel: Locator) => panel.locator('[data-slot=chip]').filter({ hasNotText: /^\+\d+$/ });
+
+for (const width of [390, 320]) {
+	test(`${width} px: a short name alone in the line is read whole`, async ({ page }) => {
+		const panel = await open(page, 'many', { width, height: 844 });
+		for (const index of [0, 1]) {
+			await rows(page).nth(index).click();
+			expect(await cut(chipsOf(panel).last().locator('span').first())).toBe(false);
+		}
+	});
+}
+
+test('a very long name takes its share only: the line is divided by the chips shown and nobody is crushed', async ({ page }) => {
 	const panel = await open(page, 'long');
 	// Two short names and one far longer than the room: the long one takes its share only.
 	for (const index of [0, 1, 2]) {
 		await rows(page).nth(index).click();
 	}
-	const chips = panel.locator('[data-slot=chip]').filter({ hasNotText: /^\+\d+$/ });
+	const chips = chipsOf(panel);
 	const line = await box(chips.first().locator('..'));
 	const count = await chips.count();
-	expect(count).toBeGreaterThanOrEqual(2);
+	expect(count).toBe(3);
 	for (let index = 0; index < count; index++) {
 		const chip = await box(chips.nth(index));
-		expect(chip.width).toBeGreaterThanOrEqual(72);
-		// A short name is read whole: only the long one is cut.
-		const label = chips.nth(index).locator('span').first();
+		expect(chip.width).toBeLessThanOrEqual(line.width / count + 1);
+		expect(chip.x + chip.width).toBeLessThanOrEqual(line.x + line.width + 1);
 		const text = (await chips.nth(index).textContent()) ?? '';
 		if (!text.includes('Rochefoucauld')) {
-			expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+			expect(await cut(chips.nth(index).locator('span').first())).toBe(false);
 		}
-		expect(chip.width).toBeLessThanOrEqual(line.width * 0.4);
-		expect(chip.x + chip.width).toBeLessThanOrEqual(line.x + line.width + 1);
 	}
 });
+
+for (const [name, size] of [
+	['1920', { width: 1920, height: 1080 }],
+	['390', phone],
+] as const) {
+	test(`${name}: people with the same name are told apart by what is VISIBLE in their chips`, async ({ page }) => {
+		const panel = await open(page, 'long', size);
+		for (const index of [5, 6, 7]) {
+			await rows(page).nth(index).click();
+		}
+		const chips = chipsOf(panel);
+		const shown = await chips.count();
+		expect(shown).toBeGreaterThanOrEqual(2);
+		const texts: string[] = [];
+		for (let index = 0; index < shown; index++) {
+			const label = chips.nth(index).locator('span').first();
+			expect(await cut(label)).toBe(false);
+			texts.push(await label.evaluate((el) => (el as HTMLElement).innerText));
+		}
+		expect(new Set(texts).size).toBe(shown);
+		for (const text of texts) {
+			expect(text).toMatch(/^amelie\d@mail\.mg$/);
+		}
+		// The name is still in the accessible name.
+		expect(await chips.first().getAttribute('aria-label')).toContain('Amelie Lefebvre');
+	});
+}
+
+test('a double click on the first row, on « Choose all » and on a chip chooses and removes only what was pointed at', async ({ page }) => {
+	const panel = await open(page, 'many');
+	const target = await box(rows(page).first());
+	// The first choice moves the list 44 px: the second click of a double click lands on « Choose all ».
+	await page.mouse.dblclick(target.x + target.width - 30, target.y + 12);
+	await expect(panel.getByRole('button', { name: /^Add 1 person/ })).toBeVisible();
+	await rows(page).nth(1).click();
+	await expect(panel.getByRole('button', { name: /^Add 2 people/ })).toBeVisible();
+	const chip = chipsOf(panel).first();
+	const place = await box(chip);
+	await page.mouse.dblclick(place.x + place.width / 2, place.y + place.height / 2);
+	await expect(panel.getByRole('button', { name: /^Add 1 person/ })).toBeVisible();
+});
+
+for (const [name, size] of [
+	['1920', { width: 1920, height: 1080 }],
+	['390', phone],
+] as const) {
+	test(`${name}: the confirmation cuts a long name with an ellipsis and never scrolls sideways`, async ({ page }) => {
+		const panel = await open(page, 'long', size);
+		for (const index of [2, 5, 6]) {
+			await rows(page).nth(index).click();
+		}
+		await panel.getByRole('button', { name: /^Add \d+ people/ }).click();
+		const list = page.getByRole('alertdialog').locator('ul');
+		await expect(list).toBeVisible();
+		expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		const ellipsis = await page
+			.getByRole('alertdialog')
+			.getByText(/Rochefoucauld/)
+			.first()
+			.evaluate((el) => getComputedStyle(el).textOverflow);
+		expect(ellipsis).toBe('ellipsis');
+	});
+}
