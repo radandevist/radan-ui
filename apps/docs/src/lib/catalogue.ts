@@ -21,7 +21,7 @@ export const groups: { title: string; words: string; items: string[] }[] = [
 	{
 		title: 'Actions and fields',
 		words: 'Buttons, text fields, numbers and sliders.',
-		items: ['Button', 'Input', 'Stepper', 'Slider'],
+		items: ['Button', 'Input', 'Chip', 'Stepper', 'Slider'],
 	},
 	{
 		title: 'Showing data',
@@ -36,8 +36,8 @@ export const groups: { title: string; words: string; items: string[] }[] = [
 	},
 	{
 		title: 'Opening and closing',
-		words: 'Sheets, folding rows and smooth reveals.',
-		items: ['Sheet', 'Disclosure', 'Collapse'],
+		words: 'Sheets, confirmations, the add panel, folding rows and smooth reveals.',
+		items: ['Sheet', 'AlertDialog', 'AddPanel', 'Disclosure', 'Collapse'],
 	},
 	{
 		title: 'Loading',

@@ -21,5 +21,22 @@
 	{ "path": ["dist/web/collapse.js", "dist/web/_chunks/collapse.web-*.js"], "limit": "1.5 kB" },
 	{ "path": "dist/web/toast.js", "limit": "4 kB" },
 	{ "path": "dist/web/tabs.js", "limit": "3.5 kB" },
-	{ "path": "dist/web/stepper.js", "limit": "5 kB" }
+	{ "path": "dist/web/stepper.js", "limit": "5 kB" },
+	{
+		"name": "add-panel.js with every chunk it imports (the panel, its confirmation window, chips, button, callout, skeleton bones and the sheet's drag)",
+		"path": [
+			"dist/web/add-panel.js",
+			"dist/web/_chunks/alert-dialog.web-*.js",
+			"dist/web/_chunks/chip.web-*.js",
+			"dist/web/_chunks/button.web-*.js",
+			"dist/web/_chunks/callout.web-*.js",
+			"dist/web/_chunks/sheet.drag-*.js",
+			"dist/web/_chunks/input.variants-*.js",
+			"dist/web/_chunks/bone-text-line.web-*.js",
+			"dist/web/_chunks/bone-region.web-*.js",
+			"dist/web/_chunks/bone.web-*.js",
+			"dist/web/_chunks/cn-*.js"
+		],
+		"limit": "13 kB"
+	}
 ]

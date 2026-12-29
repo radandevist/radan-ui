@@ -1,0 +1,102 @@
+import { type ReactNode, useState } from 'react';
+
+// jsdom has no `scrollTo` on elements; the panel brings its list back to the top on a new search.
+Element.prototype.scrollTo ??= () => {};
+
+import { AddPanel, type AddPanelItem, type AddPanelProps } from './add-panel.web';
+
+/** The panel with English words, for the tests: the library has no words of its own. */
+export const people = (count: number): AddPanelItem[] =>
+	Array.from({ length: count }, (_, index) => ({
+		id: `p${index}`,
+		name: `Person ${index}`,
+		detail: `person${index}@example.com`,
+		present: index === 1,
+	}));
+
+const icons = { add: <b>+</b>, remove: <b>-</b>, present: <b>ok</b> };
+const plural = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+
+export const Words = ({ extra }: { extra?: ReactNode }) => (
+	<AddPanel.Content>
+		<AddPanel.Header closeLabel="Close">
+			<AddPanel.Title>Add members</AddPanel.Title>
+			<AddPanel.Description>Choose who gets the role.</AddPanel.Description>
+		</AddPanel.Header>
+		<AddPanel.Search label="Search people" placeholder="Search" clearLabel="Clear" />
+		<AddPanel.Refused label="Warning" message={(added, refused) => `${added} added, ${refused} refused`} />
+		<AddPanel.Chosen
+			removeLabel={(item) => `Remove ${item.name}`}
+			showLabel="Show my choices"
+			clearLabel="Remove all"
+			announce={(n) => `${plural(n)} chosen`}
+		/>
+		<AddPanel.List
+			icons={icons}
+			itemLabel={(item, present) => (present ? `${item.name}, already there` : item.name)}
+			caption={(shown, total) => `First ${shown} of ${total}`}
+			resultsCaption={(found) => `${found} found`}
+			choicesCaption="My choices"
+			chooseAllLabel="Choose all"
+			backLabel="Back to the list"
+			moreHint={(rest) => `Search to find the other ${rest}`}
+			loadingLabel="Loading"
+		>
+			<AddPanel.List.Empty>Nobody to add</AddPanel.List.Empty>
+			<AddPanel.List.NoResult>No one found</AddPanel.List.NoResult>
+			<AddPanel.List.Failed>Search failed</AddPanel.List.Failed>
+		</AddPanel.List>
+		<AddPanel.Footer cancelLabel="Cancel" addLabel={(n) => (n === 0 ? 'Add' : `Add ${plural(n)}`)} />
+		<AddPanel.Confirm
+			title={(n) => `Add ${plural(n)}?`}
+			description={() => 'They get the role at once.'}
+			backLabel="Back"
+			confirmLabel={(n) => `Confirm ${plural(n)}`}
+			failedMessage="Nothing was saved."
+		/>
+		{extra}
+	</AddPanel.Content>
+);
+
+type HostProps = Partial<
+	Pick<AddPanelProps, 'items' | 'total' | 'status' | 'limit' | 'onSave' | 'onSaved' | 'onSearchChange'>
+> & {
+	onOpenChange?: (open: boolean) => void;
+};
+
+/** An application: it keeps `open`, and opens from its own button. */
+export const Host = ({
+	items = people(5),
+	total,
+	status,
+	limit,
+	onSave,
+	onSaved,
+	onSearchChange,
+	onOpenChange,
+}: HostProps) => {
+	const [open, setOpen] = useState(false);
+	return (
+		<>
+			<button type="button" onClick={() => setOpen(true)}>
+				Open
+			</button>
+			<AddPanel
+				open={open}
+				onOpenChange={(next) => {
+					setOpen(next);
+					onOpenChange?.(next);
+				}}
+				items={items}
+				total={total ?? items.length}
+				status={status}
+				limit={limit}
+				onSave={onSave ?? (async () => undefined)}
+				onSaved={onSaved}
+				onSearchChange={onSearchChange}
+			>
+				<Words />
+			</AddPanel>
+		</>
+	);
+};

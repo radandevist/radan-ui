@@ -1,0 +1,28 @@
+---
+title: AlertDialog
+description: A short window that asks one question and holds the page until it is answered.
+types: AlertDialogProps, AlertDialogContentProps as AlertDialog.Content, AlertDialogTitleProps as AlertDialog.Title, AlertDialogDescriptionProps as AlertDialog.Description, AlertDialogBodyProps as AlertDialog.Body, AlertDialogActionsProps as AlertDialog.Actions, AlertDialogCloseProps as AlertDialog.Close
+---
+
+Use it for a confirmation only: delete, discard, add these 99 people. A form is a drawer, never this window.
+
+<Notice level="note" title="It keeps its size">
+	A long body scrolls inside the window and the buttons stay in sight. Put the figure that matters in the title and on
+	the main button, never in the height.
+</Notice>
+
+```tsx
+import { AlertDialog } from '@radandevist/radan-ui/alert-dialog';
+
+<AlertDialog open={open} onOpenChange={setOpen}>
+	<AlertDialog.Content>
+		<AlertDialog.Title>Add 99 people?</AlertDialog.Title>
+		<AlertDialog.Description>They get the role at once.</AlertDialog.Description>
+		<AlertDialog.Body>{names}</AlertDialog.Body>
+		<AlertDialog.Actions>
+			<AlertDialog.Close render={<Button variant="outline" />}>Back</AlertDialog.Close>
+			<Button onPress={save}>Add 99 people</Button>
+		</AlertDialog.Actions>
+	</AlertDialog.Content>
+</AlertDialog>;
+```

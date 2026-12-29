@@ -1,0 +1,241 @@
+import { AddPanel, type AddPanelItem } from '@radandevist/radan-ui/add-panel';
+import { Button } from '@radandevist/radan-ui/button';
+import { useState } from 'react';
+
+// One panel on a made-up server: it searches, cuts to the first 100 and answers a save after a short wait.
+export type Scenario = {
+	id: string;
+	label: string;
+	/** How many exist on the server. */
+	count: number;
+	status?: 'ready' | 'loading' | 'error';
+	/** The server refuses every 7th item of a save. */
+	refuses?: boolean;
+	limit?: number;
+	/** Names far longer than the room. */
+	long?: boolean;
+};
+
+const first =
+	'Mia Hugo Camille Jean Lina Paul Sarah Noé Emma Louis Alice Tom Inès Marc Zoé Adam Léa Yanis Rose Victor'.split(' ');
+const last = 'Dupont Martin Bernard Petit Robert Moreau Laurent Simon Michel Garcia Roux Fontaine'.split(' ');
+const tints = ['#be123c', '#c2410c', '#0f766e', '#0369a1', '#6d28d9', '#a21caf', '#166534'];
+const fold = (text: string) =>
+	text
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase();
+const path = (d: string) => (
+	<svg
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		strokeWidth={1.8}
+		strokeLinecap="round"
+		strokeLinejoin="round"
+	>
+		<path d={d} />
+	</svg>
+);
+const head = 'M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0';
+const icons = {
+	add: path(`${head} M16 19h6 M19 16v6 M6 21v-2a4 4 0 0 1 4 -4h4`),
+	remove: path(`${head} M6 21v-2a4 4 0 0 1 4 -4h4c.348 0 .686 .045 1.009 .128 M16 19h6`),
+	present: path(`${head} M6 21v-2a4 4 0 0 1 4 -4h4 M15 19l2 2l4 -4`),
+};
+
+const person = (index: number, long: boolean): AddPanelItem => {
+	const name = `${first[index % 20]} ${last[(index * 7 + Math.floor(index / 20)) % 12]}`;
+	const full = long ? `${name} de la Rochefoucauld-Montmorency-Beauvau-Craon ${index}` : name;
+	return {
+		id: `p${index}`,
+		name: full,
+		detail: `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
+		picture: (
+			<span
+				className="grid size-8 place-items-center text-[11px] font-bold text-white"
+				style={{ background: tints[index % 7] }}
+			>
+				{name
+					.split(' ')
+					.map((word) => word[0])
+					.join('')}
+			</span>
+		),
+		present: index === 3 || index === 8,
+	};
+};
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The words of the demo. The library has none: `?lang=fr` shows the same panel in French (the captures of the pull request).
+const en = {
+	plural: (count: number) => `${count} ${count === 1 ? 'person' : 'people'}`,
+	added: (count: number) => `${count} ${count === 1 ? 'person' : 'people'}`,
+	title: 'Add members',
+	description: 'Choose the people who receive the Editor role.',
+	close: 'Close',
+	search: 'Search a person',
+	placeholder: 'Search by name or e-mail…',
+	clear: 'Clear',
+	warning: 'Warning',
+	refused: (added: number, refused: number) => `${added} added, ${refused} refused. They stay chosen.`,
+	remove: (name: string) => `Remove ${name}`,
+	show: 'Show my choices',
+	removeAll: 'Remove all',
+	itemLabel: (name: string, present: boolean) => (present ? `${name}, already has this role` : name),
+	caption: (shown: number, total: number) => (total > shown ? `First ${shown} people out of ${total}` : `${total} people`),
+	found: (found: number) => `${found} ${found === 1 ? 'person' : 'people'} found`,
+	mine: 'My choices',
+	chooseAll: 'Choose all',
+	back: 'Back to the list',
+	more: (rest: number) => `Search a name to find the other ${rest}.`,
+	loading: 'Loading people',
+	emptyTitle: 'Nobody to add',
+	empty: 'Everyone already has this role.',
+	noneTitle: 'No person found',
+	none: 'Check the name or the e-mail address.',
+	failedTitle: 'The search failed',
+	failed: 'Check the connection and try again.',
+	cancel: 'Cancel',
+	add: 'Add',
+	confirmTitle: (count: number) => `Give the Editor role to ${count} ${count === 1 ? 'person' : 'people'}?`,
+	confirmText: (count: number) =>
+		count > 1 ? 'They will have the rights of this role at once.' : 'This person will have the rights of this role at once.',
+	confirmBack: 'Back',
+	saveFailed: 'Nothing could be saved. Try again.',
+	reason: 'Already invited to another organisation',
+	batches: 'Batches sent',
+};
+const fr: typeof en = {
+	plural: (count) => `${count} personne${count > 1 ? 's' : ''}`,
+	added: (count) => `${count} personne${count > 1 ? 's' : ''}`,
+	title: 'Ajouter des membres',
+	description: 'Choisis les personnes qui reçoivent le rôle Éditeur.',
+	close: 'Fermer',
+	search: 'Rechercher une personne',
+	placeholder: 'Rechercher par nom ou e-mail…',
+	clear: 'Effacer',
+	warning: 'Attention',
+	refused: (added, refused) =>
+		`${added} personne${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}, ${refused} refusée${refused > 1 ? 's' : ''}. Elles restent choisies.`,
+	remove: (name) => `Retirer ${name}`,
+	show: 'Voir mes choix',
+	removeAll: 'Tout enlever',
+	itemLabel: (name, present) => (present ? `${name}, a déjà ce rôle` : name),
+	caption: (shown, total) => (total > shown ? `${shown} premières personnes sur ${total}` : `${total} personnes`),
+	found: (found) => `${found} personne${found > 1 ? 's' : ''} trouvée${found > 1 ? 's' : ''}`,
+	mine: 'Mes choix',
+	chooseAll: 'Tout choisir',
+	back: 'Revenir à la liste',
+	more: (rest) => `Cherche un nom pour trouver les ${rest} autres.`,
+	loading: 'Chargement des personnes',
+	emptyTitle: 'Personne à ajouter',
+	empty: 'Tout le monde a déjà ce rôle.',
+	noneTitle: 'Aucune personne trouvée',
+	none: "Vérifie le nom ou l'adresse e-mail.",
+	failedTitle: 'La recherche a échoué',
+	failed: 'Vérifie la connexion et réessaie.',
+	cancel: 'Annuler',
+	add: 'Ajouter',
+	confirmTitle: (count) => `Donner le rôle Éditeur à ${count} personne${count > 1 ? 's' : ''} ?`,
+	confirmText: (count) =>
+		count > 1 ? 'Elles auront tout de suite les droits de ce rôle.' : 'Cette personne aura tout de suite les droits de ce rôle.',
+	confirmBack: 'Revenir',
+	saveFailed: "Rien n'a pu être enregistré. Réessaie.",
+	reason: 'Déjà invitée dans une autre organisation',
+	batches: 'Lots envoyés',
+};
+const words = new URLSearchParams(location.search).get('lang') === 'fr' ? fr : en;
+
+/** The panel's parts, with the words of the demo. */
+const Words = () => (
+	<AddPanel.Content>
+		<AddPanel.Header closeLabel={words.close}>
+			<AddPanel.Title>{words.title}</AddPanel.Title>
+			<AddPanel.Description>{words.description}</AddPanel.Description>
+		</AddPanel.Header>
+		<AddPanel.Search label={words.search} placeholder={words.placeholder} clearLabel={words.clear} />
+		<AddPanel.Refused label={words.warning} message={words.refused} />
+		<AddPanel.Chosen
+			removeLabel={(item) => words.remove(item.name)}
+			showLabel={words.show}
+			clearLabel={words.removeAll}
+			announce={(count) => (count === 0 ? '' : `${words.plural(count)}`)}
+		/>
+		<AddPanel.List
+			icons={icons}
+			itemLabel={(item, present) => words.itemLabel(item.name, present)}
+			caption={words.caption}
+			resultsCaption={words.found}
+			choicesCaption={words.mine}
+			chooseAllLabel={words.chooseAll}
+			backLabel={words.back}
+			moreHint={words.more}
+			loadingLabel={words.loading}
+		>
+			<AddPanel.List.Empty>
+				<strong className="text-base text-foreground">{words.emptyTitle}</strong>
+				{words.empty}
+			</AddPanel.List.Empty>
+			<AddPanel.List.NoResult>
+				<strong className="text-base text-foreground">{words.noneTitle}</strong>
+				{words.none}
+			</AddPanel.List.NoResult>
+			<AddPanel.List.Failed>
+				<strong className="text-base text-foreground">{words.failedTitle}</strong>
+				{words.failed}
+			</AddPanel.List.Failed>
+		</AddPanel.List>
+		<AddPanel.Footer cancelLabel={words.cancel} addLabel={(count) => (count === 0 ? words.add : `${words.add} ${words.plural(count)}`)} />
+		<AddPanel.Confirm
+			title={words.confirmTitle}
+			description={words.confirmText}
+			backLabel={words.confirmBack}
+			confirmLabel={(count) => `${words.add} ${words.plural(count)}`}
+			failedMessage={words.saveFailed}
+		/>
+	</AddPanel.Content>
+);
+
+export const Demo = ({ scenario }: { scenario: Scenario }) => {
+	const [open, setOpen] = useState(false);
+	const [query, setQuery] = useState('');
+	const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
+	const [batches, setBatches] = useState<number[]>([]);
+	const all = Array.from({ length: scenario.count }, (_, index) => person(index, scenario.long === true));
+	const key = fold(query.trim());
+	const matches = all.filter((item) => !key || fold(`${item.name} ${item.detail}`).includes(key));
+	const items = matches.slice(0, 100).map((item) => ({ ...item, present: item.present || added.has(item.id) }));
+	return (
+		<div data-demo={scenario.id}>
+			<Button variant="outline" onPress={() => setOpen(true)}>
+				{scenario.label}
+			</Button>
+			{batches.length > 0 && <p className="mt-1 text-xs text-muted-foreground">{words.batches}: {batches.join(' + ')}</p>}
+			<AddPanel
+				open={open}
+				onOpenChange={setOpen}
+				items={items}
+				total={matches.length}
+				status={scenario.status}
+				limit={scenario.limit}
+				onSearchChange={setQuery}
+				onSave={async (batch) => {
+					await wait(700);
+					setBatches((so) => [...so, batch.length]);
+					const refused = scenario.refuses ? batch.filter((_, index) => index % 7 === 3) : [];
+					const refusedIds = new Set(refused.map((item) => item.id));
+					setAdded(
+						(so) => new Set([...so, ...batch.filter((item) => !refusedIds.has(item.id)).map((item) => item.id)]),
+					);
+					return {
+						refused: refused.map((item) => ({ id: item.id, reason: words.reason })),
+					};
+				}}
+			>
+				<Words />
+			</AddPanel>
+		</div>
+	);
+};
