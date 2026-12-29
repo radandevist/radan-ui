@@ -1,5 +1,25 @@
 # @radandevist/radan-ui
 
+## 0.31.0
+
+### Minor Changes
+
+- [#200](https://github.com/radandevist/radan-ui/pull/200) [`50ee729`](https://github.com/radandevist/radan-ui/commit/50ee7291d9cb9d109bd8a589518fbe33c383f705) Thanks [@radandevist](https://github.com/radandevist)! - Add `AddPanel` (web): one drawer to add things to the page, a right drawer from 768 px and a bottom sheet below. It holds the whole flow. The app gives one function for the data, `search(query, { signal })`, that answers `{ items, total }`; the panel owns the search box, the wait after typing (`debounce`), the loading, the error with its retry (`AddPanel.List.Retry`), the abort of a search that a newer one replaces and the order of the answers, so the items and the box can never be out of step: until the answer to the box is there the list is dimmed and unusable, and « Choose all » is off. The matched text is highlighted (replaceable with `highlight`). The choices stay as chips on one line (`+98`, `Remove all`, `Choose all`), in a plain list with an icon button at the end of each row, with a footer and an alert dialog that names what will be added. Nothing is saved before the confirmation; nothing closes while saving; a save over the server's `limit` is sent in batches; a partly refused save keeps only the refused ones chosen and shows them with their reason; someone who is already there is never a choice, whatever search shows them. Closing with choices not saved asks « Leave without adding? » for Escape, the backdrop, Cancel, the cross and a swipe, and `onChoicesChange` (0 when the panel closes) lets the app guard its own links. `failedMessage` receives how many items had gone in. The words, the icons and the items are yours (no i18n, no word for « person »). Also new: `Chip` and `AlertDialog` (web), the two primitives it is made of.
+  
+  The peer range of `react` and `react-dom` is now `>=19.2` (it was `>=19`): `AddPanel` uses `useEffectEvent`, which React 19.0 and 19.1 do not have. The search function type is `AddPanelSearchFn`.
+
+- [#201](https://github.com/radandevist/radan-ui/pull/201) [`0e1a58f`](https://github.com/radandevist/radan-ui/commit/0e1a58f6691942e83b3dc18c40684b1a5e80d3a7) Thanks [@radandevist](https://github.com/radandevist)! - Add the rules for adding things to the current view and for designing with 0, 1, 3, 100 and more items (`docs/rules/adding-to-the-view.md`, `docs/rules/design-with-many.md`), and `addPanelProblems(page)` in `@radandevist/radan-ui/qa`: it finds a drawer or a sheet built by hand from a list of items (a table of rows to select, a table beside a search box, five or more rows that each hold a checkbox or a switch, whatever the markup of a row), so an app can fail its own test instead of rewriting `AddPanel`. It leaves alone a table that only shows data, a form with a few checkboxes, radio options, a confirmation (`alertdialog`) and `AddPanel`. `allow` lets through a fixed set of switches, `search` names a search box the check does not know, and it throws when no drawer is open, so it never passes for nothing. The two rules agree on chips: all visible in a form field, on one line in the panel that adds things to a page.
+
+### Patch Changes
+
+- [#202](https://github.com/radandevist/radan-ui/pull/202) [`75ba039`](https://github.com/radandevist/radan-ui/commit/75ba0398ef63274c0a63f3aaa60932b5178f1308) Thanks [@radandevist](https://github.com/radandevist)! - Fix: a data table with grid navigation no longer leaves a timer running when it leaves the screen while the focus is leaving it.
+  
+  Fix: on native, a `Disclosure.Group` with several fragments of rows (for example two `.map()` lists with the same ids) keeps each row apart, so a removed row disappears instead of staying on screen.
+  
+  Fix: a `SplitBar` with several fragments of segments (for example two `.map()` lists with the same ids) keeps each segment apart on web and native, so a removed segment disappears from the bar and from what a screen reader hears.
+
+- [#204](https://github.com/radandevist/radan-ui/pull/204) [`e4eedc0`](https://github.com/radandevist/radan-ui/commit/e4eedc0e9dd2e74b41b20e6e01676846258a328a) Thanks [@radandevist](https://github.com/radandevist)! - A finger that stops before it lets go is no longer a flick: the edge swipe that opens the menu and the drag that closes a sheet or a drawer ignore the speed when the last move is older than 100 ms, so only the distance decides. The first move after the touch no longer gives an absurd speed, on the web and on native.
+
 ## 0.30.0
 
 ### Minor Changes
