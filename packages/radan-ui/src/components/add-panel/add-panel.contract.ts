@@ -38,6 +38,15 @@ export type AddPanelProps = {
 	/** Called when the panel asks to open or close: Escape, the backdrop, the cross, Cancel, a swipe down, and after a full success (if your app ignores that one, the panel stays open with nothing chosen). It never asks to close while a save is running, and with choices not saved it asks « Leave without adding? » first, so it is called after « Leave ». */
 	onOpenChange: (open: boolean) => void;
 	/**
+	 * For an app whose router blocks its own navigation (the open state is in the URL, the browser's Back is blocked while
+	 * there are choices): give this object while a leave is requested (`blocker.state === 'blocked'`), nothing otherwise. The
+	 * panel then asks its own « Leave without adding? » (same words, order and focus; Escape stays) and answers: `onLeave`
+	 * to let the navigation go, `onStay` to reset it. With nothing chosen, or after a full save, it answers `onLeave` at
+	 * once; while a save runs it answers `onStay`, as Escape does. The panel never imports a router and does not close
+	 * itself on « Leave »: the navigation does.
+	 */
+	leaveRequest?: { onLeave: () => void; onStay: () => void };
+	/**
 	 * Searches on the server. The panel owns the query, the wait and the answers, so the items, the total, the loading and
 	 * the error can never be out of step with the search box: it calls `search('')` when it opens, `search(text)` once
 	 * the typing has stopped for `debounce` ms (at once for an empty box), again after a save (quietly, to refresh who is

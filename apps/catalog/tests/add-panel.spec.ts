@@ -471,3 +471,29 @@ for (const [name, size] of [
 		expect(ellipsis).toBe('ellipsis');
 	});
 }
+
+test('the browser\'s Back, blocked by the app while there are choices, gets the panel\'s own question and its answers', async ({ page }) => {
+	const panel = await open(page, 'three');
+	// Nothing chosen: Back is let go at once, no question.
+	await page.goBack();
+	await expect(panel).toBeHidden();
+	await expect(page.getByRole('alertdialog')).toBeHidden();
+	// A choice: Back is blocked, the panel asks, « Stay » keeps everything.
+	await page.locator('[data-demo=three]').getByRole('button').first().click();
+	await expect(panel).toBeVisible();
+	await page.waitForTimeout(500);
+	await rows(page).first().click();
+	await page.goBack();
+	const question = page.getByRole('alertdialog', { name: 'Leave without adding?' });
+	await expect(question).toBeVisible();
+	await expect(question.getByRole('button', { name: 'Stay' })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(question).toBeHidden();
+	await expect(panel).toBeVisible();
+	await expect(panel.getByRole('button', { name: /^Add 1 person/ })).toBeVisible();
+	// Back again, « Leave »: the navigation goes, the panel is gone.
+	await page.goBack();
+	await expect(question).toBeVisible();
+	await question.getByRole('button', { name: 'Leave' }).click();
+	await expect(panel).toBeHidden();
+});

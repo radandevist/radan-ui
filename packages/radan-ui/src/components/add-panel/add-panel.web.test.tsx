@@ -1060,3 +1060,89 @@ test('one guard for the whole panel: the second click of a double click on anoth
 	fireEvent.click(row('Person 6'), { detail: 0 });
 	expect(screen.getByRole('button', { name: 'Add 4 people' })).toBeTruthy();
 });
+
+/** An application whose router blocks: its Back button says « a leave is requested », the panel answers leave or stay. */
+const Routed = ({ spies, ...props }: { spies: { leave: () => void; stay: () => void } } & Parameters<typeof Host>[0]) => {
+	const [blocked, setBlocked] = useState(false);
+	return (
+		<>
+			<button type="button" onClick={() => setBlocked(true)}>
+				Browser back
+			</button>
+			<Host
+				{...props}
+				leaveRequest={
+					blocked
+						? {
+								onLeave: () => {
+									spies.leave();
+									setBlocked(false);
+								},
+								onStay: () => {
+									spies.stay();
+									setBlocked(false);
+								},
+							}
+						: undefined
+				}
+			/>
+		</>
+	);
+};
+const routed = async (props: Parameters<typeof Host>[0] = {}) => {
+	const spies = { leave: vi.fn<() => void>(), stay: vi.fn<() => void>() };
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	render(<Routed spies={spies} onOpenChange={onOpenChange} {...props} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog', { name: 'Add members' });
+	await vi.waitFor(() => expect(screen.queryByText('Loading')).toBeNull());
+	return { spies, onOpenChange };
+};
+const back = () => fireEvent.click(screen.getByRole('button', { name: 'Browser back', hidden: true }));
+
+test('a leave requested by the app asks the panel\'s own question: Stay answers stay, Escape too; Leave answers leave', async () => {
+	const { spies, onOpenChange } = await routed();
+	fireEvent.click(row('Person 0'));
+	back();
+	let window = await warn('Leave without adding?');
+	await vi.waitFor(() => expect(document.activeElement).toBe(within(window).getByRole('button', { name: 'Stay' })));
+	fireEvent.click(within(window).getByRole('button', { name: 'Stay' }));
+	expect(spies.stay).toHaveBeenCalledTimes(1);
+	expect(spies.leave).not.toHaveBeenCalled();
+	back();
+	window = await warn('Leave without adding?');
+	fireEvent.keyDown(window, { key: 'Escape' });
+	await vi.waitFor(() => expect(spies.stay).toHaveBeenCalledTimes(2));
+	back();
+	window = await warn('Leave without adding?');
+	fireEvent.click(within(window).getByRole('button', { name: 'Leave' }));
+	await vi.waitFor(() => expect(spies.leave).toHaveBeenCalledTimes(1));
+	// The router, not the panel, closes it: the panel does not ask to close itself.
+	expect(onOpenChange).not.toHaveBeenCalledWith(false);
+});
+
+test('a leave requested with nothing chosen is answered leave at once, with no window', async () => {
+	const { spies } = await routed();
+	back();
+	await vi.waitFor(() => expect(spies.leave).toHaveBeenCalledTimes(1));
+	expect(screen.queryByRole('alertdialog')).toBeNull();
+});
+
+test('a leave requested while saving is answered stay, as Escape does; after a full save it is answered leave', async () => {
+	let finish: () => void = () => {};
+	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(
+		() => new Promise((resolve) => (finish = () => resolve(undefined))),
+	);
+	const { spies } = await routed({ onSave, stayOpen: true });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
+	await vi.waitFor(() => expect(onSave).toHaveBeenCalled());
+	back();
+	await vi.waitFor(() => expect(spies.stay).toHaveBeenCalledTimes(1));
+	await act(async () => finish());
+	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+	back();
+	await vi.waitFor(() => expect(spies.leave).toHaveBeenCalledTimes(1));
+	expect(screen.queryByRole('alertdialog')).toBeNull();
+});

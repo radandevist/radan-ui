@@ -1,6 +1,6 @@
 import { AddPanel, type AddPanelItem } from '@radandevist/radan-ui/add-panel';
 import { Button } from '@radandevist/radan-ui/button';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // One panel on a made-up server: it searches, cuts to the first 100 and answers a save after a short wait.
 export type Scenario = {
@@ -237,6 +237,33 @@ const stopWhen = (signal: AbortSignal) =>
 export const Demo = ({ scenario }: { scenario: Scenario }) => {
 	const [open, setOpen] = useState(false);
 	const [batches, setBatches] = useState<number[]>([]);
+	// A router that blocks the browser's Back while there are choices (the « three » demo): the panel asks its own question.
+	const [chosen, setChosen] = useState(0);
+	const [request, setRequest] = useState(false);
+	const blocking = scenario.id === 'three';
+	const letGo = useRef(false);
+	const held = useRef(false);
+	const chosenNow = useRef(0);
+	chosenNow.current = chosen;
+	useEffect(() => {
+		if (!blocking || !open) {
+			return;
+		}
+		letGo.current = false;
+		history.pushState({ addPanel: true }, '');
+		const onPop = () => {
+			if (letGo.current) {
+				return;
+			}
+			held.current = chosenNow.current > 0;
+			if (held.current) {
+				history.pushState({ addPanel: true }, '');
+			}
+			setRequest(true);
+		};
+		addEventListener('popstate', onPop);
+		return () => removeEventListener('popstate', onPop);
+	}, [blocking, open]);
 	// What the server holds. The people who were added are kept here, so the next search says they are there.
 	const added = useRef<Set<string>>(new Set());
 	const search = async (query: string, { signal }: { signal: AbortSignal }) => {
@@ -271,6 +298,22 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 				open={open}
 				onOpenChange={setOpen}
 				search={search}
+				onChoicesChange={setChosen}
+				leaveRequest={
+					request
+						? {
+								onLeave: () => {
+									letGo.current = true;
+									setRequest(false);
+									setOpen(false);
+									if (held.current) {
+										history.back();
+									}
+								},
+								onStay: () => setRequest(false),
+							}
+						: undefined
+				}
 				limit={scenario.limit}
 				onSave={async (batch) => {
 					await wait(700);
