@@ -90,7 +90,9 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 	const shown = all.slice(0, crowded ? room - 1 : room);
 	const rest = all.length - shown.length;
 	// Two chosen people with the same name are told apart by their detail (the e-mail), cut by the same rule as a long name.
-	const twins = new Set(all.filter((item, index) => all.findIndex((other) => other.name === item.name) !== index).map((item) => item.name));
+	const twins = new Set(
+		all.filter((item, index) => all.findIndex((other) => other.name === item.name) !== index).map((item) => item.name),
+	);
 	return (
 		<>
 			<p role="status" className="sr-only">
@@ -101,7 +103,9 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 					{shown.map((item, index) => (
 						<Chip
 							key={item.id}
-							accessibilityLabel={item.detail === undefined ? removeLabel(item) : `${removeLabel(item)}, ${item.detail}`}
+							accessibilityLabel={
+								item.detail === undefined ? removeLabel(item) : `${removeLabel(item)}, ${item.detail}`
+							}
 							// A name takes its share only (a third of the line) and stays readable; what does not fit is in « +N ».
 							className="max-w-[33%] min-w-[4.5rem]"
 							onClick={(event) => {
@@ -113,7 +117,9 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 								}
 							}}
 						>
-							<Chip.Label>{twins.has(item.name) && item.detail !== undefined ? `${item.name} · ${item.detail}` : item.name}</Chip.Label>
+							<Chip.Label>
+								{twins.has(item.name) && item.detail !== undefined ? `${item.name} · ${item.detail}` : item.name}
+							</Chip.Label>
 							<Chip.Remove />
 						</Chip>
 					))}
