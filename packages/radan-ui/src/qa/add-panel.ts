@@ -10,6 +10,8 @@ export type AddPanelCheckOptions = {
 	 * and not items to add (the permissions of a module, the settings of a page). Matched against the dialog and its ancestors.
 	 */
 	allow?: string[];
+	/** A CSS selector for the search box of your app, when the check does not know it (it knows `type="search"`, `role="searchbox"` and a name, label or placeholder with search, recherche, chercher, filtre or buscar). */
+	search?: string;
 };
 
 /**
@@ -17,24 +19,37 @@ export type AddPanelCheckOptions = {
  * open drawer or sheet (`dialog`, `role="dialog"`) that is not the library's `AddPanel` nor a confirmation, and reports the
  * ones that are a hand-made version of it, so an app can fail its own test:
  *
- * - a table of 5 rows or more whose rows hold a checkbox, a radio or a switch (rows to select);
+ * - a table of 5 rows or more whose rows hold a checkbox or a switch (rows to select);
  * - a table of 5 rows or more beside a search box (a table to add from);
- * - 5 rows or more of one list that each hold a checkbox, a radio or a switch (a list to tick).
+ * - 5 rows or more of one list that each hold a checkbox or a switch (a list to tick), whatever the markup of a row (`li`, `div`, `label`).
  *
- * A table that only shows data, a form with a few checkboxes or switches, a confirmation and `AddPanel` are left alone: the
+ * A table that only shows data, a form with a few checkboxes or switches or with radio options (one choice among a few, not
+ * items to add), a confirmation (`alertdialog`) and `AddPanel` are left alone: the
  * rule is about choosing items, not about drawers. Throws `QaSetupError` when no drawer is open, so it never passes for nothing.
  */
 export const addPanelProblems = async (page: Page, options: AddPanelCheckOptions = {}): Promise<string[]> => {
-	const { problems, seen } = await page.evaluate((allow) => {
+	const { problems, seen } = await page.evaluate(({ allow, searchSelector }) => {
 		const MANY = 5;
 		const found: string[] = [];
-		const control = 'input[type="checkbox"],input[type="radio"],[role="checkbox"],[role="radio"],[role="switch"]';
-		const search =
-			'input[type="search"],[role="searchbox"],input[type="text"][aria-label*="earch" i],input[placeholder*="earch" i]';
+		// Radio options are one choice among a few: not items to add.
+		const control = 'input[type="checkbox"],[role="checkbox"],[role="switch"]';
+		const word = /search|recherch|chercher|filtr|filter|buscar|find/i;
+		const hasSearch = (dialog: Element) =>
+			(searchSelector !== '' && dialog.querySelector(searchSelector) !== null) ||
+			[...dialog.querySelectorAll('input,[role="searchbox"]')].some(
+				(el) =>
+					el.getAttribute('type') === 'search' ||
+					el.getAttribute('role') === 'searchbox' ||
+					(['text', null, ''].includes(el.getAttribute('type')) &&
+						word.test(
+							`${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('placeholder') ?? ''} ${el.getAttribute('name') ?? ''} ${(el as HTMLInputElement).labels?.[0]?.textContent ?? ''}`,
+						)),
+			);
 		const visible = (el: Element) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 		const dialogs = [...document.querySelectorAll('dialog,[role="dialog"]')].filter(
 			(el) =>
 				visible(el) &&
+				el.getAttribute('role') !== 'alertdialog' &&
 				!el.closest('[inert],[aria-hidden="true"]') &&
 				el.getAttribute('data-slot') !== 'add-panel' &&
 				!el.closest('[data-slot="add-panel"]') &&
@@ -56,7 +71,7 @@ export const addPanelProblems = async (page: Page, options: AddPanelCheckOptions
 				if (ticking >= MANY) {
 					report(`a table of ${body.length} rows to select, built by hand: use AddPanel`);
 					reported = true;
-				} else if (dialog.querySelector(search)) {
+				} else if (hasSearch(dialog)) {
 					report(`a table of ${body.length} rows beside a search box, built by hand: use AddPanel`);
 					reported = true;
 				}
@@ -64,22 +79,29 @@ export const addPanelProblems = async (page: Page, options: AddPanelCheckOptions
 			if (reported) {
 				continue;
 			}
-			// Controls that are the rows of a list: count the distinct rows (a `<li>`, a `<tr>`, or the box's parent) under each parent.
-			const groups = new Map<Element, Set<Element>>();
+			// Controls that are the rows of a list, whatever the markup: from each control, climb to the lowest ancestor that
+			// repeats (its parent holds 5 siblings of the same tag that each hold a control) and count those rows.
+			const groups = new Map<Element, number>();
 			for (const box of dialog.querySelectorAll(control)) {
-				const row = box.closest('li,tr,[role="listitem"],[role="option"],[role="row"]') ?? box.parentElement;
-				const list = row?.parentElement;
-				if (row && list && row !== dialog) {
-					groups.set(list, (groups.get(list) ?? new Set()).add(row));
+				for (let el: Element | null = box; el && el !== dialog; el = el.parentElement) {
+					const parent: Element | null = el.parentElement;
+					if (!parent) {
+						break;
+					}
+					const kin = [...parent.children].filter((child) => child.tagName === el?.tagName && child.querySelector(control));
+					if (kin.length >= MANY) {
+						groups.set(parent, kin.length);
+						break;
+					}
 				}
 			}
-			const biggest = Math.max(0, ...[...groups.values()].map((rows) => rows.size));
+			const biggest = Math.max(0, ...groups.values());
 			if (biggest >= MANY) {
 				report(`${biggest} rows of one list each hold a checkbox or a switch, built by hand: use AddPanel`);
 			}
 		}
 		return { problems: found, seen: dialogs.length };
-	}, options.allow ?? []);
+	}, { allow: options.allow ?? [], searchSelector: options.search ?? '' });
 	if (seen === 0) {
 		throw new QaSetupError(
 			`no drawer or sheet is open (a confirmation and AddPanel do not count): open the one you want to check first. The check would pass for nothing (${RULE})`,

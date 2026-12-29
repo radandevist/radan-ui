@@ -8,7 +8,7 @@ matter, and hide what is already ticked.
 
 - **The question is « can it grow? »**, not « is it long today? ». A list users add to can grow, even with three rows.
 - **The server searches**, not the browser over a list loaded in full. The field shows the first results, then more on demand.
-- **The chosen items are chips**, all visible in the field, each with a button that removes it and its own accessible name. They
+- **The chosen items are chips**, all visible in the field (a field in a form grows with them; the panel that adds things to a page keeps its choices on ONE line, see [design-with-many.md](./design-with-many.md)), each with a button that removes it and its own accessible name. They
   stay when the search changes, even when the new results do not contain them.
 - **The results have their states**: loading, nothing found, failed with a retry. Results of the previous search are never
   offered as those of the new one.

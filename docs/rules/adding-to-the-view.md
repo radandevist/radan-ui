@@ -20,11 +20,17 @@ that rule stays right for a **field inside a form**; this one is for **a page th
 - **Nothing is saved before the footer's « Add 3 people »**; an alert dialog names what will be added and saves. It keeps its
   size: the number is in its title and on its button, the list scrolls inside, both buttons stay in sight.
 - **While saving, nothing closes** and the button shows progress. **If some are refused**: say how many were added, keep only
-  the refused ones chosen, each with its reason.
+  the refused ones chosen, and show them, each with its reason, with the way back to the list. If the save fails after some
+  batches went in, say how many did (`failedMessage` receives that number).
+- **Typed work is never lost in silence.** Closing with choices not saved (Escape, the backdrop, Cancel, the cross, a swipe)
+  asks « Leave without adding? » first; with nothing chosen, or after a save, it does not. `onChoicesChange` tells your app
+  that choices exist, so it can guard its own links.
 - **The server's limit per save is the panel's**: over it, it sends several batches; the person never reads an error about size.
 - **Alignment**: the pictures start on the left edge of the search box; the icons, « Choose all » and « Remove all » end on its
   right edge, on a phone too.
-- **Loading, empty, nothing found and error** are states of the list; the rows of the previous search are never shown for the new one.
+- **Loading, empty, nothing found and error** are states of the list. The items say which query they answer (`itemsFor`):
+  while it is not the one in the box, the list is dimmed and cannot be used, « Choose all » is off and nothing is said about
+  a query that was not answered. « Nothing found » offers `AddPanel.List.ClearSearch`. The matched text is highlighted.
 
 ## Use it
 
@@ -33,7 +39,7 @@ words, and what to do on save. The component holds the whole flow. The word « p
 words are yours, so roles, organisations and accounts use it the same way.
 
 ```tsx
-<AddPanel open={open} onOpenChange={setOpen} items={items} total={total} status={status} limit={100} onSave={save} onSearchChange={setQuery}>
+<AddPanel open={open} onOpenChange={setOpen} items={items} itemsFor={query} total={total} status={status} limit={100} onSave={save} onSearchChange={setQuery}>
 	<AddPanel.Content>
 		<AddPanel.Header closeLabel="Close">
 			<AddPanel.Title>Add members</AddPanel.Title>
@@ -43,19 +49,23 @@ words are yours, so roles, organisations and accounts use it the same way.
 		<AddPanel.Chosen removeLabel={…} showLabel="Show my choices" clearLabel="Remove all" announce={…} />
 		<AddPanel.List icons={…} itemLabel={…} caption={…} …>
 			<AddPanel.List.Empty>…</AddPanel.List.Empty>
+			<AddPanel.List.NoResult>… <AddPanel.List.ClearSearch>Clear the search</AddPanel.List.ClearSearch></AddPanel.List.NoResult>
 		</AddPanel.List>
 		<AddPanel.Footer cancelLabel="Cancel" addLabel={…} />
-		<AddPanel.Confirm title={…} description={…} backLabel="Back" confirmLabel={…} failedMessage="…" />
+		<AddPanel.Confirm title={…} description={…} backLabel="Back" confirmLabel={…} failedMessage={…} leaveTitle="Leave without adding?" leaveDescription={…} stayLabel="Stay" leaveLabel="Leave" />
 	</AddPanel.Content>
 </AddPanel>
 ```
 
 Debounce the request in your app: `onSearchChange` is called at every keystroke, inside a transition, so typing never waits on the list.
+Give `itemsFor`, the query your items answer, so the panel knows when they are late. When your app keeps the query in its own
+state, a keystroke renders the search box, and the rows only when the items or the highlight change: a row of 100 does not render
+for a keystroke that changed neither.
 
 ## How it is checked
 
 - **In the library**: `add-panel.web.test.tsx` (the flow), `add-panel.renders.web.test.tsx` (choosing one of 250 renders that
-  row, the chips and the footer, not the other rows) and `apps/catalog/tests/add-panel.spec.ts` (alignments, one line, the
+  row, the chips and the footer, not the other rows; a keystroke renders no row before the app answers) and `apps/catalog/tests/add-panel.spec.ts` (alignments, one line, the
   confirmation's size, keyboard, reduced motion, RTL, in a real browser).
 - **In each app**, `addPanelProblems(page)` of `@radandevist/radan-ui/qa` finds a drawer or a sheet built by hand from a list of
   items (a table, checkboxes or switches in it): see [design-with-many.md](./design-with-many.md#how-it-is-checked).

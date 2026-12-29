@@ -24,6 +24,18 @@ const FOUND = {
 		`<div>${rows(7, (i) => `<div><span>Person ${i}</span><button role="switch" aria-checked="false"></button></div>`)}</div>`,
 	),
 	'a <dialog> element': `<dialog open aria-label="Add">${table(5, () => box)}</dialog>`,
+	'rows that are a div around a label': drawer(
+		`<div>${rows(6, (i) => `<div><label><input type="checkbox"> Person ${i}</label></div>`)}</div>`,
+	),
+	'rows whose checkbox sits in its own div': drawer(
+		`<ul>${rows(6, (i) => `<li><span>Person ${i}</span><div><input type="checkbox" aria-label="Choose"></div></li>`)}</ul>`,
+	),
+	'a table beside a search box labelled in French': drawer(
+		`<label>Rechercher <input type="text"></label>${table(6, () => '<button>Ajouter</button>')}`,
+	),
+	'a table beside a search box the app names itself': drawer(
+		`<input type="text" aria-label="Quick" class="mine">${table(6, () => '<button>Add</button>')}`,
+	),
 	'a table in an ARIA grid': drawer(
 		`<div role="grid">${rows(5, (i) => `<div role="row"><span role="gridcell">P${i}</span><input type="checkbox" aria-label="x"></div>`)}</div>`,
 	),
@@ -31,7 +43,7 @@ const FOUND = {
 for (const [name, html] of Object.entries(FOUND)) {
 	test(`finds ${name}`, async ({ page }) => {
 		await page.setContent(html);
-		const problems = await addPanelProblems(page);
+		const problems = await addPanelProblems(page, { search: '.mine' });
 		expect(problems).toHaveLength(1);
 		expect(problems[0]).toContain('built by hand: use AddPanel');
 		expect(problems[0]).toContain('docs/rules/adding-to-the-view.md');
@@ -49,6 +61,14 @@ const LEFT_ALONE = {
 	),
 	'a short table beside a search box': drawer(
 		`<input type="search" aria-label="Find">${table(4, () => '<button>Add</button>')}`,
+	),
+	'a form with five radio options': drawer(
+		`<form>${rows(5, (i) => `<label><input type="radio" name="plan"> Plan ${i}</label>`)}</form>`,
+	),
+	'a table of radio choices': drawer(table(6, () => '<input type="radio" name="one" aria-label="Pick">')),
+	'a <dialog> element that is an alert dialog': `<dialog open role="alertdialog" aria-label="Add 6 people?"><ul>${rows(6, () => `<li>${box}</li>`)}</ul></dialog>`,
+	'a table beside a text box that nothing names a search (give the `search` option)': drawer(
+		`<input type="text" aria-label="Quick" class="mine">${table(6, () => '<button>Add</button>')}`,
 	),
 	'checkboxes spread over several lists': drawer(rows(3, () => `<ul>${rows(2, () => `<li>${box}</li>`)}</ul>`)),
 };
