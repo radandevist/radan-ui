@@ -47,6 +47,7 @@ const AddPanelSession = ({
 }: AddPanelProps) => {
 	const [store] = useState(createStore);
 	const scrollRef = useRef<HTMLDivElement>(null);
+	const [saved, setSaved] = useState(0);
 	const begin = useEffectEvent(() => void store.begin(search));
 	const report = useEffectEvent((count: number) => onChoicesChange?.(count));
 	// Outside system: the panel is gone, and a save still running must not close the next one (reason of `store.ended`).
@@ -63,6 +64,17 @@ const AddPanelSession = ({
 		begin();
 		return store.close;
 	}, [store, open]);
+	// Reacts to a full save: if the app kept the panel open, nothing stays chosen (the windows of a closing panel keep theirs).
+	const clearIfOpen = useEffectEvent(() => {
+		if (open) {
+			store.clear();
+		}
+	});
+	useEffect(() => {
+		if (saved > 0) {
+			clearIfOpen();
+		}
+	}, [saved]);
 	// Outside system: the application hears the number of choices each time it changes, and 0 at once when the panel closes.
 	useEffect(() => {
 		if (!open) {
@@ -104,15 +116,15 @@ const AddPanelSession = ({
 		},
 		retry: () => void store.retry(search),
 		confirm: async () => {
-			const { added, done } = await store.save(onSave, limit, search);
-			if (added > 0) {
-				onSaved?.(added);
-			}
+			const { done } = await store.save(onSave, limit, search, (count) => onSaved?.(count));
 			if (store.get().ended) {
 				return;
 			}
 			if (done) {
 				onOpenChange(false);
+				// Batched with the app's own answer to the line above: when it ignores the close, `open` is still true at the
+				// next render, and the people just added must not stay chosen. A closed panel keeps them for its windows.
+				setSaved((count) => count + 1);
 			}
 		},
 	};

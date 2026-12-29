@@ -840,3 +840,45 @@ test('R5: the library says it needs React 19.2 (useEffectEvent)', async () => {
 	expect(pkg.peerDependencies.react).toBe('>=19.2');
 	expect(pkg.peerDependencies['react-dom']).toBe('>=19.2');
 });
+
+test('S1: onSaved runs first, then the refresh, and a cache that onSaved invalidates sends a real request', async () => {
+	const order: string[] = [];
+	const cache = new Map<string, Promise<AddPanelSearchResult>>();
+	let requests = 0;
+	const search: AddPanelSearchFn = (query) => {
+		order.push(`search:${query}`);
+		let hit = cache.get(query);
+		if (!hit) {
+			requests += 1;
+			hit = serverOf(people(5))(query, { signal: new AbortController().signal });
+			cache.set(query, hit);
+		}
+		return hit;
+	};
+	await open({
+		search,
+		onSave: refusing(['p2']),
+		onSaved: () => {
+			order.push('saved');
+			cache.clear();
+		},
+	});
+	const before = requests;
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+	await vi.waitFor(() => expect(requests).toBe(before + 1));
+	expect(order.slice(order.indexOf('saved'))).toEqual(['saved', 'search:']);
+});
+
+test('after a full save the people just added are never choices, even when the app keeps the panel open', async () => {
+	await open({ stayOpen: true });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
+	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+	await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true));
+	expect(screen.queryByRole('button', { name: 'Remove Person 0' })).toBeNull();
+	expect(screen.queryByRole('button', { name: 'Add 1 person' })).toBeNull();
+});

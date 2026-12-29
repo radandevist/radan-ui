@@ -263,6 +263,8 @@ export const createStore = () => {
 			onSave: (batch: AddPanelItem[]) => Promise<AddPanelResult>,
 			limit: number | undefined,
 			find: AddPanelSearchFn,
+			/** Called with how many went in, after the save and BEFORE the refresh: the app invalidates its cache here. */
+			onAdded: (count: number) => void,
 		) => {
 			const all = [...state.choices.values()];
 			const size = limit && limit > 0 ? Math.floor(limit) : Math.max(all.length, 1);
@@ -298,6 +300,9 @@ export const createStore = () => {
 			if (!failed && choices.size === 0) {
 				// Everything went in: the panel closes, and its closing clears it.
 				set({ phase: 'choosing', present, items });
+				if (taken.size > 0) {
+					onAdded(taken.size);
+				}
 				return { added: taken.size, done: true };
 			}
 			set({
@@ -312,6 +317,7 @@ export const createStore = () => {
 				result: refused.size > 0 ? { added: taken.size } : null,
 			});
 			if (taken.size > 0) {
+				onAdded(taken.size);
 				refresh(find);
 			}
 			return { added: taken.size, done: false };
