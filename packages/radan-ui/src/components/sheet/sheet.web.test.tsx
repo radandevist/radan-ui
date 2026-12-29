@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { useState } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { speedAt, trackSpeed } from './sheet.drag';
 import { Sheet } from './sheet.web';
 
 afterEach(cleanup);
@@ -224,4 +225,64 @@ test('a z-* class of the caller still replaces the layer of the sheet', async ()
 	const dialog = await screen.findByRole('dialog');
 	expect(dialog.className).toContain('z-80');
 	expect(dialog.className).not.toContain('--sheet-layer');
+});
+
+// A finger that stops before it lets go is not a flick: the last move is older than 100 ms at release.
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test.each([
+	['y', 'bottom', { clientX: 100 }, 150, false],
+	['x', 'left', { clientY: 100 }, 150, false],
+	['y', 'bottom', { clientX: 100 }, 0, true],
+	['x', 'left', { clientY: 100 }, 0, true],
+] as const)('drag along %s (%s), still %s ms before release: closes = %s', async (axis, side, fixed, still, closes) => {
+	vi.stubGlobal('matchMedia', () => ({ matches: false }));
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	const Side = () => {
+		const [open, setOpen] = useState(true);
+		return (
+			<Sheet
+				open={open}
+				onOpenChange={(next) => {
+					setOpen(next);
+					onOpenChange(next);
+				}}
+			>
+				<Sheet.Content title="Filters" side={side}>
+					<button type="button">Apply</button>
+				</Sheet.Content>
+			</Sheet>
+		);
+	};
+	render(<Side />);
+	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(1000);
+	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1000);
+	// The grab zone is the popup itself for a drawer, its first child for a bottom sheet.
+	const popup = await screen.findByRole('dialog');
+	// SAFETY: that first child is a div.
+	const grab = side === 'left' ? popup : (popup.firstElementChild as HTMLElement);
+	grab.setPointerCapture = () => {};
+	const at = (n: number) => (axis === 'y' ? { clientY: n, ...fixed } : { clientX: 100 - n, ...fixed });
+	const pointer = { pointerId: 1, isPrimary: true, button: 0 };
+	fireEvent.pointerDown(grab, { ...pointer, ...at(0) });
+	fireEvent.pointerMove(grab, { ...pointer, ...at(20) });
+	await wait(20);
+	fireEvent.pointerMove(grab, { ...pointer, ...at(60) });
+	await wait(still);
+	fireEvent.pointerUp(grab, { ...pointer, ...at(60) });
+	await wait(300);
+	expect(onOpenChange.mock.calls.some(([open]) => open === false)).toBe(closes);
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+test('the speed: none for a move 1 ms after the last, none once stale, distance alone otherwise', () => {
+	const d = { last: 0, lastT: 0, velocity: 0 };
+	trackSpeed(d, 40, 1);
+	expect(speedAt(d, 2)).toBe(0);
+	trackSpeed(d, 80, 21);
+	expect(speedAt(d, 30)).toBeGreaterThan(0.5);
+	expect(speedAt(d, 21 + 101)).toBe(0);
+	trackSpeed(d, 90, 500);
+	expect(d.velocity).toBe(0);
 });

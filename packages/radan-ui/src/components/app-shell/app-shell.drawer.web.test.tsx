@@ -137,3 +137,26 @@ test('past 35 % or a flick to the right it opens; a tap or a flick back does not
 	expect(shouldOpen(200, 300, -0.8)).toBe(false);
 	expect(shouldOpen(2, 300, 0.9)).toBe(false);
 });
+
+test('a swipe that stops before it is let go does not open on speed; a real flick does', async () => {
+	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+	// jsdom has no layout: a drawer 1000 px wide, so 92 px is far from 35 % of it.
+	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1000);
+	const swipe = async (pause: number) => {
+		render(<Host start={false} />);
+		const p = { pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch' };
+		fireEvent.pointerDown(document.body, { ...p, clientX: 8, clientY: 300 });
+		fireEvent.pointerMove(window, { ...p, clientX: 30, clientY: 300 });
+		await wait(20);
+		fireEvent.pointerMove(window, { ...p, clientX: 100, clientY: 300 });
+		await wait(pause);
+		fireEvent.pointerUp(window, { ...p, clientX: 100, clientY: 300 });
+		await wait(400);
+		const opened = screen.queryByRole('dialog') !== null;
+		cleanup();
+		return opened;
+	};
+	expect(await swipe(0)).toBe(true);
+	expect(await swipe(150)).toBe(false);
+	vi.restoreAllMocks();
+});
