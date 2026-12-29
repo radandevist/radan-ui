@@ -60,9 +60,16 @@ const AddPanelSession = ({
 		}
 	});
 	const leaveRequested = leaveRequest !== undefined;
+	// One answer per request, even when the effect runs twice (StrictMode) or the panel opens with a request already there.
+	const answered = useRef(false);
 	useEffect(() => {
 		if (leaveRequested && open) {
-			answerLeave();
+			if (!answered.current) {
+				answered.current = true;
+				answerLeave();
+			}
+		} else {
+			answered.current = false;
 		}
 	}, [leaveRequested, open]);
 	// Outside system: the panel is gone, and a save still running must not close the next one (reason of `store.ended`).
@@ -121,8 +128,11 @@ const AddPanelSession = ({
 			}
 		},
 		stay: () => {
-			store.stay();
-			leaveRequest?.onStay();
+			// Once: a double press, or a window closed by Escape and pressed again, answers a request only once.
+			if (store.get().leaving) {
+				store.stay();
+				leaveRequest?.onStay();
+			}
 		},
 		search: (query: string) => {
 			store.type(query, search, debounce);

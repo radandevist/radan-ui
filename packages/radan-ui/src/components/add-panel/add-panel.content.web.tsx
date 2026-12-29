@@ -16,7 +16,7 @@ export const AddPanelContent = ({ className, children }: AddPanelContentProps) =
 	// One guard for the whole panel. The first choice makes the chips line appear and the list moves, so the second click of
 	// a double click lands on whatever is under the pointer then (a neighbour row, « Choose all », the next chip). A click
 	// with `detail` > 1 on another button than the one of the first click is stopped before it reaches it. Two separate
-	// quick clicks have `detail` 1 each, and the keyboard 0: they count. The confirmation is another window, with its own.
+	// quick clicks have `detail` 1 each, and the keyboard 0: they count. The confirmation is a child of the panel, so its clicks pass here too; its button keeps its own protection as well.
 	const first = useRef<Element | null>(null);
 	return (
 		<Dialog.Portal>

@@ -1149,3 +1149,72 @@ test('a leave requested while saving is answered stay, as Escape does; after a f
 	await vi.waitFor(() => expect(spies.leave).toHaveBeenCalledTimes(1));
 	expect(screen.queryByRole('alertdialog')).toBeNull();
 });
+
+/** An application whose router blocks EVERY navigation while there are choices, the close of the panel included. */
+const Blocking = ({ spies }: { spies: { leave: () => void; stay: () => void } }) => {
+	const [chosen, setChosen] = useState(0);
+	const [blocked, setBlocked] = useState(false);
+	return (
+		<Host
+			stayOpen
+			onChoicesChange={setChosen}
+			onOpenChange={(next) => {
+				// Closing is a navigation: blocked while something is chosen.
+				if (!next && chosen > 0) {
+					setBlocked(true);
+				}
+			}}
+			leaveRequest={
+				blocked
+					? {
+							onLeave: () => {
+								spies.leave();
+								setBlocked(false);
+							},
+							onStay: () => {
+								spies.stay();
+								setBlocked(false);
+							},
+						}
+					: undefined
+			}
+		/>
+	);
+};
+
+test.each([
+	['Escape', () => fireEvent.keyDown(screen.getByRole('dialog', { name: 'Add members' }), { key: 'Escape' })],
+	['Cancel', () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))],
+	['the cross', () => fireEvent.click(screen.getByRole('button', { name: 'Close' }))],
+])(
+	"%s then « Leave », with a close that goes through the app's blocker: one question, one answer",
+	async (_name, close) => {
+		const spies = { leave: vi.fn<() => void>(), stay: vi.fn<() => void>() };
+		render(<Blocking spies={spies} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+		await screen.findByRole('dialog', { name: 'Add members' });
+		await vi.waitFor(() => expect(screen.queryByText('Loading')).toBeNull());
+		fireEvent.click(row('Person 0'));
+		close();
+		fireEvent.click(within(await warn('Leave without adding?')).getByRole('button', { name: 'Leave' }));
+		await vi.waitFor(() => expect(spies.leave).toHaveBeenCalledTimes(1));
+		await new Promise((done) => setTimeout(done, 100));
+		expect(screen.queryByRole('alertdialog', { hidden: true })).toBeNull();
+		expect(spies.leave).toHaveBeenCalledTimes(1);
+		expect(spies.stay).not.toHaveBeenCalled();
+		// A new choice is a new question.
+		fireEvent.click(row('Person 2'));
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		await warn('Leave without adding?');
+	},
+);
+
+test('a request answered by « Stay » twice (double click) answers once', async () => {
+	const { spies } = await routed();
+	fireEvent.click(row('Person 0'));
+	back();
+	const stay = within(await warn('Leave without adding?')).getByRole('button', { name: 'Stay' });
+	fireEvent.click(stay);
+	fireEvent.click(stay);
+	expect(spies.stay).toHaveBeenCalledTimes(1);
+});

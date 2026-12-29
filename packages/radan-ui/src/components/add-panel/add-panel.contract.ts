@@ -43,7 +43,8 @@ export type AddPanelProps = {
 	 * panel then asks its own « Leave without adding? » (same words, order and focus; Escape stays) and answers: `onLeave`
 	 * to let the navigation go, `onStay` to reset it. With nothing chosen, or after a full save, it answers `onLeave` at
 	 * once; while a save runs it answers `onStay`, as Escape does. The panel never imports a router and does not close
-	 * itself on « Leave »: the navigation does.
+	 * itself on « Leave »: the navigation does. A request given while the panel is closed is not answered (its count of
+	 * choices is 0 as soon as it closes); one given before it opens is answered once it is open.
 	 */
 	leaveRequest?: { onLeave: () => void; onStay: () => void };
 	/**
