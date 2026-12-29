@@ -33,7 +33,7 @@ export const addPanelProblems = async (page: Page, options: AddPanelCheckOptions
 			const MANY = 5;
 			const found: string[] = [];
 			// Radio options are one choice among a few: not items to add.
-			const control = 'input[type="checkbox"],[role="checkbox"],[role="switch"]';
+			const control = 'input[type="checkbox"],[role="checkbox"],[role="switch"],[role="option"]';
 			const word = /search|recherch|chercher|filtr|filter|buscar|find/i;
 			const hasSearch = (dialog: Element) =>
 				(searchSelector !== '' && dialog.querySelector(searchSelector) !== null) ||
@@ -84,15 +84,20 @@ export const addPanelProblems = async (page: Page, options: AddPanelCheckOptions
 				// repeats (its parent holds 5 siblings of the same tag that each hold a control) and count those rows.
 				const groups = new Map<Element, number>();
 				for (const box of dialog.querySelectorAll(control)) {
+					// A row that is itself the control (a button with role checkbox or option, a native option) starts at the control.
 					for (let el: Element | null = box; el && el !== dialog; el = el.parentElement) {
 						const parent: Element | null = el.parentElement;
 						if (!parent) {
 							break;
 						}
+						// A sibling is a row when it holds a control or is one.
 						const kin = [...parent.children].filter(
-							(child) => child.tagName === el?.tagName && child.querySelector(control),
+							(child) => child.tagName === el?.tagName && (child.matches(control) || child.querySelector(control)),
 						);
-						if (kin.length >= MANY) {
+						// Five sections that each hold one control are a form, not a list: the rows of a list sit next to each
+						// other with nothing else between them, so their parent holds little else than them.
+						const sections = kin.filter((child) => child.querySelectorAll('label,legend,h1,h2,h3,h4').length > 1);
+						if (kin.length >= MANY && sections.length < MANY) {
 							groups.set(parent, kin.length);
 							break;
 						}

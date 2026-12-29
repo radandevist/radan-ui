@@ -36,6 +36,12 @@ const FOUND = {
 	'a table beside a search box the app names itself': drawer(
 		`<input type="text" aria-label="Quick" class="mine">${table(6, () => '<button>Add</button>')}`,
 	),
+	'rows that are themselves role="checkbox"': drawer(
+		`<div>${rows(6, (i) => `<div role="checkbox" aria-checked="false" tabindex="0">Person ${i}</div>`)}</div>`,
+	),
+	'rows that are themselves role="option" of a multiple listbox': drawer(
+		`<div role="listbox" aria-multiselectable="true">${rows(6, (i) => `<div role="option" aria-selected="false">Person ${i}</div>`)}</div>`,
+	),
 	'a table in an ARIA grid': drawer(
 		`<div role="grid">${rows(5, (i) => `<div role="row"><span role="gridcell">P${i}</span><input type="checkbox" aria-label="x"></div>`)}</div>`,
 	),
@@ -70,6 +76,9 @@ const LEFT_ALONE = {
 	'a <dialog> element that is an alert dialog': `${drawer('<p>Settings</p>')}<dialog open role="alertdialog" aria-label="Add 6 people?"><ul>${rows(6, () => `<li>${box}</li>`)}</ul></dialog>`,
 	'a table beside a text box that nothing names a search (give the `search` option)': drawer(
 		`<input type="text" aria-label="Quick" class="mine">${table(6, () => '<button>Add</button>')}`,
+	),
+	'a form of five sections that each hold one checkbox': drawer(
+		`<form>${rows(5, (i) => `<section><h3>Section ${i}</h3><p>What it does.</p><label><input type="checkbox"> Turn on ${i}</label></section>`)}</form>`,
 	),
 	'checkboxes spread over several lists': drawer(rows(3, () => `<ul>${rows(2, () => `<li>${box}</li>`)}</ul>`)),
 };
