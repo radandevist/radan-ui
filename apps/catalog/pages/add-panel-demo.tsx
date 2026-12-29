@@ -244,7 +244,9 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 	const letGo = useRef(false);
 	const held = useRef(false);
 	const chosenNow = useRef(0);
-	chosenNow.current = chosen;
+	useEffect(() => {
+		chosenNow.current = chosen;
+	}, [chosen]);
 	useEffect(() => {
 		if (!blocking || !open) {
 			return;

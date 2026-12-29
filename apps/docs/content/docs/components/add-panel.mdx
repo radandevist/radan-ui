@@ -31,10 +31,10 @@ The app gives one thing for the data: `search`, a function that answers a query 
 
 <Notice level="note" title="A router that blocks the browser's Back">
 	When the open state is in the URL, your router blocks the navigation while there are choices (`onChoicesChange`). Give
-	`leaveRequest` while a leave is requested and nothing otherwise: the panel asks its own « Leave without adding? » (same
-	words, order and focus; Escape stays) and answers `onLeave` or `onStay`. With nothing chosen, or after a full save, it
-	answers `onLeave` at once; while a save runs it answers `onStay`, as Escape does. It does not close itself on « Leave »:
-	the navigation does. No router is imported (code below).
+	`leaveRequest` while a leave is requested and nothing otherwise: the panel asks its own « Leave without adding? »
+	(same words, order and focus; Escape stays) and answers `onLeave` or `onStay`. With nothing chosen, or after a full
+	save, it answers `onLeave` at once; while a save runs it answers `onStay`, as Escape does. It does not close itself on
+	« Leave »: the navigation does. No router is imported (code below).
 </Notice>
 
 ```tsx

@@ -413,7 +413,8 @@ for (const [name, size] of [
 ] as const) {
 	test(`${name}: people with the same name are told apart by what is VISIBLE in their chips`, async ({ page }) => {
 		const panel = await open(page, 'long', size);
-		for (const index of [5, 6, 7]) {
+		// A phone holds two chips: three choices would show one chip and « +2 ».
+		for (const index of name === '390' ? [5, 6] : [5, 6, 7]) {
 			await rows(page).nth(index).click();
 		}
 		const chips = chipsOf(panel);
@@ -472,7 +473,9 @@ for (const [name, size] of [
 	});
 }
 
-test('the browser\'s Back, blocked by the app while there are choices, gets the panel\'s own question and its answers', async ({ page }) => {
+test("the browser's Back, blocked by the app while there are choices, gets the panel's own question and its answers", async ({
+	page,
+}) => {
 	const panel = await open(page, 'three');
 	// Nothing chosen: Back is let go at once, no question.
 	await page.goBack();

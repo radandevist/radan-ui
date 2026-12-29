@@ -1062,7 +1062,10 @@ test('one guard for the whole panel: the second click of a double click on anoth
 });
 
 /** An application whose router blocks: its Back button says « a leave is requested », the panel answers leave or stay. */
-const Routed = ({ spies, ...props }: { spies: { leave: () => void; stay: () => void } } & Parameters<typeof Host>[0]) => {
+const Routed = ({
+	spies,
+	...props
+}: { spies: { leave: () => void; stay: () => void } } & Parameters<typeof Host>[0]) => {
 	const [blocked, setBlocked] = useState(false);
 	return (
 		<>
@@ -1100,7 +1103,7 @@ const routed = async (props: Parameters<typeof Host>[0] = {}) => {
 };
 const back = () => fireEvent.click(screen.getByRole('button', { name: 'Browser back', hidden: true }));
 
-test('a leave requested by the app asks the panel\'s own question: Stay answers stay, Escape too; Leave answers leave', async () => {
+test("a leave requested by the app asks the panel's own question: Stay answers stay, Escape too; Leave answers leave", async () => {
 	const { spies, onOpenChange } = await routed();
 	fireEvent.click(row('Person 0'));
 	back();
