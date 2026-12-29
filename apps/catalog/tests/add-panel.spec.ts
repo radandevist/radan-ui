@@ -140,6 +140,7 @@ test('keyboard: Escape closes, the focus returns to the opener; Tab stays inside
 	await page.keyboard.press('Enter');
 	const panel = page.getByRole('dialog', { name: 'Add members' });
 	await expect(panel.getByRole('textbox')).toBeFocused();
+	await expect(panel.getByRole('button', { name: /^Person/ }).first()).toBeVisible();
 	// Seven stops: the cross, the search box, « Choose all », three rows, Cancel.
 	for (let step = 0; step < 7; step++) {
 		await page.keyboard.press('Tab');

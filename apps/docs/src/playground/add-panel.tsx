@@ -2,9 +2,8 @@ import { AddPanel, type AddPanelItem, type AddPanelSearch } from '@radandevist/r
 import { Button } from '@radandevist/radan-ui/button';
 import { useState } from 'react';
 
-import { definePlayground, oneOf, pick } from './kit';
+import { definePlayground, num } from './kit';
 
-const servers = ['answers', 'never answers', 'fails'] as const;
 const names = ['Mia Dupont', 'Hugo Simon', 'Camille Bernard', 'Jean Garcia', 'Lina Robert', 'Paul Fontaine'];
 const items: AddPanelItem[] = names.map((name, index) => ({
 	id: `p${index}`,
@@ -24,26 +23,17 @@ const icons = {
 };
 const plural = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
-// A made-up server: it answers after a short wait, never answers, or fails. It stops when the panel aborts the search.
-const serverOf =
-	(server: (typeof servers)[number]): AddPanelSearch =>
-	(query, { signal }) =>
-		new Promise((resolve, reject) => {
-			signal.addEventListener('abort', () => reject(new Error('aborted')));
-			if (server === 'never answers') {
-				return;
-			}
-			setTimeout(() => {
-				const found = items.filter((item) => `${item.name} ${item.detail}`.toLowerCase().includes(query.toLowerCase()));
-				if (server === 'fails') {
-					reject(new Error('The server failed'));
-				} else {
-					resolve({ items: found, total: found.length });
-				}
-			}, 300);
-		});
+// A made-up server: it answers after a short wait, and stops when the panel aborts the search.
+const search: AddPanelSearch = (query, { signal }) =>
+	new Promise((resolve, reject) => {
+		signal.addEventListener('abort', () => reject(new Error('aborted')));
+		setTimeout(() => {
+			const found = items.filter((item) => `${item.name} ${item.detail}`.toLowerCase().includes(query.toLowerCase()));
+			resolve({ items: found, total: found.length });
+		}, 300);
+	});
 
-const Example = ({ server }: { server: (typeof servers)[number] }) => {
+const Example = ({ debounce }: { debounce: number }) => {
 	const [open, setOpen] = useState(false);
 	return (
 		<>
@@ -53,7 +43,8 @@ const Example = ({ server }: { server: (typeof servers)[number] }) => {
 			<AddPanel
 				open={open}
 				onOpenChange={setOpen}
-				search={serverOf(server)}
+				search={search}
+				debounce={debounce}
 				onSave={async () => new Promise((resolve) => setTimeout(() => resolve(undefined), 600))}
 			>
 				<AddPanel.Content>
@@ -109,8 +100,8 @@ const Example = ({ server }: { server: (typeof servers)[number] }) => {
 };
 
 export default definePlayground({
-	controls: { server: pick('answers', ...servers) },
-	view: (v) => <Example server={oneOf(servers, v.server)} />,
+	controls: { debounce: num(300, 0, 1500) },
+	view: (v) => <Example debounce={Number(v.debounce ?? 300)} />,
 	code: () =>
 		[
 			"import { AddPanel } from '@radandevist/radan-ui/add-panel';",
@@ -122,7 +113,7 @@ export default definePlayground({
 			'  return response.json(); // { items, total }',
 			'};',
 			'',
-			'<AddPanel open={open} onOpenChange={setOpen} search={search} limit={100} onSave={addMembers} onSaved={refresh} onChoicesChange={setChosen}>',
+			'<AddPanel open={open} onOpenChange={setOpen} search={search} debounce={300} limit={100} onSave={addMembers} onSaved={refresh} onChoicesChange={setChosen}>',
 			'  <AddPanel.Content>',
 			'    <AddPanel.Header closeLabel="Close">',
 			'      <AddPanel.Title>Add members</AddPanel.Title>',
