@@ -65,6 +65,28 @@ for (const file of [...order.map((p) => twin(p.slug)), 'llms-full.txt']) {
 	}
 }
 
+// A code span never runs over several lines in a page's source: the formatter re-wraps it, its braces then run as code and
+// the built page loses it (« `search=` andonSaved= »). Long code goes in a fenced block, outside the Notice.
+const content = new URL('../content/docs/', import.meta.url).pathname;
+const docSources = (dir: string): string[] => {
+	const found: string[] = [];
+	for (const name of readdirSync(dir)) {
+		if (statSync(join(dir, name)).isDirectory()) {
+			found.push(...docSources(join(dir, name)));
+		} else if (name.endsWith('.mdx')) {
+			found.push(join(dir, name));
+		}
+	}
+	return found;
+};
+for (const file of docSources(content)) {
+	const prose = readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '');
+	expect(
+		![...prose.matchAll(/`[^`]+`/g)].some(([span]) => span.includes('\n')),
+		`${file.slice(content.length)} has a code span over several lines`,
+	);
+}
+
 // A component page: the options table with a row for every option read from the contract, and the example code.
 const table = '| Option | Type | Default | Explanation |';
 for (const [name, rows] of Object.entries(options)) {

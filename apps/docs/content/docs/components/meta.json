@@ -3,6 +3,7 @@
 	"pages": [
 		"button",
 		"input",
+		"chip",
 		"stepper",
 		"slider",
 		"card",
@@ -20,6 +21,8 @@
 		"page-transition",
 		"tanstack-router",
 		"sheet",
+		"alert-dialog",
+		"add-panel",
 		"disclosure",
 		"collapse",
 		"bone",
