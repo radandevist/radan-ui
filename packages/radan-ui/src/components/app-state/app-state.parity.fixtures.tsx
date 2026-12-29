@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- fixtures: the cases are small components side by side */
 import { Button } from '../button/button.web';
 import { EmptyState, ErrorState } from './app-state.web';
 

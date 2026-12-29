@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import { Children, isValidElement } from 'react';
 import { Pressable, Text, View } from 'react-native';
 

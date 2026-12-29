@@ -25,7 +25,7 @@ pnpm check
 ```
 
 `pnpm check` runs, in order (the package tasks go through `turbo`): `tsc --noEmit` (typecheck), `oxlint --quiet .` (lint), `oxfmt --check .` (format:check),
-`vitest run` (test), the build, `publint --strict` + `attw` (check:package) and the size budget (size). CI runs the same
+React Doctor at a pinned version (react-doctor: any finding or an incomplete run fails; answer a false alarm with a one-line reason next to the code, `// react-doctor-disable-next-line react-doctor/<rule> -- <reason>`, never a rule switched off for the library), `vitest run` (test), the build, `publint --strict` + `attw` (check:package) and the size budget (size). CI runs the same
 command on every pull request with Node 24 and the pnpm version pinned in `packageManager` (10.13.1). Use pnpm inside
 this repo; the published package itself installs with npm, pnpm, yarn and bun.
 

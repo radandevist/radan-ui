@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-// react-doctor-disable-next-line react-doctor/rn-prefer-reanimated -- LayoutAnimation runs on the platform, not the JS thread; Reanimated would be a new peer dependency for every app
 import { LayoutAnimation, View } from 'react-native';
 
 import { cn } from '../../lib/cn';

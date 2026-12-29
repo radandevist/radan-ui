@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import type { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
 import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react';
@@ -148,10 +147,10 @@ const ResponsiveMenuTrigger = (props: ResponsiveMenuTriggerProps) => {
 	return <Sheet.Trigger data-slot="responsive-menu-trigger" {...(props as Dialog.Trigger.Props)} />;
 };
 
-// The title and the subtitle go in the sheet's header (held on top, a swipe zone), as on native.
 const isHead = (part: ReactNode) =>
 	isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
 
+// The title and the subtitle go in the sheet's header (held on top, a swipe zone), as on native.
 const SheetContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => {
 	const parts = Children.toArray(children);
 	return (

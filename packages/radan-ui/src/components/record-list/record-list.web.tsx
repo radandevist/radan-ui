@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import { cn } from '../../lib/cn';
 import type { RecordListItemProps, RecordListPartProps } from './record-list.contract';
 import {

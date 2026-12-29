@@ -235,6 +235,33 @@ test('the group: a hairline between each two rows (fragments and lists included)
 	expect(styleOf(kids(group).at(-1)).height).not.toBe(1);
 });
 
+test('the group: two fragments with the same keys keep their own rows, and a removed row goes', async () => {
+	const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+	const list = (prefix: string, ids: string[]) =>
+		ids.map((id) => (
+			<Disclosure key={id}>
+				<Disclosure.Trigger>
+					<Disclosure.Label>{`${prefix}${id}`}</Disclosure.Label>
+				</Disclosure.Trigger>
+			</Disclosure>
+		));
+	const group = (a: string[], b: string[]) => (
+		<Disclosure.Group>
+			<>{list('a', a)}</>
+			<>{list('b', b)}</>
+		</Disclosure.Group>
+	);
+	await render(group(['1', '2'], ['1', '2']));
+	expect(screen.getAllByRole('button', { includeHiddenElements: true })).toHaveLength(4);
+	await screen.rerender(group([], ['2']));
+	expect(screen.queryByText('a1', { includeHiddenElements: true })).toBeNull();
+	expect(screen.queryByText('a2', { includeHiddenElements: true })).toBeNull();
+	expect(screen.queryByText('b1', { includeHiddenElements: true })).toBeNull();
+	expect(screen.getByText('b2', { includeHiddenElements: true })).toBeTruthy();
+	expect(error).not.toHaveBeenCalled();
+	error.mockRestore();
+});
+
 const skeletonRow = (
 	<Disclosure.Skeleton>
 		<Disclosure.Icon.Skeleton />

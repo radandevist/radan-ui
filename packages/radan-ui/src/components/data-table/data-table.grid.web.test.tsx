@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextCell } from './data-table.grid';
 import { DataTable, type DataTableColumn } from './data-table.web';
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
 const Icon = () => <svg />;
 const columns: DataTableColumn[] = [
@@ -443,6 +446,5 @@ describe('DataTable grid clean-up', () => {
 		expect(timer).toBeDefined();
 		unmount();
 		expect(clear).toHaveBeenCalledWith(timer);
-		vi.restoreAllMocks();
 	});
 });

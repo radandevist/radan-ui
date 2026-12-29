@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import { Tooltip } from '@base-ui/react/tooltip';
 import { useRender } from '@base-ui/react/use-render';
 import { use, useContext, useEffect, useId, useMemo, useState } from 'react';

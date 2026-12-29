@@ -14,10 +14,21 @@ describe('the React Doctor gate', () => {
 		const found = problems({
 			error: null,
 			diagnostics: [],
-			projects: [{ ...project, complete: false, skippedChecks: ['lint'] }],
+			projects: [
+				{
+					...project,
+					complete: false,
+					skippedChecks: ['lint'],
+					skippedCheckReasons: {
+						lint: 'Failed to parse oxlint output: {"message":"Error running JS plugin.\\nFile path: /lib/src/phone-top-bar.web.tsx\\nTypeError: Cannot read properties of undefined (reading \'type\')',
+					},
+				},
+			],
 		});
 		expect(found).toHaveLength(1);
 		expect(found[0]).toContain('results are incomplete (lint failed)');
+		expect(found[0]).toContain('phone-top-bar.web.tsx');
+		expect(found[0]).toContain('TypeError');
 	});
 
 	it('fails a run with no project, a failed run and any finding, a warning too', () => {

@@ -117,7 +117,7 @@ export const runNavStress = async (config: NavStressConfig): Promise<NavStressRu
 	const out = config.screenshotDir ?? mkdtempSync(path.join(tmpdir(), 'nav-stress-'));
 	const runs: NavStressRun[] = [];
 	for (const seed of config.seeds ?? [1, 2, 3]) {
-		// react-doctor-disable-next-line react-doctor/async-await-in-loop -- the seeds run one after the other on purpose: one page, one run at a time
+		// react-doctor-disable-next-line react-doctor/async-await-in-loop -- the seeds run one at a time on purpose: the CPU is throttled and timed
 		runs.push(await stressOne(config, seed, out));
 	}
 	return runs;

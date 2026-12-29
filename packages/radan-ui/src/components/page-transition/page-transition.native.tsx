@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-// react-doctor-disable-next-line react-doctor/rn-prefer-reanimated -- Animated runs on the native driver (`useNativeDriver`); Reanimated would be a new peer dependency for every app
 import { Animated, BackHandler, Dimensions, Easing, Keyboard, Platform, Pressable, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -303,7 +302,7 @@ export const PageStack = ({ screen, direction, transitionStyle = 'auto', classNa
 		}
 		const style = reduced ? 'none' : resolveTransitionStyle(transitionStyle);
 		if (direction === undefined || style === 'none' || (direction === 'fade' && style === 'ios')) {
-			// oxlint-disable-next-line react/set-state-in-effect -- the run in flight (stopped above) is cleared before paint
+			// oxlint-disable-next-line react/set-state-in-effect, react-doctor/no-adjust-state-on-prop-change -- the run in flight (stopped above) is cleared before paint
 			setRun(null);
 			if (direction === 'back') {
 				drop(from);

@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import { useRender } from '@base-ui/react/use-render';
 import { Children, createContext, isValidElement, useContext, useId, useState, type ReactNode } from 'react';
 

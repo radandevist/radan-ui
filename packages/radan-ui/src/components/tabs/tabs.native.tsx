@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import {
 	Children,
 	cloneElement,
@@ -157,7 +156,7 @@ const TabsList = ({ variant = 'underline', className, children }: TabsListNative
 	return (
 		<TabsVariantContext value={variant}>
 			<PlaceContext
-				// react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values -- stateless bar: it re-renders with its parent, and the callback must see the current `active`
+				// react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values -- stateless bar: it re-renders with its parent (also when the active tab changes), and the callback must see the current `active`
 				value={(tab, box) => {
 					geometry.current.boxes.set(tab, box);
 					if (tab === active) {
@@ -208,25 +207,14 @@ const TabsCount = ({ children, className }: TabsCountProps) =>
 		</View>
 	);
 
-/** A tab button announced as `tab` with its selected state; text runs get the label Text, glyphs their size and colour. */
-const TabsTab = ({ value, disabled = false, accessibilityLabel, className, children }: TabsTabNativeProps) => {
-	const tabs = useTabs();
-	const place = useContext(PlaceContext);
-	const segmented = useTabsVariant() === 'segmented';
-	const active = tabs.value === value;
-	const label = cn(
-		segmented ? segmentedNativeLabel : underlineNativeLabel,
-		active && (segmented ? segmentedNativeLabelActive : underlineNativeLabelActive),
-	);
-	// The glyph takes the label's colour (no `currentColor` on native) and the web's `[&_svg]` size.
-	const icon = cn(
-		segmented ? segmentedNativeIcon : underlineNativeIcon,
-		active ? 'text-foreground' : 'text-muted-foreground',
-	);
-	// The icon is a leading element with no children (an svg glyph): its size and colour are cloned on, as the web's
-	// `[&_svg]`. `Tabs.Count` stays itself. Any other element (a `<Trans>` with its text) is label text, in the label's Text.
-	// ponytail: "no children" stands for "a glyph"; a translation element without children (a compiled `<Trans id />`)
-	// must come after text. A `Tabs.Tab.Icon` slot is the upgrade if apps need it.
+/**
+ * The tab's children as drawn: the icon is a leading element with no children (an svg glyph), its size and colour cloned
+ * on, as the web's `[&_svg]`. `Tabs.Count` stays itself. Any other element (a `<Trans>` with its text) is label text, in
+ * the label's Text.
+ * ponytail: "no children" stands for "a glyph"; a translation element without children (a compiled `<Trans id />`)
+ * must come after text. A `Tabs.Tab.Icon` slot is the upgrade if apps need it.
+ */
+const tabParts = (children: ReactNode, label: string, icon: string) => {
 	const parts: ReactNode[] = [];
 	let text: ReactNode[] = [];
 	const flush = () => {
@@ -254,6 +242,25 @@ const TabsTab = ({ value, disabled = false, accessibilityLabel, className, child
 		}
 	}
 	flush();
+	return parts;
+};
+
+/** A tab button announced as `tab` with its selected state; text runs get the label Text, glyphs their size and colour. */
+const TabsTab = ({ value, disabled = false, accessibilityLabel, className, children }: TabsTabNativeProps) => {
+	const tabs = useTabs();
+	const place = useContext(PlaceContext);
+	const segmented = useTabsVariant() === 'segmented';
+	const active = tabs.value === value;
+	const label = cn(
+		segmented ? segmentedNativeLabel : underlineNativeLabel,
+		active && (segmented ? segmentedNativeLabelActive : underlineNativeLabelActive),
+	);
+	// The glyph takes the label's colour (no `currentColor` on native) and the web's `[&_svg]` size.
+	const icon = cn(
+		segmented ? segmentedNativeIcon : underlineNativeIcon,
+		active ? 'text-foreground' : 'text-muted-foreground',
+	);
+	const parts = tabParts(children, label, icon);
 	const { register, unregister } = tabs;
 	useEffect(() => register(value, disabled), [register, value, disabled]);
 	useEffect(() => () => unregister(value), [unregister, value]);

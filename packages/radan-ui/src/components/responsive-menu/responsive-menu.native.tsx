@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import { Children, cloneElement, isValidElement, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -84,13 +83,13 @@ const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuSubtitleP
 	<Sheet.Description className={className}>{children}</Sheet.Description>
 );
 
+const isHead = (part: ReactNode) =>
+	isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
+
 /**
  * The sheet: the title and the subtitle in the sheet's fixed header (out of the scroll, a drag zone), then the options announced as a menu named `title` (the header lines
  * are not menu items, so they stay out of the menu's container).
  */
-const isHead = (part: ReactNode) =>
-	isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
-
 const ResponsiveMenuContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => {
 	const parts = Children.toArray(children);
 	return (

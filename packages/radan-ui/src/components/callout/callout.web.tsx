@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import { createContext, useContext } from 'react';
 
 import { cn } from '../../lib/cn';

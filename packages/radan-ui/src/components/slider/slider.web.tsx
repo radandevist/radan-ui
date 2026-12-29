@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/no-multi-component-file -- compound component: its parts live beside the root (docs/rules/composition.md) */
 import { Slider as Base } from '@base-ui/react/slider';
 
 import { cn } from '../../lib/cn';

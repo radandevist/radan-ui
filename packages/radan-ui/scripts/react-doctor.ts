@@ -7,12 +7,17 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Pinned: a new release cannot start failing the build by itself. Bump it in its own change, and fix what it finds there.
-const VERSION = '0.9.12';
+const VERSION = '0.9.23';
 
 type Report = {
 	error: string | null;
 	diagnostics: { filePath: string; line: number; rule: string; message: string }[];
-	projects: { directory: string; complete: boolean; skippedChecks?: string[] }[];
+	projects: {
+		directory: string;
+		complete: boolean;
+		skippedChecks?: string[];
+		skippedCheckReasons?: Record<string, string>;
+	}[];
 };
 
 /** What is wrong with a React Doctor report: a failed run, a project it did not read in full, any finding. */
@@ -21,10 +26,13 @@ export const problems = (report: Report) => [
 	...(report.projects.length === 0 ? ['no project was scanned'] : []),
 	...report.projects
 		.filter((project) => !project.complete)
-		.map(
-			(project) =>
-				`results are incomplete (${project.skippedChecks?.join(', ') ?? 'unknown'} failed): ${project.directory}`,
-		),
+		.map((project) => {
+			// The reason names the file and the error of the crash: without it the next writer bisects the file by hand.
+			const why = Object.values(project.skippedCheckReasons ?? {})
+				.join(' | ')
+				.slice(0, 800);
+			return `results are incomplete (${project.skippedChecks?.join(', ') ?? 'unknown'} failed) in ${project.directory}: ${why}`;
+		}),
 	...report.diagnostics.map((d) => `${d.filePath}:${d.line} ${d.rule}: ${d.message}`),
 ];
 
@@ -33,7 +41,9 @@ const main = () => {
 	const dir = mkdtempSync(path.join(tmpdir(), 'react-doctor-'));
 	const out = path.join(dir, 'report.json');
 	try {
-		// Dead code is not checked: the library's exports are its public API, built per platform (`*.web.tsx`,
+		// Supply chain is not checked: it asks an outside service (Socket) about the dependencies, so unchanged code could
+		// turn red when a score drops, and an unanswered request is skipped while the run still says complete (CI runs
+		// `pnpm audit`). Dead code is not checked: the library's exports are its public API, built per platform (`*.web.tsx`,
 		// `*.native.tsx`) into entries the analysis cannot see, so every one looks unused.
 		const run = spawnSync(
 			'pnpm',
@@ -45,6 +55,7 @@ const main = () => {
 				'--json-out',
 				out,
 				'--no-dead-code',
+				'--no-supply-chain',
 				'--blocking',
 				'warning',
 				'--no-telemetry',

@@ -479,7 +479,7 @@ oxfmt -c node_modules/@radandevist/radan-ui/lint/oxfmt.json
 
 ## Contributing and releases
 
-Clone the repo, `pnpm install`, then `pnpm check` (typecheck, lint, format, tests, build, package checks, size budget);
+Clone the repo, `pnpm install`, then `pnpm check` (typecheck, lint, format, React Doctor, tests, build, package checks, size budget);
 CI runs the same on every PR. Every PR that changes the package carries a changeset (`pnpm changeset`). Merging to
 `main` updates a `chore: version packages` PR; merging that PR publishes to npm through Trusted Publishing (OIDC, no
 token) and creates the GitHub release. Details in `CONTRIBUTING.md`.
