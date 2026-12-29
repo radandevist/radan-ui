@@ -77,6 +77,18 @@ once for an empty box), after a save (quietly, to refresh who is there) and on �
 a newer search starts. A keystroke renders the search box and no row; a row renders again only when its item (the same object),
 its name or the matched text changes, so build the items once per answer, as above (a `useMemo` of your own is not needed).
 
+With a cache such as TanStack Query, call it from `search` and invalidate in `onSaved` (it runs before the panel searches
+again, or the refresh reads the cache):
+
+```tsx
+search={async (q) => { const { rows, total } = await qc.fetchQuery(membersQuery(q)); return { items: rows.map(toItem), total }; }}
+onSaved={() => void qc.invalidateQueries({ queryKey: ['members', roleId] })}
+```
+
+`fetchQuery` takes no signal: leave `signal` unused (a late answer is dropped and stays in the cache), or call `cancelQueries`
+when it aborts. The list does not follow your data while it is open: a new `search` function does not search again, and the
+total and who is there change at the next search (the typing, « Try again », a save). It needs React 19.2 or later.
+
 ## How it is checked
 
 - **In the library**: `add-panel.web.test.tsx` (the flow), `add-panel.renders.web.test.tsx` (choosing one of 250 renders that
