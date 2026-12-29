@@ -23,15 +23,18 @@ The app gives one thing for the data: `search`, a function that answers a query 
 
 <Notice level="note" title="With a cache such as TanStack Query">
 	Call the cache from `search` and invalidate in `onSaved`, which runs before the panel searches again, or the refresh
-	reads the cache: `search=
-	{async (q) => {
-		const { rows, total } = await qc.fetchQuery(membersQuery(q));
-		return { items: rows.map(toItem), total };
-	}}
-	` and `onSaved={() => void qc.invalidateQueries({ queryKey: ['members', roleId] })}`. `fetchQuery` takes no signal:
-	leave `signal` unused (a late answer is dropped and stays in the cache), or call `cancelQueries` when it aborts to
-	stop the request. Prefetching `membersQuery('')` before the panel opens shows the first rows without a loading frame.
+	reads the cache (code below). `fetchQuery` takes no signal: leave `signal` unused (a late answer is dropped and stays
+	in the cache), or call `cancelQueries` when it aborts to stop the request. Prefetching the first search before the
+	panel opens shows the first rows without a loading frame.
 </Notice>
+
+```tsx
+search={async (q) => {
+  const { rows, total } = await qc.fetchQuery(membersQuery(q));
+  return { items: rows.map(toItem), total };
+}}
+onSaved={() => void qc.invalidateQueries({ queryKey: ['members', roleId] })}
+```
 
 <Notice level="note" title="The list does not follow your data while it is open">
 	Giving a new `search` function does not search again, so one rebuilt at each render makes no loop. The total, and who

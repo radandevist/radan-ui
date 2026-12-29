@@ -92,6 +92,8 @@ type HostProps = Partial<
 	/** How many it holds in all (default: all of them). */
 	total?: number;
 	onOpenChange?: (open: boolean) => void;
+	/** An app that ignores `onOpenChange(false)`: the panel stays open. */
+	stayOpen?: boolean;
 	highlight?: AddPanelListProps['highlight'];
 };
 
@@ -106,6 +108,7 @@ export const Host = ({
 	onSaved,
 	onChoicesChange,
 	onOpenChange,
+	stayOpen,
 	highlight,
 }: HostProps) => {
 	const [open, setOpen] = useState(false);
@@ -117,7 +120,9 @@ export const Host = ({
 			<AddPanel
 				open={open}
 				onOpenChange={(next) => {
-					setOpen(next);
+					if (!stayOpen || next) {
+						setOpen(next);
+					}
 					onOpenChange?.(next);
 				}}
 				search={search ?? serverOf(items, total)}

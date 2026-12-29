@@ -35,7 +35,7 @@ export type AddPanelSearchFn = (query: string, options: { signal: AbortSignal })
 export type AddPanelProps = {
 	/** Whether the panel is open. */
 	open: boolean;
-	/** Called when the panel asks to open or close: Escape, the backdrop, the cross, Cancel, a swipe down, and after a full success. It never asks to close while a save is running, and with choices not saved it asks « Leave without adding? » first, so it is called after « Leave ». */
+	/** Called when the panel asks to open or close: Escape, the backdrop, the cross, Cancel, a swipe down, and after a full success (if your app ignores that one, the panel stays open with nothing chosen). It never asks to close while a save is running, and with choices not saved it asks « Leave without adding? » first, so it is called after « Leave ». */
 	onOpenChange: (open: boolean) => void;
 	/**
 	 * Searches on the server. The panel owns the query, the wait and the answers, so the items, the total, the loading and
@@ -71,7 +71,7 @@ export type AddPanelProps = {
 	 * Reject when nothing could be saved: the confirmation stays open and says so.
 	 */
 	onSave: (batch: AddPanelItem[]) => Promise<AddPanelResult>;
-	/** Called once a save ends, with how many items were added in all (also on a partial success). Refresh your page and say it in a toast here. */
+	/** Called once a save ends, with how many items were added in all (also on a partial success), BEFORE the panel searches again: refresh your page, invalidate your cache and say it in a toast here. */
 	onSaved?: (added: number) => void;
 	/** `AddPanel.Content`. */
 	children: ReactNode;

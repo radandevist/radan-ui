@@ -96,7 +96,7 @@ test.each(Array.from({ length: 400 }, (_, seed) => seed))(
 					store.toggle(free);
 					store.toggle({ id: 'zoe', name: 'zoe' });
 					store.ask();
-					void store.save(onSave, undefined, find);
+					void store.save(onSave, undefined, find, () => undefined);
 				}
 			} else if (move === 'retry') {
 				if (store.get().status === 'error') {
