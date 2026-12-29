@@ -384,7 +384,9 @@ for (const width of [390, 320]) {
 	});
 }
 
-test('a very long name takes its share only: the line is divided by the chips shown and nobody is crushed', async ({ page }) => {
+test('a very long name takes its share only: the line is divided by the chips shown and nobody is crushed', async ({
+	page,
+}) => {
 	const panel = await open(page, 'long');
 	// Two short names and one far longer than the room: the long one takes its share only.
 	for (const index of [0, 1, 2]) {
@@ -421,18 +423,20 @@ for (const [name, size] of [
 		for (let index = 0; index < shown; index++) {
 			const label = chips.nth(index).locator('span').first();
 			expect(await cut(label)).toBe(false);
-			texts.push(await label.evaluate((el) => (el as HTMLElement).innerText));
+			texts.push(await label.evaluate((el) => el instanceof HTMLElement ? el.innerText : ''));
 		}
 		expect(new Set(texts).size).toBe(shown);
 		for (const text of texts) {
-			expect(text).toMatch(/^amelie\d@mail\.mg$/);
+			expect(text).toMatch(/^am\d@mail\.mg$/);
 		}
 		// The name is still in the accessible name.
 		expect(await chips.first().getAttribute('aria-label')).toContain('Amelie Lefebvre');
 	});
 }
 
-test('a double click on the first row, on « Choose all » and on a chip chooses and removes only what was pointed at', async ({ page }) => {
+test('a double click on the first row, on « Choose all » and on a chip chooses and removes only what was pointed at', async ({
+	page,
+}) => {
 	const panel = await open(page, 'many');
 	const target = await box(rows(page).first());
 	// The first choice moves the list 44 px: the second click of a double click lands on « Choose all ».

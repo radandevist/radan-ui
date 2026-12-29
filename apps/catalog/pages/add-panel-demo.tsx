@@ -52,7 +52,7 @@ const person = (index: number, long: boolean, twin = false): AddPanelItem => {
 	return {
 		id: `p${index}`,
 		name: full,
-		detail: twin ? `amelie${index}@mail.mg` : `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
+		detail: twin ? `am${index}@mail.mg` : `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
 		picture: (
 			<span
 				className="grid size-8 place-items-center text-[11px] font-bold text-white"
@@ -250,7 +250,7 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 		const key = fold(query.trim());
 		// Built at each answer, pictures included: the usual way to write it.
 		const matches = Array.from({ length: scenario.count }, (_, index) =>
-			person(index, scenario.long === true && index % 3 === 2),
+			person(index, scenario.long === true && index % 3 === 2, scenario.long === true && index >= 5 && index <= 7),
 		).filter((item) => !key || fold(`${item.name} ${item.detail}`).includes(key));
 		return {
 			items: matches.slice(0, 100).map((item) => (added.current.has(item.id) ? { ...item, present: true } : item)),

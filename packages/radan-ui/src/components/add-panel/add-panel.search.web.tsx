@@ -120,9 +120,7 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 								}
 							}}
 						>
-							<Chip.Label>
-								{twins.has(item.name) && item.detail !== undefined ? item.detail : item.name}
-							</Chip.Label>
+							<Chip.Label>{twins.has(item.name) && item.detail !== undefined ? item.detail : item.name}</Chip.Label>
 							<Chip.Remove />
 						</Chip>
 					))}
