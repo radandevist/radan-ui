@@ -909,3 +909,59 @@ test('after a full save the people just added are never choices, even when the a
 	expect(screen.queryByRole('button', { name: 'Remove Person 0' })).toBeNull();
 	expect(screen.queryByRole('button', { name: 'Add 1 person' })).toBeNull();
 });
+
+test('a second press of « Confirm » while the window leaves saves nothing more: onSave and onSaved run once', async () => {
+	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(async () => undefined);
+	const onSaved = vi.fn<(added: number) => void>();
+	await open({ onSave, onSaved, closeLater: true });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	await leaving(async () => {
+		const window = await confirm();
+		const again = within(window).getByRole('button', { name: 'Confirm 2 people' });
+		fireEvent.click(again);
+		fireEvent.click(again);
+		await vi.waitFor(() => expect(onSave).toHaveBeenCalled());
+		await vi.waitFor(() => expect(onSaved).toHaveBeenCalled());
+		// The window is still leaving (60 ms): the same button is pressed again, three more times.
+		fireEvent.click(again);
+		fireEvent.keyDown(again, { key: 'Enter' });
+		fireEvent.click(again);
+	});
+	expect(onSave).toHaveBeenCalledTimes(1);
+	expect(onSaved).toHaveBeenCalledTimes(1);
+});
+
+test('Escape while the window leaves after a full save asks nothing, even when the app keeps the panel open', async () => {
+	const onSaved = vi.fn<(added: number) => void>();
+	await open({ stayOpen: true, onSaved });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	await leaving(async () => {
+		fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
+		await vi.waitFor(() => expect(onSaved).toHaveBeenCalled());
+		fireEvent.keyDown(screen.getByRole('dialog', { hidden: true }), { key: 'Escape' });
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel', hidden: true }));
+		expect(screen.queryByRole('alertdialog', { name: 'Leave without adding?', hidden: true })).toBeNull();
+	});
+});
+
+test('a double press on « Add 2 people » and on « Leave » does each thing once', async () => {
+	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(async () => undefined);
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	await open({ onSave, onOpenChange });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	const add = screen.getByRole('button', { name: 'Add 2 people' });
+	fireEvent.click(add);
+	fireEvent.click(add);
+	expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Back' }));
+	fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+	const leave = within(await warn('Leave without adding?')).getByRole('button', { name: 'Leave' });
+	fireEvent.click(leave);
+	fireEvent.click(leave);
+	await vi.waitFor(() => expect(onOpenChange.mock.calls.filter(([next]) => !next)).toHaveLength(1));
+	expect(onSave).not.toHaveBeenCalled();
+});
