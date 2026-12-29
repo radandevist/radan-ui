@@ -1,6 +1,6 @@
 import { AddPanel, type AddPanelItem } from '@radandevist/radan-ui/add-panel';
 import { Button } from '@radandevist/radan-ui/button';
-import { useMemo, useState } from 'react';
+import { useRef, useState } from 'react';
 
 // One panel on a made-up server: it searches, cuts to the first 100 and answers a save after a short wait.
 export type Scenario = {
@@ -99,6 +99,7 @@ const en = {
 	noneTitle: 'No person found',
 	none: 'Check the name or the e-mail address.',
 	clearSearch: 'Clear the search',
+	retry: 'Try again',
 	failedTitle: 'The search failed',
 	failed: 'Check the connection and try again.',
 	cancel: 'Cancel',
@@ -146,6 +147,7 @@ const fr: typeof en = {
 	noneTitle: 'Aucune personne trouvée',
 	none: "Vérifie le nom ou l'adresse e-mail.",
 	clearSearch: 'Effacer la recherche',
+	retry: 'Réessayer',
 	failedTitle: 'La recherche a échoué',
 	failed: 'Vérifie la connexion et réessaie.',
 	cancel: 'Annuler',
@@ -186,7 +188,7 @@ const Words = () => (
 		/>
 		<AddPanel.List
 			icons={icons}
-			itemLabel={(item, present) => words.itemLabel(item.name, present)}
+			itemLabel={(item) => words.itemLabel(item.name, item.present === true)}
 			caption={words.caption}
 			resultsCaption={words.found}
 			choicesCaption={words.mine}
@@ -207,6 +209,7 @@ const Words = () => (
 			<AddPanel.List.Failed>
 				<strong className="text-base text-foreground">{words.failedTitle}</strong>
 				{words.failed}
+				<AddPanel.List.Retry>{words.retry}</AddPanel.List.Retry>
 			</AddPanel.List.Failed>
 		</AddPanel.List>
 		<AddPanel.Footer
@@ -227,19 +230,33 @@ const Words = () => (
 	</AddPanel.Content>
 );
 
+const stopWhen = (signal: AbortSignal) =>
+	new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+
+/** The made-up server: it waits a little, searches by name and e-mail, and cuts to the first 100. */
 export const Demo = ({ scenario }: { scenario: Scenario }) => {
 	const [open, setOpen] = useState(false);
-	const [query, setQuery] = useState('');
-	const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
 	const [batches, setBatches] = useState<number[]>([]);
-	// The server's data is built once; a render of the app does not make 250 new items.
-	const all = useMemo(
-		() => Array.from({ length: scenario.count }, (_, index) => person(index, scenario.long === true)),
-		[scenario.count, scenario.long],
-	);
-	const key = fold(query.trim());
-	const matches = all.filter((item) => !key || fold(`${item.name} ${item.detail}`).includes(key));
-	const items = matches.slice(0, 100).map((item) => (added.has(item.id) ? { ...item, present: true } : item));
+	// What the server holds. The people who were added are kept here, so the next search says they are there.
+	const added = useRef<Set<string>>(new Set());
+	const search = async (query: string, { signal }: { signal: AbortSignal }) => {
+		if (scenario.status === 'loading') {
+			return stopWhen(signal);
+		}
+		await Promise.race([wait(scenario.slow && query !== '' ? 700 : 150), stopWhen(signal)]);
+		if (scenario.status === 'error') {
+			throw new Error('The server did not answer');
+		}
+		const key = fold(query.trim());
+		// Built at each answer, pictures included: the usual way to write it.
+		const matches = Array.from({ length: scenario.count }, (_, index) => person(index, scenario.long === true)).filter(
+			(item) => !key || fold(`${item.name} ${item.detail}`).includes(key),
+		);
+		return {
+			items: matches.slice(0, 100).map((item) => (added.current.has(item.id) ? { ...item, present: true } : item)),
+			total: matches.length,
+		};
+	};
 	return (
 		<div data-demo={scenario.id}>
 			<Button variant="outline" onPress={() => setOpen(true)}>
@@ -253,22 +270,18 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 			<AddPanel
 				open={open}
 				onOpenChange={setOpen}
-				items={items}
-				total={matches.length}
-				status={scenario.status}
+				search={search}
 				limit={scenario.limit}
-				itemsFor={query}
-				onSearchChange={(next) =>
-					scenario.slow && next !== '' ? void wait(700).then(() => setQuery(next)) : setQuery(next)
-				}
 				onSave={async (batch) => {
 					await wait(700);
 					setBatches((so) => [...so, batch.length]);
 					const refused = scenario.refuses ? batch.filter((_, index) => index % 7 === 3) : [];
 					const refusedIds = new Set(refused.map((item) => item.id));
-					setAdded(
-						(so) => new Set([...so, ...batch.filter((item) => !refusedIds.has(item.id)).map((item) => item.id)]),
-					);
+					for (const item of batch) {
+						if (!refusedIds.has(item.id)) {
+							added.current.add(item.id);
+						}
+					}
 					return {
 						refused: refused.map((item) => ({ id: item.id, reason: words.reason })),
 					};

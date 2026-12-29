@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
+import type { RefObject, ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
 
 /** A confirmation: a short window that asks one question and holds the page until it is answered. */
 export type AlertDialogProps = {
@@ -17,6 +17,8 @@ export type AlertDialogProps = {
 export type AlertDialogContentProps = Omit<ComponentPropsWithoutRef<'div'>, 'title'> & {
 	/** Extra classes for the window, for its width. */
 	className?: string;
+	/** The element that gets the focus when the window opens, when it is not the first button (the safe one of two). */
+	initialFocus?: RefObject<HTMLElement | null>;
 	/** `AlertDialog.Title`, `AlertDialog.Description`, `AlertDialog.Body`, `AlertDialog.Actions`. */
 	children: ReactNode;
 };

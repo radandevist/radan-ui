@@ -1,6 +1,5 @@
 import { createContext, type RefObject, use, useSyncExternalStore } from 'react';
 
-import type { AddPanelItem, AddPanelStatus } from './add-panel.contract';
 import { type PanelStore, useSelect } from './add-panel.store';
 
 /** The store of the choices: created once, never changes, so reading it re-renders nobody. */
@@ -13,18 +12,14 @@ export const useStore = () => {
 	return store;
 };
 
-/** What the application gives, and the actions that need its callbacks. It changes when the application re-renders the panel. */
+/** The actions that need the application's callbacks. It changes when the application re-renders the panel. */
 export type PanelData = {
-	items: readonly AddPanelItem[];
-	total: number;
-	status: AddPanelStatus;
-	/** The query the items answer, when the application says it. */
-	itemsFor: string | undefined;
-	/** The items that are already there: a choice among them is not one any more. */
-	present: ReadonlySet<string>;
 	/** The scrolling box of the list, to bring it back to the top when the list changes. */
 	scrollRef: RefObject<HTMLDivElement | null>;
+	/** The box changed: the search follows once the typing has paused. */
 	search: (query: string) => void;
+	/** « Try again ». */
+	retry: () => void;
 	/** Asks to close: it asks « Leave without adding? » first when choices are not saved. True when it closed. */
 	close: () => boolean;
 	/** Leaves for good, whatever is chosen. */
@@ -39,6 +34,10 @@ export const useData = () => {
 	}
 	return data;
 };
+
+/** The answer on the list is for another query than the box holds: the typing waits or the request is on its way. */
+export const usePending = () =>
+	useSelect(useStore(), (state) => state.query.trim() !== state.asked.trim() && state.status !== 'error');
 
 // From `md` the panel is a drawer on the right and the chips have room for three: the same breakpoint as its CSS.
 const wide = '(min-width: 768px)';
@@ -56,13 +55,7 @@ export const useWide = () =>
 		() => true,
 	);
 
-/** The items answer another query than the box holds: the app has not answered yet (or answers out of order). */
-export const usePending = () => {
-	const { itemsFor } = useData();
-	return useSelect(useStore(), (state) => itemsFor !== undefined && itemsFor.trim() !== state.query.trim());
-};
-
-/** After a press removes the focused row or chip: the focus goes to its neighbour, else to the search box. */
+/** After a press removes the focused row: the focus goes to its neighbour, else to the search box. */
 export const focusAround = (removed: Element) => {
 	const next = removed.nextElementSibling ?? removed.previousElementSibling;
 	const target =

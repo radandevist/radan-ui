@@ -250,10 +250,53 @@ test('no result: « Clear the search » empties the box and puts the focus back 
 	await expect(panel.getByRole('textbox')).toHaveValue('');
 });
 
-test('a short screen (640 x 360): the list keeps room for several rows', async ({ page }) => {
-	const panel = await open(page, 'many', { width: 640, height: 360 });
-	const list = await box(panel.locator('.overflow-y-auto').first());
-	expect(list.height).toBeGreaterThanOrEqual(200);
+for (const [name, size, room] of [
+	['a phone held sideways', { width: 844, height: 390 }, 150],
+	['a 1280 x 720 screen at 200 %', { width: 640, height: 360 }, 120],
+	['the smallest screen, 320 x 256', { width: 320, height: 256 }, 30],
+] as const) {
+	test(`${name}: the footer is always in sight and the list is what scrolls`, async ({ page }) => {
+		const panel = await open(page, 'many', size);
+		const surface = await box(page.locator('[data-slot=add-panel]'));
+		const add = await box(panel.getByRole('button', { name: /^Add/ }).last());
+		const cancel = await box(panel.getByRole('button', { name: 'Cancel' }));
+		expect(add.y + add.height).toBeLessThanOrEqual(size.height);
+		expect(cancel.y + cancel.height).toBeLessThanOrEqual(size.height);
+		expect(add.y).toBeGreaterThanOrEqual(surface.y);
+		const list = await box(panel.locator('.overflow-y-auto').first());
+		expect(list.height).toBeGreaterThanOrEqual(room);
+		const scrolls = await panel
+			.locator('.overflow-y-auto')
+			.first()
+			.evaluate((el) => el.scrollHeight > el.clientHeight);
+		expect(scrolls).toBe(true);
+		// No page-wide sideways scroll, and the surface itself does not scroll.
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+	});
+}
+
+test('closing and opening again soon after a search starts clean: the box is empty and the list is not stuck', async ({
+	page,
+}) => {
+	const panel = await open(page, 'many');
+	await panel.getByRole('textbox').fill('zoe');
+	await expect(panel.getByText(/people found/)).toBeVisible();
+	await panel.getByRole('button', { name: 'Cancel' }).click();
+	await expect(panel).toBeHidden();
+	await page.locator('[data-demo=many]').getByRole('button').first().click();
+	const again = page.getByRole('dialog', { name: 'Add members' });
+	await expect(again).toBeVisible();
+	await expect(again.getByRole('textbox')).toHaveValue('');
+	await expect(again.getByText('First 100 people out of 250')).toBeVisible();
+	await expect(again.locator('[aria-busy]')).toHaveCount(0);
+	await expect(again.getByRole('button', { name: 'Choose all' })).toBeEnabled();
+});
+
+test('a failed search shows its message with « Try again », which works', async ({ page }) => {
+	const panel = await open(page, 'error');
+	await expect(panel.getByText('The search failed')).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Try again' })).toBeVisible();
+	await expect(panel.locator('[aria-busy]')).toHaveCount(0);
 });
 
 test('the look of the accepted mock-up: soft 9 px chips, a white « +N », rows 10 px between picture and text', async ({

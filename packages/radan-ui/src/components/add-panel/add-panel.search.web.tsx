@@ -7,7 +7,7 @@ import { inputField } from '../input/input.variants';
 import { focusSearch, useData, useStore, useWide } from './add-panel.context';
 import type { AddPanelChosenProps, AddPanelSearchProps } from './add-panel.contract';
 import { textButton } from './add-panel.states.web';
-import { liveOf, useSelect } from './add-panel.store';
+import { useSelect } from './add-panel.store';
 import { addPanelChosenLine, addPanelSearchZone } from './add-panel.variants';
 
 const glyph = {
@@ -69,7 +69,8 @@ export const AddPanelSearch = ({ label, placeholder, clearLabel, className }: Ad
 const focusChip = (line: HTMLElement, dialog: Element | null, index: number) => {
 	const buttons = [...line.querySelectorAll<HTMLElement>('button')];
 	const target = buttons[Math.min(index, buttons.length - 1)];
-	if (target) {
+	// The line goes with the last chip: its old buttons are gone from the page.
+	if (target && line.isConnected) {
 		target.focus();
 	} else if (dialog) {
 		focusSearch(dialog);
@@ -79,12 +80,11 @@ const focusChip = (line: HTMLElement, dialog: Element | null, index: number) => 
 /** The choices on one line: chips, « +98 » (only the choices in the list), « Remove all ». It announces the count. */
 export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }: AddPanelChosenProps) => {
 	const store = useStore();
-	const { scrollRef, search, present } = useData();
+	const { scrollRef, search } = useData();
 	const wide = useWide();
 	const choices = useSelect(store, (state) => state.choices);
 	const only = useSelect(store, (state) => state.only);
-	// Someone added by a colleague since is not a choice any more.
-	const all = liveOf(choices, present);
+	const all = [...choices.values()];
 	const room = wide ? 3 : 2;
 	const crowded = all.length > room;
 	const shown = all.slice(0, crowded ? room - 1 : room);

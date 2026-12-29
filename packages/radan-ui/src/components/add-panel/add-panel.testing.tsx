@@ -3,7 +3,13 @@ import { type ReactNode, useState } from 'react';
 // jsdom has no `scrollTo` on elements; the panel brings its list back to the top on a new search.
 Element.prototype.scrollTo ??= () => {};
 
-import { AddPanel, type AddPanelItem, type AddPanelListProps, type AddPanelProps } from './add-panel.web';
+import {
+	AddPanel,
+	type AddPanelItem,
+	type AddPanelListProps,
+	type AddPanelProps,
+	type AddPanelSearch,
+} from './add-panel.web';
 
 /** The panel with English words, for the tests: the library has no words of its own. */
 export const people = (count: number): AddPanelItem[] =>
@@ -33,7 +39,7 @@ export const Words = ({ extra, highlight }: { extra?: ReactNode; highlight?: Add
 		/>
 		<AddPanel.List
 			icons={icons}
-			itemLabel={(item, present) => (present ? `${item.name}, already there` : item.name)}
+			itemLabel={(item) => (item.present ? `${item.name}, already there` : item.name)}
 			caption={(shown, total) => `First ${shown} of ${total}`}
 			resultsCaption={(found) => `${found} found`}
 			choicesCaption="My choices"
@@ -48,7 +54,10 @@ export const Words = ({ extra, highlight }: { extra?: ReactNode; highlight?: Add
 				No one found
 				<AddPanel.List.ClearSearch>Clear the search</AddPanel.List.ClearSearch>
 			</AddPanel.List.NoResult>
-			<AddPanel.List.Failed>Search failed</AddPanel.List.Failed>
+			<AddPanel.List.Failed>
+				Search failed
+				<AddPanel.List.Retry>Try again</AddPanel.List.Retry>
+			</AddPanel.List.Failed>
 		</AddPanel.List>
 		<AddPanel.Footer cancelLabel="Cancel" addLabel={(n) => (n === 0 ? 'Add' : `Add ${plural(n)}`)} />
 		<AddPanel.Confirm
@@ -66,26 +75,35 @@ export const Words = ({ extra, highlight }: { extra?: ReactNode; highlight?: Add
 	</AddPanel.Content>
 );
 
+/** A server over `items`: it answers `{ items, total }` for a query, by the text of the name and the detail. */
+export const serverOf =
+	(items: readonly AddPanelItem[], total = items.length): AddPanelSearch =>
+	async (query) => {
+		const key = query.trim().toLowerCase();
+		const found = items.filter((item) => `${item.name} ${item.detail ?? ''}`.toLowerCase().includes(key));
+		return { items: found, total: key === '' ? total : found.length };
+	};
+
 type HostProps = Partial<
-	Pick<
-		AddPanelProps,
-		'items' | 'total' | 'status' | 'limit' | 'onSave' | 'onSaved' | 'onSearchChange' | 'itemsFor' | 'onChoicesChange'
-	>
+	Pick<AddPanelProps, 'limit' | 'onSave' | 'onSaved' | 'onChoicesChange' | 'search' | 'debounce'>
 > & {
+	/** The items of the made-up server (default: five people). */
+	items?: readonly AddPanelItem[];
+	/** How many it holds in all (default: all of them). */
+	total?: number;
 	onOpenChange?: (open: boolean) => void;
 	highlight?: AddPanelListProps['highlight'];
 };
 
-/** An application: it keeps `open`, and opens from its own button. */
+/** An application: it keeps `open`, and opens from its own button. The search waits for nothing by default. */
 export const Host = ({
 	items = people(5),
 	total,
-	status,
+	search,
+	debounce = 0,
 	limit,
 	onSave,
 	onSaved,
-	onSearchChange,
-	itemsFor,
 	onChoicesChange,
 	onOpenChange,
 	highlight,
@@ -102,14 +120,11 @@ export const Host = ({
 					setOpen(next);
 					onOpenChange?.(next);
 				}}
-				items={items}
-				total={total ?? items.length}
-				status={status}
+				search={search ?? serverOf(items, total)}
+				debounce={debounce}
 				limit={limit}
 				onSave={onSave ?? (async () => undefined)}
 				onSaved={onSaved}
-				onSearchChange={onSearchChange}
-				itemsFor={itemsFor}
 				onChoicesChange={onChoicesChange}
 			>
 				<Words highlight={highlight} />
