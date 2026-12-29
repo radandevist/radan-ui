@@ -66,7 +66,8 @@ const LEFT_ALONE = {
 		`<form>${rows(5, (i) => `<label><input type="radio" name="plan"> Plan ${i}</label>`)}</form>`,
 	),
 	'a table of radio choices': drawer(table(6, () => '<input type="radio" name="one" aria-label="Pick">')),
-	'a <dialog> element that is an alert dialog': `<dialog open role="alertdialog" aria-label="Add 6 people?"><ul>${rows(6, () => `<li>${box}</li>`)}</ul></dialog>`,
+	// Next to a clean drawer: alone, the check would rightly say that no drawer is open.
+	'a <dialog> element that is an alert dialog': `${drawer('<p>Settings</p>')}<dialog open role="alertdialog" aria-label="Add 6 people?"><ul>${rows(6, () => `<li>${box}</li>`)}</ul></dialog>`,
 	'a table beside a text box that nothing names a search (give the `search` option)': drawer(
 		`<input type="text" aria-label="Quick" class="mine">${table(6, () => '<button>Add</button>')}`,
 	),
