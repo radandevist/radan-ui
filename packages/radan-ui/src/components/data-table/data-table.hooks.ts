@@ -38,11 +38,12 @@ export const useEdgeScroll = (el: HTMLElement | null) => {
 			}
 		};
 		// While the page scrolls the table ignores the pointer and the browser sends a leave for a pointer that did not
-		// move: only a pointer really outside the box has left.
+		// move: only a pointer really outside the box gives the scroll back.
 		const leave = (e: PointerEvent) => {
+			// A leave always stops (the pinned header, a dialog, the window's edge may be over the box).
+			stop();
 			const r = el.getBoundingClientRect();
 			if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
-				stop();
 				tookOver = false;
 			}
 		};

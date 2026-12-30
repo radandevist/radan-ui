@@ -218,6 +218,37 @@ test.describe('edge scroll', () => {
 		expect(await left(page)).toBeLessThan(5);
 	});
 
+	test('from the zone to the pinned header, the totals, or a wheel of the page: it stands still', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		const zone = () => page.mouse.move(b.x + b.width - 40, b.y + 100);
+		const still = async () => {
+			await page.waitForTimeout(150);
+			const [before, after] = await settle(page);
+			expect(after).toBe(before);
+		};
+		// To the pinned header: it lies over the box, the browser sends a leave from inside the box's rectangle.
+		await zone();
+		await expect.poll(() => left(page)).toBeGreaterThan(40);
+		await page.getByRole('columnheader').nth(1).hover();
+		await still();
+		// To the pinned totals.
+		await page.mouse.move(b.x + 5, b.y + 5);
+		await page.evaluate(() => document.querySelector('[data-grid-foot]')?.scrollIntoView({ block: 'end' }));
+		await zone();
+		await page.locator('[data-grid-foot]').hover();
+		await still();
+		// A wheel down of the page with the pointer in the zone.
+		await page.mouse.move(b.x + b.width / 2, b.y + 100);
+		await zone();
+		await page.waitForTimeout(100);
+		for (let i = 0; i < 4; i++) {
+			await page.mouse.wheel(0, 100);
+			await page.waitForTimeout(30);
+		}
+		await still();
+	});
+
 	test('with reduced motion nothing moves by itself', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await open(page, 'page');

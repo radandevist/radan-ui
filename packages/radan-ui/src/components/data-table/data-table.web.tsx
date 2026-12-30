@@ -113,7 +113,7 @@ const DataTableTable = ({ className, children, ...props }: DataTableTableProps) 
  * slow link streams it in at once, not after every row. In a grid the arrows reach it from the last row.
  */
 const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className, ...props }: DataTableFooterProps) => {
-	// A name is only heard on a group; in a grid it goes to the footer's row group, which may carry one.
+	// A name is only heard on a group; in a grid it goes to the footer's row group, where a name is allowed.
 	const { 'aria-label': label, 'aria-labelledby': labelledBy, ...rest } = props;
 	const named = label !== undefined || labelledBy !== undefined;
 	const { columns, grid } = useTableState();
