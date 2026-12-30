@@ -15,10 +15,12 @@ export type AddPanelItem = {
 	/**
 	 * Cannot be chosen, and why: the row is greyed, with the « unavailable » icon, and the reason wraps under the second
 	 * line, read whole. It is not chosen by a press, the keyboard or « Choose all », and not counted. A screen reader hears
-	 * a disabled row described by the reason.
+	 * a disabled row described by the reason (a disabled row is skipped by Tab). Never empty: say why. When several are
+	 * given, `present` wins the sign; the note is the refusal of a save, else this reason, else `warning`. Someone chosen
+	 * who comes back unavailable at a later search leaves the choices, as one who is there does.
 	 */
 	unavailable?: string;
-	/** A problem on a row that can still be chosen: a note under the second line, in the warning colour. Say the problem in the words. */
+	/** A problem on a row that can still be chosen: a note under the second line, in the warning colour, repeated in the confirmation. Say the problem in the words. Not shown on a row that is there already. */
 	warning?: string;
 };
 

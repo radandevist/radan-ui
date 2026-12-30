@@ -34,13 +34,13 @@ The app gives one thing for the data: `search`, a function that answers a query 
 <Notice level="note" title="A row that cannot be chosen, a note, square logos">
 	`unavailable: 'Why'` on an item greys its row, gives it its own sign (`icons.unavailable`, a plain « not possible »
 	sign when you give none) and writes the reason under the second line, read whole. The row is off: a press, the
-	keyboard and « Choose all » skip it, it is not counted, and a screen reader hears a disabled row described by the
-	reason. Use `present` for « already there » (the check) and `unavailable` for « cannot be, and here is why ».
-	`warning: 'Text'` on an item that can still be chosen writes a note in the warning colour: say the problem in the
-	words, as colour is never the only signal. The note of a warning, the reason of an unavailable row and the refusal
-	after a save are one part with three tones, and they wrap. `pictureFrame="square"` on `AddPanel` makes the picture
-	slot a rounded square (an organisation's logo), in the rows and in the confirmation; the default is a circle. A row
-	grows only when it has a note.
+	keyboard and « Choose all » skip it, it is not counted, and a screen reader reading the list hears a disabled row
+	described by the reason. Use `present` for « already there » (the check) and `unavailable` for « cannot be, and here
+	is why ». `warning: 'Text'` on an item that can still be chosen writes a note in the warning colour: say the problem
+	in the words, as colour is never the only signal. The note of a warning, the reason of an unavailable row and the
+	refusal after a save are one part with three tones, and they wrap. `pictureFrame="square"` on `AddPanel` makes the
+	picture slot a rounded square (an organisation's logo), in the rows and in the confirmation; the default is a circle.
+	A row grows only when it has a note.
 </Notice>
 
 <Notice level="note" title="A router that blocks the browser's Back">

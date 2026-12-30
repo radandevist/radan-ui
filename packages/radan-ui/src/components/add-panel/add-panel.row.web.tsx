@@ -54,7 +54,8 @@ const noteOf = (item: AddPanelItem, reason: string | undefined): Note | undefine
 	if (item.unavailable !== undefined) {
 		return { text: item.unavailable, tone: 'muted' };
 	}
-	return item.warning === undefined ? undefined : { text: item.warning, tone: 'warning' };
+	// A row that is there already has nothing left to warn about.
+	return item.warning === undefined || item.present === true ? undefined : { text: item.warning, tone: 'warning' };
 };
 
 /** The sign at the end of the row: there already, not possible, chosen (take it back) or free (add it). */

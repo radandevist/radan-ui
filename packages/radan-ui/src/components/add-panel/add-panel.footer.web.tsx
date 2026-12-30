@@ -6,7 +6,14 @@ import { Callout } from '../callout/callout.web';
 import { useData, useStore } from './add-panel.context';
 import type { AddPanelConfirmProps, AddPanelFooterProps, AddPanelRefusedProps } from './add-panel.contract';
 import { useSelect } from './add-panel.store';
-import { addPanelDetail, addPanelFooter, addPanelName, addPanelPicture, addPanelX } from './add-panel.variants';
+import {
+	addPanelDetail,
+	addPanelFooter,
+	addPanelName,
+	addPanelNote,
+	addPanelPicture,
+	addPanelX,
+} from './add-panel.variants';
 
 const rowClass = 'flex items-center gap-2.5';
 // 44 px on a touch screen, 36 px from md and with a mouse on a screen 480 px high or less (the footer must stay in sight there).
@@ -110,6 +117,8 @@ export const AddPanelConfirm = ({
 									<span className="min-w-0 flex-1">
 										<span className={addPanelName}>{item.name}</span>
 										{item.detail !== undefined && <span className={addPanelDetail}>{item.detail}</span>}
+										{/* The last window before the act repeats what the row warned about. */}
+										{item.warning !== undefined && <span className={addPanelNote('warning')}>{item.warning}</span>}
 									</span>
 								</li>
 							))}

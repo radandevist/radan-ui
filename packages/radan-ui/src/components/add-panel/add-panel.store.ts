@@ -54,11 +54,11 @@ const initial: PanelState = {
 const without = (choices: ReadonlyMap<string, AddPanelItem>, ids: ReadonlySet<string>) =>
 	new Map([...choices].filter(([id]) => !ids.has(id)));
 
-/** The items with the ones known to be there marked so, keeping the objects of the others. */
 /** Whether an item can be chosen: not already there, not unavailable. */
 export const choosable = (item: AddPanelItem, present: ReadonlySet<string>) =>
 	!item.present && item.unavailable === undefined && !present.has(item.id);
 
+/** The items with the ones known to be there marked so, keeping the objects of the others. */
 const marked = (items: readonly AddPanelItem[], present: ReadonlySet<string>) =>
 	items.map((item) => (present.has(item.id) && !item.present ? { ...item, present: true } : item));
 
@@ -103,8 +103,15 @@ export const createStore = () => {
 			}
 		}
 		// Someone who is there is not a choice: out of the choices and the refusals at once, whatever search showed them.
-		const choices = without(state.choices, present);
-		const refusals = new Map([...state.refusals].filter(([id]) => !present.has(id)));
+		// So is someone this answer says is unavailable, but he is not remembered: he may become possible again.
+		const gone = new Set(present);
+		for (const item of answer.items) {
+			if (item.unavailable !== undefined) {
+				gone.add(item.id);
+			}
+		}
+		const choices = without(state.choices, gone);
+		const refusals = new Map([...state.refusals].filter(([id]) => !gone.has(id)));
 		set({
 			items: marked(answer.items, present),
 			total: answer.total,

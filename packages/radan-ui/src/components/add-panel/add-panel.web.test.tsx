@@ -1294,3 +1294,47 @@ test('the picture slot is a circle, or a rounded square on demand, in the row an
 	const picture = within(await confirm()).getByText('A').parentElement;
 	expect(picture?.className).toContain('rounded-lg');
 });
+
+test('someone chosen who comes back unavailable leaves the choices, like one who is there; if it becomes possible again he is free, not chosen', async () => {
+	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(async () => undefined);
+	const all = people(6).map((item) => ({ ...item, present: undefined }));
+	const search: AddPanelSearchFn = async (query) => {
+		const found = all.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
+		return {
+			items: found.map((item) =>
+				query === 'person 0' && item.id === 'p0' ? { ...item, unavailable: 'Not supported yet.' } : item,
+			),
+			total: found.length,
+		};
+	};
+	await open({ search, onSave });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	expect(screen.getByRole('button', { name: 'Add 2 people' })).toBeTruthy();
+	type('person 0');
+	await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy());
+	fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+	await screen.findByRole('button', { name: 'Person 5' });
+	// It may become possible again: free, but not chosen.
+	expect(row('Person 0').getAttribute('aria-pressed')).toBe('false');
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
+	await vi.waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+	expect(onSave.mock.calls[0]?.[0]?.map((item) => item.id)).toEqual(['p2']);
+});
+
+test('the confirmation repeats the warning of a chosen row; a row that is there shows none', async () => {
+	await open({
+		items: [
+			{ id: 'w', name: 'Careful', warning: 'Billed above the free ones.' },
+			{ id: 'k', name: 'Here', present: true, warning: 'Check it before you add it.' },
+		],
+	});
+	expect(screen.queryByText('Check it before you add it.')).toBeNull();
+	fireEvent.click(row('Careful'));
+	expect(screen.getAllByText('Billed above the free ones.')).toHaveLength(1);
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	const dialog = await confirm();
+	expect(within(dialog).getByText('Billed above the free ones.').className).toContain('text-status-warning');
+});
