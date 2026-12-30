@@ -43,12 +43,35 @@ const AddPanelSession = ({
 	limit,
 	onSave,
 	onSaved,
+	leaveRequest,
 	children,
 }: AddPanelProps) => {
 	const [store] = useState(createStore);
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const begin = useEffectEvent(() => void store.begin(search));
 	const report = useEffectEvent((count: number) => onChoicesChange?.(count));
+	// Outside system: the app's router asks to leave. Nothing to lose or already saved: leave; saving: stay (as Escape does);
+	// else the panel's own question, answered by `data.leave` and `data.stay`.
+	const answerLeave = useEffectEvent(() => {
+		if (store.get().phase === 'saving') {
+			leaveRequest?.onStay();
+		} else if (!store.askToLeave(true)) {
+			leaveRequest?.onLeave();
+		}
+	});
+	const leaveRequested = leaveRequest !== undefined;
+	// One answer per request, even when the effect runs twice (StrictMode) or the panel opens with a request already there.
+	const answered = useRef(false);
+	useEffect(() => {
+		if (leaveRequested && open) {
+			if (!answered.current) {
+				answered.current = true;
+				answerLeave();
+			}
+		} else {
+			answered.current = false;
+		}
+	}, [leaveRequested, open]);
 	// Outside system: the panel is gone, and a save still running must not close the next one (reason of `store.ended`).
 	useEffect(() => {
 		store.revive();
@@ -96,7 +119,19 @@ const AddPanelSession = ({
 		close,
 		leave: () => {
 			if (store.leave()) {
-				onOpenChange(false);
+				// Asked by the router: its navigation closes the panel; else the panel asks to close.
+				if (leaveRequest === undefined) {
+					onOpenChange(false);
+				} else {
+					leaveRequest.onLeave();
+				}
+			}
+		},
+		stay: () => {
+			// Once: a double press, or a window closed by Escape and pressed again, answers a request only once.
+			if (store.get().leaving) {
+				store.stay();
+				leaveRequest?.onStay();
 			}
 		},
 		search: (query: string) => {

@@ -77,7 +77,7 @@ test('a choice makes a chip, moves the footer and is announced; the chip takes i
 	fireEvent.click(row('Person 2'));
 	expect(screen.getByText('2 people chosen')).toBeTruthy();
 	expect(screen.getByRole('button', { name: 'Add 2 people' })).toBeTruthy();
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 0' }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 0,/ }));
 	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
 	expect(row('Person 0').getAttribute('aria-pressed')).toBe('false');
 });
@@ -293,7 +293,7 @@ test('5: the focus never falls to the page: after « Choose all », « Back to t
 		fireEvent.click(row(name));
 	}
 	// Four choices: two chips and « +2 ». Taking one back leaves three chips and no « +N ».
-	const chip = screen.getByRole('button', { name: 'Remove Person 0' });
+	const chip = screen.getByRole('button', { name: /^Remove Person 0,/ });
 	chip.focus();
 	fireEvent.click(chip);
 	const active = document.activeElement;
@@ -322,9 +322,9 @@ test('16: the refused count follows the choices: taking the refused ones back up
 	fireEvent.click(screen.getByRole('button', { name: 'Add 3 people' }));
 	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 3 people' }));
 	await screen.findByText('1 added, 2 refused');
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 2' }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 2,/ }));
 	expect(screen.getByText('1 added, 1 refused')).toBeTruthy();
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 3' }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 3,/ }));
 	expect(screen.queryByText(/refused/)).toBeNull();
 });
 
@@ -394,7 +394,7 @@ test('choices are kept when the search changes, even when the new results do not
 	type('zzz');
 	await screen.findByText('No one found', { exact: false });
 	expect(screen.queryByRole('button', { name: 'Person 3' })).toBeNull();
-	expect(screen.getByRole('button', { name: 'Remove Person 3' })).toBeTruthy();
+	expect(screen.getByRole('button', { name: /^Remove Person 3,/ })).toBeTruthy();
 	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
 });
 
@@ -614,15 +614,15 @@ test('the application can know that choices exist, to guard its own navigation',
 	await open({ onChoicesChange });
 	fireEvent.click(row('Person 0'));
 	fireEvent.click(row('Person 2'));
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 0' }));
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Person 2' }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 0,/ }));
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 2,/ }));
 	expect(onChoicesChange.mock.calls.map(([count]) => count)).toEqual([1, 2, 1, 0]);
 });
 
 test('F: removing the last chip with the keyboard puts the focus in the search box, not on the drawer', async () => {
 	await open();
 	fireEvent.click(row('Person 0'));
-	const chip = screen.getByRole('button', { name: 'Remove Person 0' });
+	const chip = screen.getByRole('button', { name: /^Remove Person 0,/ });
 	chip.focus();
 	fireEvent.click(chip);
 	expect(document.activeElement).toBe(box());
@@ -826,7 +826,7 @@ test('after a full save with the panel kept open, the people added are not choic
 	});
 	expect(seen).toEqual([]);
 	await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true));
-	expect(screen.queryByRole('button', { name: 'Remove Person 0' })).toBeNull();
+	expect(screen.queryByRole('button', { name: /^Remove Person 0,/ })).toBeNull();
 	expect(onChoicesChange.mock.calls.map(([count]) => count)).toEqual([1, 0]);
 });
 
@@ -906,7 +906,7 @@ test('after a full save the people just added are never choices, even when the a
 	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
 	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 	await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true));
-	expect(screen.queryByRole('button', { name: 'Remove Person 0' })).toBeNull();
+	expect(screen.queryByRole('button', { name: /^Remove Person 0,/ })).toBeNull();
 	expect(screen.queryByRole('button', { name: 'Add 1 person' })).toBeNull();
 });
 
@@ -964,4 +964,270 @@ test('a double press on « Add 2 people » and on « Leave » does each thing on
 	fireEvent.click(leave);
 	await vi.waitFor(() => expect(onOpenChange.mock.calls.filter(([next]) => !next)).toHaveLength(1));
 	expect(onSave).not.toHaveBeenCalled();
+});
+
+test('the second click of a double click on ANOTHER row chooses nothing; the same row, the keyboard and fast separate choices are untouched', async () => {
+	await open({ items: people(8) });
+	// A first choice moves the list; the second click of the double click lands on the neighbour.
+	fireEvent.click(row('Person 0'), { detail: 1 });
+	fireEvent.click(row('Person 2'), { detail: 2 });
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+	expect(row('Person 2').getAttribute('aria-pressed')).toBe('false');
+	// The same row twice still takes its choice back.
+	fireEvent.click(row('Person 0'), { detail: 2 });
+	expect(row('Person 0').getAttribute('aria-pressed')).toBe('false');
+	// Keyboard (detail 0) and two separate fast clicks (detail 1 each) on two rows both choose.
+	fireEvent.click(row('Person 4'), { detail: 0 });
+	fireEvent.click(row('Person 5'), { detail: 0 });
+	fireEvent.click(row('Person 6'), { detail: 1 });
+	fireEvent.click(row('Person 7'), { detail: 1 });
+	expect(screen.getByRole('button', { name: 'Add 4 people' })).toBeTruthy();
+});
+
+test('a refused row keeps its second line and the reason comes under it', async () => {
+	await open({ items: people(5), onSave: refusing(['p2']) });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+	const refused = row('Person 2');
+	expect(within(refused).getByText('person2@example.com')).toBeTruthy();
+	const reason = within(refused).getByText('Already invited');
+	expect(reason.className).not.toContain('truncate');
+	expect(refused.textContent?.indexOf('person2@example.com')).toBeLessThan(
+		refused.textContent?.indexOf('Already invited') ?? 0,
+	);
+});
+
+test('same names: chosen from two searches, the chips also show the detail; the accessible name always holds it; others are unchanged', async () => {
+	const twins: AddPanelItem[] = [
+		{ id: 'a1', name: 'Amelie Lefebvre', detail: 'amelie.one@example.com' },
+		{ id: 'a2', name: 'Amelie Lefebvre', detail: 'amelie.two@example.com' },
+		{ id: 'a3', name: 'Amelie Lefebvre', detail: 'amelie.three@example.com' },
+		{ id: 'h1', name: 'Hugo Simon', detail: 'hugo@example.com' },
+	];
+	await open({ items: twins });
+	fireEvent.click(row('Hugo Simon'));
+	type('one');
+	await screen.findByRole('button', { name: 'Amelie Lefebvre' });
+	fireEvent.click(row('Amelie Lefebvre'));
+	// One Amelie alone: her chip shows the name only, but its name for a screen reader holds the e-mail.
+	let chips = screen.getAllByRole('button', { name: /^Remove / });
+	expect(chips.map((chip) => chip.textContent)).toEqual(['Hugo Simon', 'Amelie Lefebvre']);
+	expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+		'Remove Hugo Simon, hugo@example.com',
+		'Remove Amelie Lefebvre, amelie.one@example.com',
+	]);
+	type('two');
+	await vi.waitFor(() => expect(row('Amelie Lefebvre').textContent).toContain('amelie.two'));
+	fireEvent.click(row('Amelie Lefebvre'));
+	chips = screen.getAllByRole('button', { name: /^Remove / });
+	// The detail takes the place of the name: it is what tells them apart on the screen.
+	expect(chips.map((chip) => chip.textContent)).toEqual([
+		'Hugo Simon',
+		'amelie.one@example.com',
+		'amelie.two@example.com',
+	]);
+	type('three');
+	await vi.waitFor(() => expect(row('Amelie Lefebvre').textContent).toContain('amelie.three'));
+	fireEvent.click(row('Amelie Lefebvre'));
+	// Three of the same name (the line holds three on a computer, two and « +N » otherwise): each shows its detail.
+	const shown = screen.getAllByRole('button', { name: /^Remove Amelie/ });
+	expect(shown.length).toBeGreaterThanOrEqual(1);
+	for (const chip of shown) {
+		expect(chip.textContent).toMatch(/^amelie\.\w+@example\.com$/);
+		expect(chip.getAttribute('aria-label')).toContain('Amelie Lefebvre');
+	}
+	// Rows are unchanged: the name, with the e-mail on its own line.
+	expect(row('Amelie Lefebvre').textContent).toMatch(/^Amelie Lefebvreamelie\.three@example\.com/);
+});
+
+test('one guard for the whole panel: the second click of a double click on another button does nothing', async () => {
+	await open({ items: people(8) });
+	// « Choose all » under the second click of a double click on the first row.
+	fireEvent.click(row('Person 0'), { detail: 1 });
+	fireEvent.click(screen.getByRole('button', { name: 'Choose all' }), { detail: 2 });
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+	// The same on a chip: the chip that takes the place of the removed one is not removed too.
+	fireEvent.click(row('Person 2'), { detail: 1 });
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 0,/ }), { detail: 1 });
+	fireEvent.click(screen.getByRole('button', { name: /^Remove Person 2,/ }), { detail: 2 });
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+	// Two separate quick clicks (detail 1 each) and the keyboard (detail 0) count.
+	fireEvent.click(row('Person 4'), { detail: 1 });
+	fireEvent.click(row('Person 5'), { detail: 1 });
+	fireEvent.click(row('Person 6'), { detail: 0 });
+	expect(screen.getByRole('button', { name: 'Add 4 people' })).toBeTruthy();
+});
+
+/** An application whose router blocks: its Back button says « a leave is requested », the panel answers leave or stay. */
+const Routed = ({
+	spies,
+	...props
+}: { spies: { leave: () => void; stay: () => void } } & Parameters<typeof Host>[0]) => {
+	const [blocked, setBlocked] = useState(false);
+	return (
+		<>
+			<button type="button" onClick={() => setBlocked(true)}>
+				Browser back
+			</button>
+			<Host
+				{...props}
+				leaveRequest={
+					blocked
+						? {
+								onLeave: () => {
+									spies.leave();
+									setBlocked(false);
+								},
+								onStay: () => {
+									spies.stay();
+									setBlocked(false);
+								},
+							}
+						: undefined
+				}
+			/>
+		</>
+	);
+};
+const routed = async (props: Parameters<typeof Host>[0] = {}) => {
+	const spies = { leave: vi.fn<() => void>(), stay: vi.fn<() => void>() };
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	render(<Routed spies={spies} onOpenChange={onOpenChange} {...props} />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog', { name: 'Add members' });
+	await vi.waitFor(() => expect(screen.queryByText('Loading')).toBeNull());
+	return { spies, onOpenChange };
+};
+const back = () => fireEvent.click(screen.getByRole('button', { name: 'Browser back', hidden: true }));
+
+test("a leave requested by the app asks the panel's own question: Stay answers stay, Escape too; Leave answers leave", async () => {
+	const { spies, onOpenChange } = await routed();
+	fireEvent.click(row('Person 0'));
+	back();
+	let window = await warn('Leave without adding?');
+	await vi.waitFor(() => expect(document.activeElement).toBe(within(window).getByRole('button', { name: 'Stay' })));
+	fireEvent.click(within(window).getByRole('button', { name: 'Stay' }));
+	expect(spies.stay).toHaveBeenCalledTimes(1);
+	expect(spies.leave).not.toHaveBeenCalled();
+	back();
+	window = await warn('Leave without adding?');
+	fireEvent.keyDown(window, { key: 'Escape' });
+	await vi.waitFor(() => expect(spies.stay).toHaveBeenCalledTimes(2));
+	back();
+	window = await warn('Leave without adding?');
+	fireEvent.click(within(window).getByRole('button', { name: 'Leave' }));
+	await vi.waitFor(() => expect(spies.leave).toHaveBeenCalledTimes(1));
+	// The router, not the panel, closes it: the panel does not ask to close itself.
+	expect(onOpenChange).not.toHaveBeenCalledWith(false);
+});
+
+test('a leave requested with nothing chosen is answered leave at once, with no window', async () => {
+	const { spies } = await routed();
+	back();
+	await vi.waitFor(() => expect(spies.leave).toHaveBeenCalledTimes(1));
+	expect(screen.queryByRole('alertdialog')).toBeNull();
+});
+
+test('a leave requested while saving is answered stay, as Escape does; after a full save it is answered leave', async () => {
+	let finish: () => void = () => {};
+	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(
+		() => new Promise((resolve) => (finish = () => resolve(undefined))),
+	);
+	const { spies } = await routed({ onSave, stayOpen: true });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
+	await vi.waitFor(() => expect(onSave).toHaveBeenCalled());
+	back();
+	await vi.waitFor(() => expect(spies.stay).toHaveBeenCalledTimes(1));
+	await act(async () => finish());
+	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+	back();
+	await vi.waitFor(() => expect(spies.leave).toHaveBeenCalledTimes(1));
+	expect(screen.queryByRole('alertdialog')).toBeNull();
+});
+
+/** An application whose router blocks EVERY navigation while there are choices, the close of the panel included. */
+const Blocking = ({ spies }: { spies: { leave: () => void; stay: () => void } }) => {
+	const [chosen, setChosen] = useState(0);
+	const [blocked, setBlocked] = useState(false);
+	return (
+		<Host
+			stayOpen
+			onChoicesChange={setChosen}
+			onOpenChange={(next) => {
+				// Closing is a navigation: blocked while something is chosen.
+				if (!next && chosen > 0) {
+					setBlocked(true);
+				}
+			}}
+			leaveRequest={
+				blocked
+					? {
+							onLeave: () => {
+								spies.leave();
+								setBlocked(false);
+							},
+							onStay: () => {
+								spies.stay();
+								setBlocked(false);
+							},
+						}
+					: undefined
+			}
+		/>
+	);
+};
+
+test.each([
+	['Escape', () => fireEvent.keyDown(screen.getByRole('dialog', { name: 'Add members' }), { key: 'Escape' })],
+	['Cancel', () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))],
+	['the cross', () => fireEvent.click(screen.getByRole('button', { name: 'Close' }))],
+])(
+	"%s then « Leave », with a close that goes through the app's blocker: one question, one answer",
+	async (_name, close) => {
+		const spies = { leave: vi.fn<() => void>(), stay: vi.fn<() => void>() };
+		render(<Blocking spies={spies} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+		await screen.findByRole('dialog', { name: 'Add members' });
+		await vi.waitFor(() => expect(screen.queryByText('Loading')).toBeNull());
+		fireEvent.click(row('Person 0'));
+		close();
+		fireEvent.click(within(await warn('Leave without adding?')).getByRole('button', { name: 'Leave' }));
+		await vi.waitFor(() => expect(spies.leave).toHaveBeenCalledTimes(1));
+		await new Promise((done) => setTimeout(done, 100));
+		expect(screen.queryByRole('alertdialog', { hidden: true })).toBeNull();
+		expect(spies.leave).toHaveBeenCalledTimes(1);
+		expect(spies.stay).not.toHaveBeenCalled();
+		// A new choice is a new question.
+		fireEvent.click(row('Person 2'));
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		await warn('Leave without adding?');
+	},
+);
+
+test('a request answered by « Stay » twice (double click) answers once', async () => {
+	const { spies } = await routed();
+	fireEvent.click(row('Person 0'));
+	back();
+	const stay = within(await warn('Leave without adding?')).getByRole('button', { name: 'Stay' });
+	fireEvent.click(stay);
+	fireEvent.click(stay);
+	expect(spies.stay).toHaveBeenCalledTimes(1);
+});
+
+test('« Leave » ignored by the application: the next Escape asks again', async () => {
+	render(<Host stayOpen />);
+	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+	await screen.findByRole('dialog', { name: 'Add members' });
+	await vi.waitFor(() => expect(screen.queryByText('Loading')).toBeNull());
+	fireEvent.click(row('Person 0'));
+	fireEvent.keyDown(screen.getByRole('dialog', { name: 'Add members' }), { key: 'Escape' });
+	fireEvent.click(within(await warn('Leave without adding?')).getByRole('button', { name: 'Leave' }));
+	await new Promise((done) => setTimeout(done, 100));
+	fireEvent.keyDown(screen.getByRole('dialog', { name: 'Add members' }), { key: 'Escape' });
+	await warn('Leave without adding?');
 });

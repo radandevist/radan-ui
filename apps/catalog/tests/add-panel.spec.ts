@@ -340,3 +340,163 @@ test('« Clear the search » is a bordered button like « Try again »', async (
 	expect(shadow).not.toBe('none');
 	expect(await clear.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
 });
+
+for (const width of [390, 320]) {
+	test(`${width} px wide (320 is a 200 % zoom): a long reason wraps and is read whole, under the second line`, async ({
+		page,
+	}) => {
+		const panel = await open(page, 'refused', { width, height: 844 });
+		await panel.getByRole('button', { name: 'Choose all' }).click();
+		await panel.getByRole('button', { name: /^Add \d+ people/ }).click();
+		await page
+			.getByRole('alertdialog')
+			.getByRole('button', { name: /^Add \d+ people/ })
+			.click();
+		await expect(page.getByRole('alertdialog')).toBeHidden();
+		const reason = panel.getByText('cannot hold more than one role at a time').first();
+		await expect(reason).toBeVisible();
+		const whole = await reason.evaluate((el) => ({
+			cut: el.scrollWidth > el.clientWidth,
+			ellipsis: getComputedStyle(el).textOverflow === 'ellipsis',
+			lines: Math.round(el.getBoundingClientRect().height / 20),
+		}));
+		expect(whole.cut).toBe(false);
+		expect(whole.ellipsis).toBe(false);
+		expect(whole.lines).toBeGreaterThanOrEqual(2);
+		// The e-mail line is still there, above the reason.
+		const row = reason.locator('xpath=ancestor::button[1]');
+		const lines = await row.locator('span.block').allTextContents();
+		expect(lines.length).toBe(3);
+		expect(lines[1]).toContain('@');
+	});
+}
+
+const cut = (label: Locator) => label.evaluate((el) => el.scrollWidth > el.clientWidth);
+const chipsOf = (panel: Locator) => panel.locator('[data-slot=chip]').filter({ hasNotText: /^\+\d+$/ });
+
+for (const width of [390, 320]) {
+	test(`${width} px: a short name alone in the line is read whole`, async ({ page }) => {
+		const panel = await open(page, 'many', { width, height: 844 });
+		for (const index of [0, 1]) {
+			await rows(page).nth(index).click();
+			expect(await cut(chipsOf(panel).last().locator('span').first())).toBe(false);
+		}
+	});
+}
+
+test('a very long name takes its share only: the line is divided by the chips shown and nobody is crushed', async ({
+	page,
+}) => {
+	const panel = await open(page, 'long');
+	// Two short names and one far longer than the room: the long one takes its share only.
+	for (const index of [0, 1, 2]) {
+		await rows(page).nth(index).click();
+	}
+	const chips = chipsOf(panel);
+	const line = await box(chips.first().locator('..'));
+	const count = await chips.count();
+	expect(count).toBe(3);
+	for (let index = 0; index < count; index++) {
+		const chip = await box(chips.nth(index));
+		expect(chip.width).toBeLessThanOrEqual(line.width / count + 1);
+		expect(chip.x + chip.width).toBeLessThanOrEqual(line.x + line.width + 1);
+		const text = (await chips.nth(index).textContent()) ?? '';
+		if (!text.includes('Rochefoucauld')) {
+			expect(await cut(chips.nth(index).locator('span').first())).toBe(false);
+		}
+	}
+});
+
+for (const [name, size] of [
+	['1920', { width: 1920, height: 1080 }],
+	['390', phone],
+] as const) {
+	test(`${name}: people with the same name are told apart by what is VISIBLE in their chips`, async ({ page }) => {
+		const panel = await open(page, 'long', size);
+		// A phone holds two chips: three choices would show one chip and « +2 ».
+		for (const index of name === '390' ? [5, 6] : [5, 6, 7]) {
+			await rows(page).nth(index).click();
+		}
+		const chips = chipsOf(panel);
+		const shown = await chips.count();
+		expect(shown).toBeGreaterThanOrEqual(2);
+		const texts: string[] = [];
+		for (let index = 0; index < shown; index++) {
+			const label = chips.nth(index).locator('span').first();
+			expect(await cut(label)).toBe(false);
+			texts.push(await label.evaluate((el) => (el instanceof HTMLElement ? el.innerText : '')));
+		}
+		expect(new Set(texts).size).toBe(shown);
+		for (const text of texts) {
+			expect(text).toMatch(/^am\d@mail\.mg$/);
+		}
+		// The name is still in the accessible name.
+		expect(await chips.first().getAttribute('aria-label')).toContain('Amelie Lefebvre');
+	});
+}
+
+test('a double click on the first row, on « Choose all » and on a chip chooses and removes only what was pointed at', async ({
+	page,
+}) => {
+	const panel = await open(page, 'many');
+	const target = await box(rows(page).first());
+	// The first choice moves the list 44 px: the second click of a double click lands on « Choose all ».
+	await page.mouse.dblclick(target.x + target.width - 30, target.y + 12);
+	await expect(panel.getByRole('button', { name: /^Add 1 person/ })).toBeVisible();
+	await rows(page).nth(1).click();
+	await expect(panel.getByRole('button', { name: /^Add 2 people/ })).toBeVisible();
+	const chip = chipsOf(panel).first();
+	const place = await box(chip);
+	await page.mouse.dblclick(place.x + place.width / 2, place.y + place.height / 2);
+	await expect(panel.getByRole('button', { name: /^Add 1 person/ })).toBeVisible();
+});
+
+for (const [name, size] of [
+	['1920', { width: 1920, height: 1080 }],
+	['390', phone],
+] as const) {
+	test(`${name}: the confirmation cuts a long name with an ellipsis and never scrolls sideways`, async ({ page }) => {
+		const panel = await open(page, 'long', size);
+		for (const index of [2, 5, 6]) {
+			await rows(page).nth(index).click();
+		}
+		await panel.getByRole('button', { name: /^Add \d+ people/ }).click();
+		const list = page.getByRole('alertdialog').locator('ul');
+		await expect(list).toBeVisible();
+		expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		const ellipsis = await page
+			.getByRole('alertdialog')
+			.getByText(/Rochefoucauld/)
+			.first()
+			.evaluate((el) => getComputedStyle(el).textOverflow);
+		expect(ellipsis).toBe('ellipsis');
+	});
+}
+
+test("the browser's Back, blocked by the app while there are choices, gets the panel's own question and its answers", async ({
+	page,
+}) => {
+	const panel = await open(page, 'three');
+	// Nothing chosen: Back is let go at once, no question.
+	await page.goBack();
+	await expect(panel).toBeHidden();
+	await expect(page.getByRole('alertdialog')).toBeHidden();
+	// A choice: Back is blocked, the panel asks, « Stay » keeps everything.
+	await page.locator('[data-demo=three]').getByRole('button').first().click();
+	await expect(panel).toBeVisible();
+	await page.waitForTimeout(500);
+	await rows(page).first().click();
+	await page.goBack();
+	const question = page.getByRole('alertdialog', { name: 'Leave without adding?' });
+	await expect(question).toBeVisible();
+	await expect(question.getByRole('button', { name: 'Stay' })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(question).toBeHidden();
+	await expect(panel).toBeVisible();
+	await expect(panel.getByRole('button', { name: /^Add 1 person/ })).toBeVisible();
+	// Back again, « Leave »: the navigation goes, the panel is gone.
+	await page.goBack();
+	await expect(question).toBeVisible();
+	await question.getByRole('button', { name: 'Leave' }).click();
+	await expect(panel).toBeHidden();
+});

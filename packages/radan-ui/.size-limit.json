@@ -38,6 +38,6 @@
 			"dist/web/_chunks/bone.web-*.js",
 			"dist/web/_chunks/cn-*.js"
 		],
-		"limit": "21 kB"
+		"limit": "21.4 kB"
 	}
 ]

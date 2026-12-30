@@ -38,6 +38,16 @@ export type AddPanelProps = {
 	/** Called when the panel asks to open or close: Escape, the backdrop, the cross, Cancel, a swipe down, and after a full success (if your app ignores that one, the panel stays open with nothing chosen). It never asks to close while a save is running, and with choices not saved it asks « Leave without adding? » first, so it is called after « Leave ». */
 	onOpenChange: (open: boolean) => void;
 	/**
+	 * For an app whose router blocks its own navigation (the open state is in the URL, the browser's Back is blocked while
+	 * there are choices): give this object while a leave is requested (`blocker.state === 'blocked'`), nothing otherwise. The
+	 * panel then asks its own « Leave without adding? » (same words, order and focus; Escape stays) and answers: `onLeave`
+	 * to let the navigation go, `onStay` to reset it. With nothing chosen, or after a full save, it answers `onLeave` at
+	 * once; while a save runs it answers `onStay`, as Escape does. The panel never imports a router and does not close
+	 * itself on « Leave »: the navigation does. A request given while the panel is closed is not answered (its count of
+	 * choices is 0 as soon as it closes); one given before it opens is answered once it is open.
+	 */
+	leaveRequest?: { onLeave: () => void; onStay: () => void };
+	/**
 	 * Searches on the server. The panel owns the query, the wait and the answers, so the items, the total, the loading and
 	 * the error can never be out of step with the search box: it calls `search('')` when it opens, `search(text)` once
 	 * the typing has stopped for `debounce` ms (at once for an empty box), again after a save (quietly, to refresh who is
@@ -117,7 +127,7 @@ export type AddPanelSearchProps = {
  * « Remove all ». The panel never grows with the choice.
  */
 export type AddPanelChosenProps = {
-	/** The accessible name of one chip: « Remove Mia Dupont ». */
+	/** The accessible name of one chip: « Remove Mia Dupont ». The panel adds the item's `detail` after it (« Remove Mia Dupont, mia@example.com »), so do not put it in yours. A chip shows the detail instead of the name when two chosen items have the same name. */
 	removeLabel: (item: AddPanelItem) => string;
 	/** The accessible name of « +98 » after its text, which shows only the choices in the list and back: « Show my choices » gives « +98 Show my choices ». */
 	showLabel: string;
