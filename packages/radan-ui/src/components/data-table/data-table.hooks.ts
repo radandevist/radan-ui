@@ -1,51 +1,63 @@
 import { useEffect } from 'react';
 
-// ponytail: constant-speed scroll while the mouse rests within 96px of an edge, never over the pinned first column
-// (its checkboxes and links live there). No easing/gradient: the scrollbar, shift+wheel and swipe cover the rest.
-// It never fights the person: a sideways wheel, a press (a click on a control, a drag, the scrollbar) stops it, and it
-// stays stopped until the pointer has left the zone.
+// ponytail: constant-speed scroll while a mouse rests within 96px of an edge, never over the pinned first column (its
+// checkboxes and links live there); the left zone starts at that column's right edge. No easing: the scrollbar,
+// shift+wheel and swipe cover the rest.
+// One state, `tookOver`: as soon as the person acts (a sideways wheel, shift+wheel, a press, a key that moves the
+// focus) the scroll stops, and it stays stopped until the pointer has left the zone, whatever scrolls meanwhile.
 export const useEdgeScroll = (el: HTMLElement | null) => {
 	useEffect(() => {
 		if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== false) {
 			return;
 		}
 		let timer = 0;
-		let held = false;
+		let tookOver = false;
 		const stop = () => clearInterval(timer);
-		const hold = () => {
-			held = true;
+		const takeOver = () => {
+			tookOver = true;
 			stop();
-		};
-		const leave = () => {
-			stop();
-			held = false;
 		};
 		const move = (e: PointerEvent) => {
-			if (e.pointerType !== 'mouse') {
+			// A press in progress (a drag, a text selection from the middle) is the person's.
+			if (e.pointerType !== 'mouse' || e.buttons !== 0) {
 				return;
 			}
 			const r = el.getBoundingClientRect();
-			// The pinned first cell of a row (not the empty state's one-cell row).
-			const pinned =
-				el.querySelector('tr:not([data-grid-skip]) > td:first-child')?.getBoundingClientRect().right ?? r.left;
-			const step = (r.right - e.clientX < 96 ? 12 : 0) - (e.clientX - r.left < 96 && e.clientX > pinned ? 12 : 0);
+			// The right edge of the pinned first cell of a row (not the empty state's one-cell row).
+			const pinned = Math.max(
+				r.left,
+				el.querySelector('tr:not([data-grid-skip]) > td:first-child')?.getBoundingClientRect().right ?? r.left,
+			);
+			const over = e.clientX < pinned;
+			const step = over ? 0 : (r.right - e.clientX < 96 ? 12 : 0) - (e.clientX - pinned < 96 ? 12 : 0);
 			stop();
 			if (!step) {
-				held = false;
-			} else if (!held) {
+				tookOver = false;
+			} else if (!tookOver) {
 				timer = window.setInterval(() => (el.scrollLeft += step), 16);
 			}
 		};
-		const wheel = (e: WheelEvent) => e.deltaX !== 0 && hold();
+		// While the page scrolls the table ignores the pointer and the browser sends a leave for a pointer that did not
+		// move: only a pointer really outside the box has left.
+		const leave = (e: PointerEvent) => {
+			const r = el.getBoundingClientRect();
+			if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+				stop();
+				tookOver = false;
+			}
+		};
+		const wheel = (e: WheelEvent) => (e.deltaX !== 0 || e.shiftKey) && takeOver();
 		el.addEventListener('pointermove', move);
 		el.addEventListener('pointerleave', leave);
-		el.addEventListener('pointerdown', hold);
+		el.addEventListener('pointerdown', takeOver);
+		el.addEventListener('focusin', takeOver);
 		el.addEventListener('wheel', wheel, { passive: true });
 		return () => {
 			stop();
 			el.removeEventListener('pointermove', move);
 			el.removeEventListener('pointerleave', leave);
-			el.removeEventListener('pointerdown', hold);
+			el.removeEventListener('pointerdown', takeOver);
+			el.removeEventListener('focusin', takeOver);
 			el.removeEventListener('wheel', wheel);
 		};
 	}, [el]);

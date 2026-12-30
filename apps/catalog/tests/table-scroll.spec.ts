@@ -4,7 +4,8 @@ import { tableScrollProblems } from '@radandevist/radan-ui/qa';
 // docs/rules/table-scroll.md, in a real browser: jsdom has no layout.
 const open = async (page: Page, demo: string, lastRow = 'A-60') => {
 	await page.goto(`/?page=data-table&fixtures=${demo}`);
-	await expect(page.getByRole('cell', { name: lastRow, includeHidden: true }).first()).toBeAttached();
+	const name = { name: lastRow, includeHidden: true };
+	await expect(page.getByRole('cell', name).or(page.getByRole('gridcell', name)).first()).toBeAttached();
 };
 
 test.beforeEach(async ({ page }) => {
@@ -147,6 +148,74 @@ test.describe('edge scroll', () => {
 		const [before, after] = await settle(page);
 		expect(after).toBe(before);
 		await page.mouse.up();
+	});
+
+	test('it comes back too: the left zone starts at the pinned cell, whatever its width', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(200);
+		const far = await left(page);
+		// The pinned first column is 300 px: its right edge, plus 40.
+		await page.mouse.move(b.x + 340, b.y + 100);
+		await expect.poll(() => left(page)).toBeLessThan(far - 150);
+	});
+
+	test('the stop holds after the page scrolls under a pointer that has not moved', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(200);
+		await page.mouse.wheel(-150, 0);
+		await page.waitForTimeout(100);
+		// A few notches down: the page scrolls, the table ignores the pointer meanwhile and the browser sends a leave.
+		for (let i = 0; i < 6; i++) {
+			await page.mouse.wheel(0, 100);
+			await page.waitForTimeout(30);
+		}
+		await page.waitForTimeout(1500);
+		const held = await left(page);
+		await page.mouse.move(b.x + b.width - 38, b.y + 100);
+		const [before, after] = await settle(page);
+		expect(before).toBe(held);
+		expect(after).toBe(held);
+	});
+
+	test('shift+wheel, the mouse way to go sideways, stops it', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(200);
+		await page.keyboard.down('Shift');
+		await page.mouse.wheel(0, -100);
+		await page.keyboard.up('Shift');
+		await page.waitForTimeout(100);
+		const [before, after] = await settle(page);
+		expect(after).toBe(before);
+	});
+
+	test('a key that moves the focus in a grid stops it: the focused cell is not pushed off', async ({ page }) => {
+		await open(page, 'grid');
+		const b = await box(page);
+		await page.getByRole('gridcell', { name: 'A-1' }).first().focus();
+		await page.mouse.move(b.x + b.width / 2, b.y + 100);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(40);
+		await page.keyboard.press('ArrowRight');
+		const [before, after] = await settle(page);
+		expect(after).toBe(before);
+	});
+
+	test('a drag that starts in the middle and ends in the zone does not start it', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width / 2, b.y + 100);
+		await page.mouse.down();
+		await page.mouse.move(b.x + b.width - 40, b.y + 100, { steps: 5 });
+		await page.waitForTimeout(400);
+		await page.mouse.up();
+		// The drag itself may select text, never scroll by itself: the table sits where the browser's own autoscroll put it.
+		expect(await left(page)).toBeLessThan(5);
 	});
 
 	test('with reduced motion nothing moves by itself', async ({ page }) => {

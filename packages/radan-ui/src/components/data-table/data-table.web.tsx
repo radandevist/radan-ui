@@ -113,19 +113,27 @@ const DataTableTable = ({ className, children, ...props }: DataTableTableProps) 
  * slow link streams it in at once, not after every row. In a grid the arrows reach it from the last row.
  */
 const DataTableFooter = ({ totals, bottom = 'md:bottom-0', className, ...props }: DataTableFooterProps) => {
+	// A name is only heard on a group; in a grid it goes to the footer's row group, which may carry one.
+	const { 'aria-label': label, 'aria-labelledby': labelledBy, ...rest } = props;
+	const named = label !== undefined || labelledBy !== undefined;
 	const { columns, grid } = useTableState();
 	const pinnedRef = usePinnedRef();
 	return (
 		<div
-			// A name needs a role to be announced; in a grid the footer is part of the grid, which has its own.
-			role={!grid && (props['aria-label'] ?? props['aria-labelledby']) ? 'group' : undefined}
-			{...props}
+			role={!grid && named ? 'group' : undefined}
+			aria-label={grid ? undefined : label}
+			aria-labelledby={grid ? undefined : labelledBy}
+			{...rest}
 			ref={pinnedRef}
 			data-grid-foot
 			className={cn('sticky z-10 order-last shrink-0 overflow-hidden bg-background', bottom, className)}
 		>
 			<TableShell columns={columns}>
-				<tbody role={grid ? 'rowgroup' : undefined}>
+				<tbody
+					role={grid ? 'rowgroup' : undefined}
+					aria-label={grid ? label : undefined}
+					aria-labelledby={grid ? labelledBy : undefined}
+				>
 					<tr role={grid ? 'row' : undefined} className="h-10 text-xs whitespace-nowrap text-muted-foreground">
 						{columns.map((column) => (
 							<td

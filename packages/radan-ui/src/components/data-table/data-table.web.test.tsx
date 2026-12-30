@@ -340,7 +340,19 @@ describe('DataTable footer', () => {
 		expect(group.hasAttribute('data-grid-foot')).toBe(true);
 	});
 
-	it('has no role without a name, and none in a grid', () => {
+	it('in a grid the name goes to the totals row group, where it is heard', () => {
+		render(
+			<DataTable columns={columns} navigation="grid">
+				<DataTable.Table aria-label="Orders">
+					<DataTable.Footer totals={totals} aria-label="Summary" />
+				</DataTable.Table>
+			</DataTable>,
+		);
+		expect(screen.queryByRole('group')).toBeNull();
+		expect(screen.getByRole('rowgroup', { name: 'Summary' })).toBeTruthy();
+	});
+
+	it('has no role without a name', () => {
 		render(<Plain />);
 		expect(screen.queryByRole('group')).toBeNull();
 	});
@@ -353,7 +365,7 @@ describe('DataTable edge scroll', () => {
 		vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
 		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
 			const [left, right] = this.tagName === 'TD' ? [0, pinned] : [0, 1000];
-			return { left, right, top: 0, bottom: 0, width: right - left, height: 0, x: left, y: 0, toJSON: () => ({}) };
+			return { left, right, top: 0, bottom: 500, width: right - left, height: 500, x: left, y: 0, toJSON: () => ({}) };
 		});
 		render(<Plain />);
 		const scroller = screen.getByRole('cell', { name: 'A-1' }).closest('div')!;
@@ -385,12 +397,23 @@ describe('DataTable edge scroll', () => {
 		expect(scroller.scrollLeft).toBe(600);
 	});
 
-	it('keeps the left zone where it is past the pinned cell', () => {
-		const { scroller, at } = setup(20);
-		scroller.scrollLeft = 600;
-		at(50);
+	it('has its left zone right after the pinned cell, wide or narrow', () => {
+		for (const pinned of [20, 300]) {
+			const { scroller, at } = setup(pinned);
+			scroller.scrollLeft = 600;
+			at(pinned + 50);
+			vi.advanceTimersByTime(160);
+			expect(scroller.scrollLeft).toBeLessThan(600);
+			cleanup();
+			vi.restoreAllMocks();
+		}
+	});
+
+	it('has no right zone over the pinned cell either', () => {
+		const { scroller, at } = setup(950);
+		at(980);
 		vi.advanceTimersByTime(160);
-		expect(scroller.scrollLeft).toBeLessThan(600);
+		expect(scroller.scrollLeft).toBe(0);
 	});
 
 	it('stops at a sideways wheel and stays stopped until the pointer has left the zone; a vertical wheel does not stop it', () => {
@@ -405,6 +428,49 @@ describe('DataTable edge scroll', () => {
 		vi.advanceTimersByTime(160);
 		expect(scroller.scrollLeft).toBe(held);
 		at(500);
+		at(950);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBeGreaterThan(held);
+	});
+
+	it('stops at shift+wheel (a sideways wheel that comes as deltaY)', () => {
+		const { scroller, at } = setup(200);
+		at(950);
+		vi.advanceTimersByTime(48);
+		fireEvent.wheel(scroller, { deltaY: -100, shiftKey: true });
+		const held = scroller.scrollLeft;
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(held);
+	});
+
+	it('stops when the focus moves in it (a key), until the pointer has left', () => {
+		const { scroller, at } = setup(200);
+		at(950);
+		vi.advanceTimersByTime(48);
+		fireEvent.focusIn(scroller);
+		const held = scroller.scrollLeft;
+		at(952);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(held);
+	});
+
+	it('does not start from a press that began elsewhere (a drag into the zone)', () => {
+		const { scroller } = setup(200);
+		fireEvent.pointerMove(scroller, { clientX: 950, pointerType: 'mouse', buttons: 1 });
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(0);
+	});
+
+	it('a leave sent while the page scrolls (the pointer has not moved) does not give the scroll back', () => {
+		const { scroller, at } = setup(200);
+		at(950);
+		fireEvent.wheel(scroller, { deltaX: -40 });
+		fireEvent.pointerLeave(scroller, { clientX: 950, clientY: 10, pointerType: 'mouse' });
+		at(952);
+		const held = scroller.scrollLeft;
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(held);
+		fireEvent.pointerLeave(scroller, { clientX: 1200, clientY: 10, pointerType: 'mouse' });
 		at(950);
 		vi.advanceTimersByTime(160);
 		expect(scroller.scrollLeft).toBeGreaterThan(held);

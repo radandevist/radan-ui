@@ -15,6 +15,8 @@ type Place = {
 	rows?: number;
 	/** A second table that follows the rule. */
 	healthy?: boolean;
+	/** The table is a keyboard grid. */
+	grid?: boolean;
 };
 const MAIN = 'h-dvh overflow-y-auto p-8';
 const COLUMN = 'flex min-h-full flex-col';
@@ -25,6 +27,7 @@ const PLACES = {
 	drawer: { box: 'fixed inset-y-0 right-0 w-[600px] overflow-y-auto p-8', dialog: true },
 	card: { main: MAIN, box: 'overflow-clip rounded-card border p-4' },
 	short: { main: MAIN, box: COLUMN, rows: 3 },
+	grid: { main: MAIN, box: COLUMN, grid: true },
 	fixed: { main: MAIN, box: 'flex h-full min-h-0 flex-col' },
 	boxed: { main: MAIN, box: 'max-h-96 overflow-y-auto p-8' },
 	'boxed-dialog': { box: 'max-h-96 overflow-y-auto p-8', dialog: true, main: 'fixed inset-y-0 overflow-y-auto' },
@@ -47,9 +50,14 @@ const columns: DataTableColumn[] = ['Code', 'Item', 'Date', 'Total'].map((label)
 }));
 const codes = Array.from({ length: 60 }, (_, i) => `A-${i + 1}`);
 
-const Orders = ({ top = 'md:-top-8', bottom = 'md:-bottom-8', rows }: Pick<Place, 'top' | 'bottom' | 'rows'>) => (
-	<DataTable columns={columns}>
-		<DataTable.Table>
+const Orders = ({
+	top = 'md:-top-8',
+	bottom = 'md:-bottom-8',
+	rows,
+	grid,
+}: Pick<Place, 'top' | 'bottom' | 'rows' | 'grid'>) => (
+	<DataTable columns={columns} navigation={grid ? 'grid' : undefined}>
+		<DataTable.Table aria-label={grid ? 'Orders' : undefined}>
 			<DataTable.Head top={top} />
 			<DataTable.Footer totals={new Map([['Code', '60']])} bottom={bottom} />
 			<DataTable.Body>
@@ -71,7 +79,7 @@ export const TableScrollDemo = ({ demo }: { demo: Demo }) => {
 		<div className={place.box}>
 			<h1 className="shrink-0 py-6">Orders</h1>
 			{place.toolbar && <div data-toolbar className="sticky -top-8 z-20 h-14 shrink-0 bg-card" />}
-			<Orders top={place.top} bottom={place.bottom} rows={place.rows} />
+			<Orders top={place.top} bottom={place.bottom} rows={place.rows} grid={place.grid} />
 		</div>
 	);
 	if (place.dialog) {
