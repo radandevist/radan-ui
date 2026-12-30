@@ -548,3 +548,51 @@ for (const [name, size] of sizes) {
 		await expect(page.getByRole('dialog', { name: 'Add members' })).toBeHidden();
 	});
 }
+
+for (const [name, size] of sizes) {
+	test(`${name}: every state of a row: the note is read whole, the signs match, the logos are squares`, async ({
+		page,
+	}) => {
+		const panel = await open(page, 'states', size);
+		const list = rows(page);
+		const blocked = list.nth(4);
+		const longReason = list.nth(5);
+		const careful = list.nth(1);
+		await expect(blocked).toBeDisabled();
+		await expect(longReason).toBeDisabled();
+		await expect(careful).toBeEnabled();
+		// A note wraps whole: its text is not cut, and a long one takes more than one line.
+		for (const [row, lines] of [
+			[blocked, 1],
+			[longReason, 2],
+			[careful, 2],
+		] as const) {
+			const note = row.locator('span.block').last();
+			expect(await cut(note)).toBe(false);
+			const high = await note.evaluate(
+				(el) => el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight),
+			);
+			expect(Math.round(high)).toBeGreaterThanOrEqual(lines);
+		}
+		// The sign of an unavailable row has the size of the other signs.
+		const sign = async (row: Locator) => box(row.locator('span[aria-hidden]').last());
+		const plain = await sign(list.nth(0));
+		const off = await sign(blocked);
+		expect(off.width).toBeCloseTo(plain.width, 0);
+		expect(off.height).toBeCloseTo(plain.height, 0);
+		const icon = await box(blocked.locator('svg'));
+		const other = await box(list.nth(0).locator('svg'));
+		expect(icon.width).toBeCloseTo(other.width, 0);
+		// Square logos: the corners are rounded, not a circle.
+		const radius = await list
+			.nth(0)
+			.locator('span[aria-hidden]')
+			.first()
+			.evaluate((el) => Number.parseFloat(getComputedStyle(el).borderTopLeftRadius));
+		expect(radius).toBeGreaterThan(0);
+		expect(radius).toBeLessThan(16);
+		// « Choose all » skips the greyed ones: 6 rows, 3 are off (present, 2 unavailable).
+		await panel.getByRole('button', { name: 'Choose all' }).click();
+		await expect(panel.getByRole('button', { name: /^Add 3 people/ })).toBeVisible();
+	});
+}

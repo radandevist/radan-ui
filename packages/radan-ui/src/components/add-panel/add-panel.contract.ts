@@ -12,6 +12,14 @@ export type AddPanelItem = {
 	picture?: ReactNode;
 	/** Already there: the row stays in the list, greyed, with the « present » icon, and cannot be chosen. */
 	present?: boolean;
+	/**
+	 * Cannot be chosen, and why: the row is greyed, with the « unavailable » icon, and the reason wraps under the second
+	 * line, read whole. It is not chosen by a press, the keyboard or « Choose all », and not counted. A screen reader hears
+	 * a disabled row described by the reason.
+	 */
+	unavailable?: string;
+	/** A problem on a row that can still be chosen: a note under the second line, in the warning colour. Say the problem in the words. */
+	warning?: string;
 };
 
 /** One item the server did not accept, with the reason to show on its row. */
@@ -83,6 +91,12 @@ export type AddPanelProps = {
 	onSave: (batch: AddPanelItem[]) => Promise<AddPanelResult>;
 	/** Called once a save ends, with how many items were added in all (also on a partial success), BEFORE the panel searches again: refresh your page, invalidate your cache and say it in a toast here. */
 	onSaved?: (added: number) => void;
+	/**
+	 * The frame of the picture slot, in the rows and in the confirmation: a circle (a person) or a rounded square (an
+	 * organisation's logo).
+	 * @default 'circle'
+	 */
+	pictureFrame?: 'circle' | 'square';
 	/** `AddPanel.Content`. */
 	children: ReactNode;
 };
@@ -153,6 +167,8 @@ export type AddPanelIcons = {
 	remove: ReactNode;
 	/** At the end of a row that is already there (a person with a check). */
 	present: ReactNode;
+	/** At the end of a row that cannot be chosen (a plain « not possible » sign). The library draws one when you give none. */
+	unavailable?: ReactNode;
 };
 
 /** The list: a caption, the rows, the hint to search for the others, and the states (give the parts you need as children). */

@@ -1231,3 +1231,66 @@ test('« Leave » ignored by the application: the next Escape asks again', async
 	fireEvent.keyDown(screen.getByRole('dialog', { name: 'Add members' }), { key: 'Escape' });
 	await warn('Leave without adding?');
 });
+
+const states = (): AddPanelItem[] => [
+	{ id: 'a', name: 'Plain', picture: <i>A</i> },
+	{ id: 'w', name: 'Careful', picture: <i>W</i>, warning: 'Billed above the free ones.' },
+	{
+		id: 'u',
+		name: 'Blocked',
+		picture: <i>U</i>,
+		unavailable: 'This platform is not supported yet, so it cannot be imported.',
+	},
+];
+
+test('an unavailable row is off, described by its reason, with its own icon; « Choose all » and the count skip it', async () => {
+	await open({ items: states() });
+	const blocked = row('Blocked');
+	expect(blocked).toHaveProperty('disabled', true);
+	expect(blocked.getAttribute('aria-pressed')).toBeNull();
+	const reason = screen.getByText('This platform is not supported yet, so it cannot be imported.');
+	expect(blocked.getAttribute('aria-describedby')).toBe(reason.id);
+	// Its own sign, not the check of a row that is already there.
+	expect(blocked.querySelector('svg')).toBeTruthy();
+	fireEvent.click(blocked);
+	expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
+	fireEvent.click(screen.getByRole('button', { name: 'Choose all' }));
+	expect(screen.getByRole('button', { name: 'Add 2 people' })).toBeTruthy();
+	expect(row('Blocked').getAttribute('aria-pressed')).toBeNull();
+});
+
+test('a note has one look and three tones: a warning on a row that can be chosen, the reason of an unavailable row, a refusal', async () => {
+	await open({
+		items: states(),
+		onSave: async (batch) => ({ refused: [{ id: batch[0]!.id, reason: 'The server said no.' }] }),
+	});
+	const warning = screen.getByText('Billed above the free ones.');
+	const reason = screen.getByText(/not supported yet/);
+	expect(warning.className).toContain('text-status-warning');
+	expect(reason.className).toContain('text-muted-foreground');
+	expect(row('Careful').getAttribute('aria-describedby')).toBe(warning.id);
+	// A warning does not stop the choice.
+	fireEvent.click(row('Careful'));
+	expect(row('Careful').getAttribute('aria-pressed')).toBe('true');
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
+	const refusal = await screen.findByText('The server said no.');
+	expect(refusal.className).toContain('text-destructive');
+	for (const note of [warning, reason, refusal]) {
+		expect(note.className).toContain('text-[13px]');
+		expect(note.className).toContain('break-words');
+	}
+});
+
+test('the picture slot is a circle, or a rounded square on demand, in the row and in the confirmation', async () => {
+	await open({ items: states() });
+	const slot = () => row('Plain').querySelector('[aria-hidden]');
+	expect(slot()?.className).toContain('rounded-full');
+	cleanup();
+	await open({ items: states(), pictureFrame: 'square' });
+	expect(slot()?.className).toContain('rounded-lg');
+	fireEvent.click(row('Plain'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	const picture = within(await confirm()).getByText('A').parentElement;
+	expect(picture?.className).toContain('rounded-lg');
+});

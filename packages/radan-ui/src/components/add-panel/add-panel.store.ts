@@ -55,6 +55,10 @@ const without = (choices: ReadonlyMap<string, AddPanelItem>, ids: ReadonlySet<st
 	new Map([...choices].filter(([id]) => !ids.has(id)));
 
 /** The items with the ones known to be there marked so, keeping the objects of the others. */
+/** Whether an item can be chosen: not already there, not unavailable. */
+export const choosable = (item: AddPanelItem, present: ReadonlySet<string>) =>
+	!item.present && item.unavailable === undefined && !present.has(item.id);
+
 const marked = (items: readonly AddPanelItem[], present: ReadonlySet<string>) =>
 	items.map((item) => (present.has(item.id) && !item.present ? { ...item, present: true } : item));
 
@@ -223,7 +227,7 @@ export const createStore = () => {
 		setOnly: (only: boolean) => set({ only: only && state.choices.size > 0 }),
 		toggle: (item: AddPanelItem) => {
 			accepted = false;
-			if (item.present || state.present.has(item.id) || state.phase !== 'choosing') {
+			if (!choosable(item, state.present) || state.phase !== 'choosing') {
 				return;
 			}
 			const choices = new Map(state.choices);
@@ -247,7 +251,7 @@ export const createStore = () => {
 			}
 			const choices = new Map(state.choices);
 			for (const item of state.items) {
-				if (!item.present && !state.present.has(item.id)) {
+				if (choosable(item, state.present)) {
 					choices.set(item.id, item);
 				}
 			}

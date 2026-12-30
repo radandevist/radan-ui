@@ -20,7 +20,7 @@ import { AddPanelSkeleton } from './add-panel.skeleton.web';
 import { createStore } from './add-panel.store';
 
 /**
- * Adding things to the view a person is looking at, in one shape: a drawer (a bottom sheet on a phone) with a search that
+ * Adding things to the view a person is looking at, in one frame: a drawer (a bottom sheet on a phone) with a search that
  * the server answers, the choices as chips on one line, a plain list with an icon button at the end of each row, and a
  * footer. Nothing is saved before the confirmation. The application gives one search function, who is already there and what to do on save;
  * the words come from the parts. Opened by your own button (`open` / `onOpenChange`): the focus returns to it.
@@ -38,6 +38,7 @@ const AddPanelRoot = (props: AddPanelProps) => {
 const AddPanelSession = ({
 	open,
 	onOpenChange,
+	pictureFrame = 'circle',
 	search,
 	debounce = 300,
 	onChoicesChange,
@@ -116,6 +117,7 @@ const AddPanelSession = ({
 		return true;
 	};
 	const data = {
+		pictureFrame,
 		scrollRef,
 		close,
 		leave: () => {
@@ -175,7 +177,7 @@ const AddPanelSession = ({
 /**
  * `AddPanel` holds the choices and the flow; `.Content` is the surface; inside it, top to bottom: `.Header` (`.Title`,
  * `.Description`), `.Search`, `.Refused`, `.Chosen`, `.List` (`.Empty`, `.NoResult`, `.Failed`), `.Footer`, `.Confirm`.
- * `.Skeleton` is the rows' loading shape.
+ * `.Skeleton` is the rows' loading frame.
  */
 export const AddPanel = Object.assign(AddPanelRoot, {
 	Content: AddPanelContent,

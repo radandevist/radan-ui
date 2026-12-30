@@ -16,6 +16,8 @@ export type Scenario = {
 	long?: boolean;
 	/** The made-up server answers a search after 0.7 s: the list is pending meanwhile. */
 	slow?: boolean;
+	/** Every state of a row (a warning, already there, unavailable with a short and a long reason), square logos. */
+	states?: boolean;
 };
 
 const first =
@@ -46,7 +48,26 @@ const icons = {
 	present: path(`${head} M6 21v-2a4 4 0 0 1 4 -4h4 M15 19l2 2l4 -4`),
 };
 
-const person = (index: number, long: boolean, twin = false): AddPanelItem => {
+// The rows of the `states` scenario, in order: a plain one, a warning (long), a warning, already there, unavailable, unavailable (long).
+const stateOf = (index: number, states: boolean): Partial<AddPanelItem> => {
+	if (!states) {
+		return { present: index === 3 || index === 8 };
+	}
+	const rows: Partial<AddPanelItem>[] = [
+		{},
+		{ warning: 'Billed above the 2 free accounts, on your own plan. Check it before you add it.' },
+		{ warning: 'Its name is already used by another account.' },
+		{ present: true },
+		{ unavailable: 'This platform is not supported yet.' },
+		{
+			unavailable:
+				'This account cannot be imported: the platform asked for a new authorisation, and it only works for the owner of the account.',
+		},
+	];
+	return rows[index] ?? {};
+};
+
+const person = (index: number, long: boolean, twin = false, states = false): AddPanelItem => {
 	const name = twin ? 'Amelie Lefebvre' : `${first[index % 20]} ${last[(index * 7 + Math.floor(index / 20)) % 12]}`;
 	const full = long && !twin ? `${name} de la Rochefoucauld-Montmorency-Beauvau-Craon ${index}` : name;
 	return {
@@ -64,7 +85,7 @@ const person = (index: number, long: boolean, twin = false): AddPanelItem => {
 					.join('')}
 			</span>
 		),
-		present: index === 3 || index === 8,
+		...stateOf(index, states),
 	};
 };
 
@@ -279,7 +300,12 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 		const key = fold(query.trim());
 		// Built at each answer, pictures included: the usual way to write it.
 		const matches = Array.from({ length: scenario.count }, (_, index) =>
-			person(index, scenario.long === true && index % 3 === 2, scenario.long === true && index >= 5 && index <= 7),
+			person(
+				index,
+				scenario.long === true && index % 3 === 2,
+				scenario.long === true && index >= 5 && index <= 7,
+				scenario.states === true,
+			),
 		).filter((item) => !key || fold(`${item.name} ${item.detail}`).includes(key));
 		return {
 			items: matches.slice(0, 100).map((item) => (added.current.has(item.id) ? { ...item, present: true } : item)),
@@ -300,6 +326,7 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 				open={open}
 				onOpenChange={setOpen}
 				search={search}
+				pictureFrame={scenario.states === true ? 'square' : 'circle'}
 				onChoicesChange={setChosen}
 				leaveRequest={
 					request
