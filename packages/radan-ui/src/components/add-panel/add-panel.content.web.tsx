@@ -1,5 +1,4 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { useRef } from 'react';
 
 import { cn } from '../../lib/cn';
 import { useSheetDrag } from '../sheet/sheet.drag';
@@ -14,10 +13,10 @@ export const AddPanelContent = ({ className, children }: AddPanelContentProps) =
 	// A swipe that slid the surface away but did not close it (the panel asks « Leave without adding? »): it comes back.
 	const { popupRef, backdropRef, handlers } = useSheetDrag(close, 'y');
 	// One guard for the whole panel. The first choice makes the chips line appear and the list moves, so the second click of
-	// a double click lands on whatever is under the pointer then (a neighbour row, « Choose all », the next chip). A click
-	// with `detail` > 1 on another button than the one of the first click is stopped before it reaches it. Two separate
-	// quick clicks have `detail` 1 each, and the keyboard 0: they count. The confirmation is a child of the panel, so its clicks pass here too; its button keeps its own protection as well.
-	const first = useRef<Element | null>(null);
+	// a double click lands on whatever is under the pointer then (a neighbour row, « Choose all », the next chip, or the
+	// same row again, which would take the choice back). A click with `detail` > 1 on a button is stopped: a double click
+	// is one choice. The keyboard (`detail` 0) and a click after a pause (`detail` 1) count. The confirmation is a child of
+	// the panel, so its clicks pass here too. The backdrop has the same rule: `keepOpenOnDoubleClick`.
 	return (
 		<Dialog.Portal>
 			<Dialog.Backdrop ref={backdropRef} forceRender data-slot="add-panel-backdrop" className={sheetBackdrop} />
@@ -31,13 +30,9 @@ export const AddPanelContent = ({ className, children }: AddPanelContentProps) =
 					if (button === null) {
 						return;
 					}
-					if (event.detail > 1 && first.current !== null && first.current !== button) {
+					if (event.detail > 1) {
 						event.stopPropagation();
 						event.preventDefault();
-						return;
-					}
-					if (event.detail < 2) {
-						first.current = button;
 					}
 				}}
 			>

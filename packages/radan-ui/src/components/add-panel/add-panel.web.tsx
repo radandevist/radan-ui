@@ -1,6 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
+import { keepOpenOnDoubleClick } from '../../lib/double-click-press';
 import { AddPanelContent } from './add-panel.content.web';
 import { DataContext, StoreContext } from './add-panel.context';
 import type { AddPanelProps } from './add-panel.contract';
@@ -152,7 +153,18 @@ const AddPanelSession = ({
 	return (
 		<StoreContext value={store}>
 			<DataContext value={data}>
-				<Dialog.Root open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
+				<Dialog.Root
+					open={open}
+					onOpenChange={(next, details) => {
+						if (!keepOpenOnDoubleClick(details)) {
+							if (next) {
+								onOpenChange(true);
+							} else {
+								close();
+							}
+						}
+					}}
+				>
 					{children}
 				</Dialog.Root>
 			</DataContext>
