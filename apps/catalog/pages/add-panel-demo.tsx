@@ -52,7 +52,9 @@ const person = (index: number, long: boolean, twin = false): AddPanelItem => {
 	return {
 		id: `p${index}`,
 		name: full,
-		detail: twin ? `am${index}@mail.mg` : `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
+		detail: twin
+			? `amelie.lefebvre.consultante.0${index}@cabinet-lefebvre.example.mg`
+			: `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
 		picture: (
 			<span
 				className="grid size-8 place-items-center text-[11px] font-bold text-white"

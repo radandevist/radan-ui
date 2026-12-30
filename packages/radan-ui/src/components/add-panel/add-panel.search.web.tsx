@@ -120,7 +120,13 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 								}
 							}}
 						>
-							<Chip.Label>{twins.has(item.name) && item.detail !== undefined ? item.detail : item.name}</Chip.Label>
+							{twins.has(item.name) && item.detail !== undefined ? (
+								<Chip.Label className="flex">
+									<Tail text={item.detail} />
+								</Chip.Label>
+							) : (
+								<Chip.Label>{item.name}</Chip.Label>
+							)}
 							<Chip.Remove />
 						</Chip>
 					))}
@@ -156,6 +162,18 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 					)}
 				</div>
 			)}
+		</>
+	);
+};
+
+/** A text that keeps its end: « jean.durand.0|08@mail.mg » cuts in the middle of the start, so twins read differently. */
+const Tail = ({ text }: { text: string }) => {
+	const at = text.indexOf('@');
+	const cut = Math.max(0, (at > 0 ? at : text.length) - 4);
+	return (
+		<>
+			<span className="min-w-0 shrink-[100] truncate">{text.slice(0, cut)}</span>
+			<span className="min-w-0 truncate">{text.slice(cut)}</span>
 		</>
 	);
 };

@@ -423,12 +423,11 @@ for (const [name, size] of [
 		const texts: string[] = [];
 		for (let index = 0; index < shown; index++) {
 			const label = chips.nth(index).locator('span').first();
-			expect(await cut(label)).toBe(false);
-			texts.push(await label.evaluate((el) => (el instanceof HTMLElement ? el.innerText : '')));
+			texts.push(await label.evaluate((el) => el.textContent ?? ''));
 		}
 		expect(new Set(texts).size).toBe(shown);
 		for (const text of texts) {
-			expect(text).toMatch(/^am\d@mail\.mg$/);
+			expect(text).toMatch(/^amelie\.lefebvre\.consultante\.0\d@cabinet-lefebvre\.example\.mg$/);
 		}
 		// The name is still in the accessible name.
 		expect(await chips.first().getAttribute('aria-label')).toContain('Amelie Lefebvre');
@@ -500,3 +499,73 @@ test("the browser's Back, blocked by the app while there are choices, gets the p
 	await question.getByRole('button', { name: 'Leave' }).click();
 	await expect(panel).toBeHidden();
 });
+
+// A real mouse double click with a gap between the two clicks (`detail` 1, then 2), as the browser counts it.
+const doubleClick = async (page: Page, x: number, y: number, gap: number) => {
+	await page.mouse.move(x, y);
+	await page.mouse.down({ clickCount: 1 });
+	await page.mouse.up({ clickCount: 1 });
+	await page.waitForTimeout(gap);
+	await page.mouse.down({ clickCount: 2 });
+	await page.mouse.up({ clickCount: 2 });
+};
+const sizes = [
+	['1920', { width: 1920, height: 1080 }],
+	['390', phone],
+] as const;
+
+for (const [name, size] of sizes) {
+	for (const gap of [20, 80, 200]) {
+		test(`${name}: a double click on the opener (${gap} ms apart) leaves the panel open`, async ({ page }) => {
+			await page.setViewportSize(size);
+			await page.goto('/?page=add-panel');
+			await page.evaluate(() => document.fonts.ready);
+			const opener = await box(page.locator('[data-demo=many]').getByRole('button').first());
+			await doubleClick(page, opener.x + opener.width / 2, opener.y + opener.height / 2, gap);
+			await page.waitForTimeout(900);
+			await expect(page.getByRole('dialog', { name: 'Add members' })).toBeVisible();
+		});
+
+		test(`${name}: a double click on a row (${gap} ms apart), low in the row, is one choice`, async ({ page }) => {
+			const panel = await open(page, 'many', size);
+			const target = await box(rows(page).first());
+			await doubleClick(page, target.x + target.width - 30, target.y + target.height - 4, gap);
+			await page.waitForTimeout(300);
+			await expect(panel.getByRole('button', { name: /^Add 1 person/ })).toBeVisible();
+			await expect(chipsOf(panel)).toHaveCount(1);
+		});
+	}
+
+	test(`${name}: one click on the backdrop soon after opening still closes the panel`, async ({ page }) => {
+		await page.setViewportSize(size);
+		await page.goto('/?page=add-panel');
+		await page.evaluate(() => document.fonts.ready);
+		await page.locator('[data-demo=many]').getByRole('button').first().click();
+		await expect(page.getByRole('dialog', { name: 'Add members' })).toBeVisible();
+		await page.waitForTimeout(150);
+		await page.locator('[data-slot=add-panel-backdrop]').click({ position: { x: 5, y: 5 } });
+		await expect(page.getByRole('dialog', { name: 'Add members' })).toBeHidden();
+	});
+
+	test(`${name}: three people with the same name end with something different, and it is visible`, async ({ page }) => {
+		const panel = await open(page, 'long', size);
+		for (const index of name === '390' ? [5, 6] : [5, 6, 7]) {
+			await rows(page).nth(index).click();
+		}
+		const chips = chipsOf(panel);
+		const shown = await chips.count();
+		const ends: string[] = [];
+		for (let index = 0; index < shown; index++) {
+			const chip = await box(chips.nth(index));
+			const tail = chips.nth(index).locator('span').first().locator('span').last();
+			const at = await box(tail);
+			// The end of the address sits inside the chip.
+			expect(at.x + at.width).toBeLessThanOrEqual(chip.x + chip.width + 1);
+			// Room for at least « 08@ ».
+			expect(at.width).toBeGreaterThanOrEqual(28);
+			ends.push((await tail.textContent()) ?? '');
+		}
+		expect(shown).toBeGreaterThanOrEqual(2);
+		expect(new Set(ends).size).toBe(shown);
+	});
+}

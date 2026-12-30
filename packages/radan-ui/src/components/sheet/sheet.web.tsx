@@ -1,6 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 
 import { cn } from '../../lib/cn';
+import { keepOpenOnDoubleClick } from '../../lib/double-click-press';
 import {
 	SheetContext,
 	SheetInHeaderContext,
@@ -39,7 +40,14 @@ import {
  */
 const SheetRoot = ({ open, onOpenChange, children }: SheetProps) => (
 	<SheetContext value={{ close: () => onOpenChange(false) }}>
-		<Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
+		<Dialog.Root
+			open={open}
+			onOpenChange={(next, details) => {
+				if (!keepOpenOnDoubleClick(details)) {
+					onOpenChange(next);
+				}
+			}}
+		>
 			{children}
 		</Dialog.Root>
 	</SheetContext>

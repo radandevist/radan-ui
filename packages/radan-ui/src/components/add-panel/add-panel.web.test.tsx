@@ -966,22 +966,22 @@ test('a double press on « Add 2 people » and on « Leave » does each thing on
 	expect(onSave).not.toHaveBeenCalled();
 });
 
-test('the second click of a double click on ANOTHER row chooses nothing; the same row, the keyboard and fast separate choices are untouched', async () => {
+test('the second click of a double click chooses nothing, on another row or on the same one; the keyboard and fast separate choices are untouched', async () => {
 	await open({ items: people(8) });
 	// A first choice moves the list; the second click of the double click lands on the neighbour.
 	fireEvent.click(row('Person 0'), { detail: 1 });
 	fireEvent.click(row('Person 2'), { detail: 2 });
 	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
 	expect(row('Person 2').getAttribute('aria-pressed')).toBe('false');
-	// The same row twice still takes its choice back.
+	// The same row again (the list moved under the pointer) does not take the choice back.
 	fireEvent.click(row('Person 0'), { detail: 2 });
-	expect(row('Person 0').getAttribute('aria-pressed')).toBe('false');
+	expect(row('Person 0').getAttribute('aria-pressed')).toBe('true');
 	// Keyboard (detail 0) and two separate fast clicks (detail 1 each) on two rows both choose.
 	fireEvent.click(row('Person 4'), { detail: 0 });
 	fireEvent.click(row('Person 5'), { detail: 0 });
 	fireEvent.click(row('Person 6'), { detail: 1 });
 	fireEvent.click(row('Person 7'), { detail: 1 });
-	expect(screen.getByRole('button', { name: 'Add 4 people' })).toBeTruthy();
+	expect(screen.getByRole('button', { name: 'Add 5 people' })).toBeTruthy();
 });
 
 test('a refused row keeps its second line and the reason comes under it', async () => {
