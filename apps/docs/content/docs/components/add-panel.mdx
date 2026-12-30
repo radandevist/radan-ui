@@ -25,9 +25,10 @@ The app gives one thing for the data: `search`, a function that answers a query 
 	number of chips shown, so a name alone is whole, and what does not fit goes to « +N ». A refused row keeps its second
 	line (`detail`) and the reason of the refusal wraps under it, read whole at any width. The second click of a double
 	click on any button does nothing, anywhere in the panel, because the list moves when the first choice makes the chips
-	line appear. Two chosen items with the same name show their `detail` instead of the name in their chips, cut so that
-	the start and the end stay visible; the accessible name of a chip holds both, so `removeLabel` should not repeat the
-	detail.
+	line appear. Two chosen items with the same name show their `detail` instead of the name in their chips, cut once at
+	the end like any chip. Two details that start alike can read the same when cut; the row, the confirmation, the title
+	of the chip and its accessible name tell them apart. The accessible name holds both, so `removeLabel` should not
+	repeat the detail.
 </Notice>
 
 <Notice level="note" title="A router that blocks the browser's Back">
