@@ -46,15 +46,20 @@ const icons = {
 	present: path(`${head} M6 21v-2a4 4 0 0 1 4 -4h4 M15 19l2 2l4 -4`),
 };
 
+// Twins: the same name, told apart at the start of the address (5 to 7) or at its end (9 to 11).
+const twinName = (index: number) => (index <= 7 ? 'Amelie Lefebvre' : 'Camille Durand');
+const twinMail = (index: number) =>
+	index <= 7
+		? `${['a.lefebvre', 'amelie.lefebvre', 'al.lefebvre'][index - 5]}@example.com`
+		: `camille.durand.consultante.0${index}@cabinet-durand.example.mg`;
+
 const person = (index: number, long: boolean, twin = false): AddPanelItem => {
-	const name = twin ? 'Amelie Lefebvre' : `${first[index % 20]} ${last[(index * 7 + Math.floor(index / 20)) % 12]}`;
+	const name = twin ? twinName(index) : `${first[index % 20]} ${last[(index * 7 + Math.floor(index / 20)) % 12]}`;
 	const full = long && !twin ? `${name} de la Rochefoucauld-Montmorency-Beauvau-Craon ${index}` : name;
 	return {
 		id: `p${index}`,
 		name: full,
-		detail: twin
-			? `amelie.lefebvre.consultante.0${index}@cabinet-lefebvre.example.mg`
-			: `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
+		detail: twin ? twinMail(index) : `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
 		picture: (
 			<span
 				className="grid size-8 place-items-center text-[11px] font-bold text-white"
@@ -281,7 +286,11 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 		const key = fold(query.trim());
 		// Built at each answer, pictures included: the usual way to write it.
 		const matches = Array.from({ length: scenario.count }, (_, index) =>
-			person(index, scenario.long === true && index % 3 === 2, scenario.long === true && index >= 5 && index <= 7),
+			person(
+				index,
+				scenario.long === true && index % 3 === 2,
+				scenario.long === true && index >= 5 && index <= 11 && index !== 8,
+			),
 		).filter((item) => !key || fold(`${item.name} ${item.detail}`).includes(key));
 		return {
 			items: matches.slice(0, 100).map((item) => (added.current.has(item.id) ? { ...item, present: true } : item)),
