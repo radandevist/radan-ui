@@ -4,7 +4,8 @@ import { tableScrollProblems } from '@radandevist/radan-ui/qa';
 // docs/rules/table-scroll.md, in a real browser: jsdom has no layout.
 const open = async (page: Page, demo: string, lastRow = 'A-60') => {
 	await page.goto(`/?page=data-table&fixtures=${demo}`);
-	await expect(page.getByRole('cell', { name: lastRow, includeHidden: true }).first()).toBeAttached();
+	const name = { name: lastRow, includeHidden: true };
+	await expect(page.getByRole('cell', name).or(page.getByRole('gridcell', name)).first()).toBeAttached();
 };
 
 test.beforeEach(async ({ page }) => {
@@ -73,4 +74,187 @@ test('the header, the rows and the totals line up, at the start and after a side
 		expect(body).toEqual(head);
 		expect(foot).toEqual(head);
 	}
+});
+
+test('a short table keeps its vertical lines down to the totals', async ({ page }) => {
+	await open(page, 'short', 'A-3');
+	const gap = await page.evaluate(() => {
+		const spacer = document.querySelector('tr[data-spacer] td')?.getBoundingClientRect();
+		const foot = document.querySelector('[data-grid-foot]')?.getBoundingClientRect();
+		return spacer && foot ? { height: spacer.height, gap: foot.top - spacer.bottom } : null;
+	});
+	expect(gap?.height).toBeGreaterThan(100);
+	expect(Math.abs(gap?.gap ?? 99)).toBeLessThan(2);
+});
+
+// The sideways scroll near an edge, with a real mouse and wheel: it helps a resting pointer and never fights the person.
+test.describe('edge scroll', () => {
+	const scroller = (page: Page) => page.locator('div:has(> table tr[data-spacer])');
+	const left = (page: Page) => scroller(page).evaluate((el) => el.scrollLeft);
+	const box = async (page: Page) => {
+		const b = await scroller(page).boundingBox();
+		if (!b) {
+			throw new Error('no table');
+		}
+		return b;
+	};
+	const settle = async (page: Page): Promise<[number, number]> => {
+		const before = await left(page);
+		await page.waitForTimeout(250);
+		return [before, await left(page)];
+	};
+
+	test('a resting pointer near the right edge scrolls the table', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(100);
+	});
+
+	test('over the pinned first column the table is left where the person put it', async ({ page }) => {
+		await open(page, 'page');
+		await scroller(page).evaluate((el) => el.scrollTo({ left: 200, behavior: 'instant' }));
+		const b = await box(page);
+		await page.mouse.move(b.x + 40, b.y + 100);
+		await page.waitForTimeout(400);
+		expect(await left(page)).toBe(200);
+	});
+
+	test('a sideways wheel stops it until the pointer has left the zone', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(50);
+		await page.mouse.wheel(-150, 0);
+		await page.waitForTimeout(100);
+		const [before, after] = await settle(page);
+		expect(after).toBe(before);
+		await page.mouse.move(b.x + b.width - 30, b.y + 100);
+		const [still, later] = await settle(page);
+		expect(later).toBe(still);
+		// Out of the zone and back in: it scrolls again.
+		await page.mouse.move(b.x + b.width / 2, b.y + 100);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(after);
+	});
+
+	test('a press (a click on a control, a drag) stops it', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(50);
+		await page.mouse.down();
+		await page.waitForTimeout(50);
+		const [before, after] = await settle(page);
+		expect(after).toBe(before);
+		await page.mouse.up();
+	});
+
+	test('it comes back too: the left zone starts at the pinned cell, whatever its width', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(200);
+		const far = await left(page);
+		// The pinned first column is 300 px: its right edge, plus 40.
+		await page.mouse.move(b.x + 340, b.y + 100);
+		await expect.poll(() => left(page)).toBeLessThan(far - 150);
+	});
+
+	test('the stop holds after the page scrolls under a pointer that has not moved', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(200);
+		await page.mouse.wheel(-150, 0);
+		await page.waitForTimeout(100);
+		// A few notches down: the page scrolls, the table ignores the pointer meanwhile and the browser sends a leave.
+		for (let i = 0; i < 6; i++) {
+			await page.mouse.wheel(0, 100);
+			await page.waitForTimeout(30);
+		}
+		await page.waitForTimeout(1500);
+		const held = await left(page);
+		await page.mouse.move(b.x + b.width - 38, b.y + 100);
+		const [before, after] = await settle(page);
+		expect(before).toBe(held);
+		expect(after).toBe(held);
+	});
+
+	test('shift+wheel, the mouse way to go sideways, stops it', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(200);
+		await page.keyboard.down('Shift');
+		await page.mouse.wheel(0, -100);
+		await page.keyboard.up('Shift');
+		await page.waitForTimeout(100);
+		const [before, after] = await settle(page);
+		expect(after).toBe(before);
+	});
+
+	test('a key that moves the focus in a grid stops it: the focused cell is not pushed off', async ({ page }) => {
+		await open(page, 'grid');
+		const b = await box(page);
+		await page.getByRole('gridcell', { name: 'A-1' }).first().focus();
+		await page.mouse.move(b.x + b.width / 2, b.y + 100);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await expect.poll(() => left(page)).toBeGreaterThan(40);
+		await page.keyboard.press('ArrowRight');
+		const [before, after] = await settle(page);
+		expect(after).toBe(before);
+	});
+
+	test('a drag that starts in the middle and ends in the zone does not start it', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width / 2, b.y + 100);
+		await page.mouse.down();
+		await page.mouse.move(b.x + b.width - 40, b.y + 100, { steps: 5 });
+		await page.waitForTimeout(400);
+		await page.mouse.up();
+		// The drag itself may select text, never scroll by itself: the table sits where the browser's own autoscroll put it.
+		expect(await left(page)).toBeLessThan(5);
+	});
+
+	test('from the zone to the pinned header, the totals, or a wheel of the page: it stands still', async ({ page }) => {
+		await open(page, 'page');
+		const b = await box(page);
+		const zone = () => page.mouse.move(b.x + b.width - 40, b.y + 100);
+		const still = async () => {
+			await page.waitForTimeout(150);
+			const [before, after] = await settle(page);
+			expect(after).toBe(before);
+		};
+		// To the pinned header: it lies over the box, the browser sends a leave from inside the box's rectangle.
+		await zone();
+		await expect.poll(() => left(page)).toBeGreaterThan(40);
+		await page.getByRole('columnheader').nth(1).hover();
+		await still();
+		// To the pinned totals.
+		await page.mouse.move(b.x + 5, b.y + 5);
+		await page.evaluate(() => document.querySelector('[data-grid-foot]')?.scrollIntoView({ block: 'end' }));
+		await zone();
+		await page.locator('[data-grid-foot]').hover();
+		await still();
+		// A wheel down of the page with the pointer in the zone.
+		await page.mouse.move(b.x + b.width / 2, b.y + 100);
+		await zone();
+		await page.waitForTimeout(100);
+		for (let i = 0; i < 4; i++) {
+			await page.mouse.wheel(0, 100);
+			await page.waitForTimeout(30);
+		}
+		await still();
+	});
+
+	test('with reduced motion nothing moves by itself', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await open(page, 'page');
+		const b = await box(page);
+		await page.mouse.move(b.x + b.width - 40, b.y + 100);
+		await page.waitForTimeout(400);
+		expect(await left(page)).toBe(0);
+	});
 });

@@ -167,6 +167,18 @@ describe('DataTable sorting', () => {
 		expect(screen.getByRole('columnheader', { name: 'ID' }).getAttribute('aria-sort')).toBeNull();
 	});
 
+	it('keeps the arrow of a sorted column that cannot sort for the moment, announced as sorted, its button disabled', () => {
+		render(<Plain sorting={{ id: 'name', direction: 'asc' }} />);
+		const head = screen.getByRole('columnheader', { name: 'Name' });
+		expect(head.getAttribute('aria-sort')).toBe('ascending');
+		expect(within(head).getByRole('button')).toHaveProperty('disabled', true);
+		// The icon and the arrow; an unsorted column that cannot sort has the icon only.
+		expect(head.querySelectorAll('svg')).toHaveLength(2);
+		expect(screen.getByRole('columnheader', { name: 'ID' }).querySelectorAll('svg')).toHaveLength(2);
+		render(<Plain />);
+		expect(screen.getAllByRole('columnheader', { name: 'Name' }).at(-1)?.querySelectorAll('svg')).toHaveLength(1);
+	});
+
 	it('disables the button of a column that cannot sort', () => {
 		render(<Plain />);
 		const button = (name: string) => within(screen.getByRole('columnheader', { name })).getByRole('button');
@@ -311,5 +323,181 @@ describe('DataTable slots', () => {
 		expect(frame().className).not.toContain('min-h-[320px]');
 		expect(frame().querySelectorAll('th .animate-pulse')).toHaveLength(7);
 		expect(screen.queryByRole('checkbox')).toBeNull();
+	});
+});
+
+describe('DataTable footer', () => {
+	it('takes the props of a div: a name makes it a group, a test id lands on it', () => {
+		render(
+			<DataTable columns={columns}>
+				<DataTable.Table>
+					<DataTable.Footer totals={totals} aria-label="Summary" data-testid="foot" />
+				</DataTable.Table>
+			</DataTable>,
+		);
+		const group = screen.getByRole('group', { name: 'Summary' });
+		expect(group).toBe(screen.getByTestId('foot'));
+		expect(group.hasAttribute('data-grid-foot')).toBe(true);
+	});
+
+	it('in a grid the name goes to the totals row group, where it is heard', () => {
+		render(
+			<DataTable columns={columns} navigation="grid">
+				<DataTable.Table aria-label="Orders">
+					<DataTable.Footer totals={totals} aria-label="Summary" />
+				</DataTable.Table>
+			</DataTable>,
+		);
+		expect(screen.queryByRole('group')).toBeNull();
+		expect(screen.getByRole('rowgroup', { name: 'Summary' })).toBeTruthy();
+	});
+
+	it('has no role without a name', () => {
+		render(<Plain />);
+		expect(screen.queryByRole('group')).toBeNull();
+	});
+});
+
+describe('DataTable edge scroll', () => {
+	// jsdom has no layout: the scroller is 1000 px wide at 0, its pinned first cell ends at `pinned`.
+	const setup = (pinned: number, reduced = false) => {
+		vi.useFakeTimers();
+		vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+			const [left, right] = this.tagName === 'TD' ? [0, pinned] : [0, 1000];
+			return { left, right, top: 0, bottom: 500, width: right - left, height: 500, x: left, y: 0, toJSON: () => ({}) };
+		});
+		render(<Plain />);
+		const scroller = screen.getByRole('cell', { name: 'A-1' }).closest('div')!;
+		const at = (clientX: number) => fireEvent.pointerMove(scroller, { clientX, pointerType: 'mouse' });
+		return { scroller, at };
+	};
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	it('scrolls while the pointer rests near the right edge, and stops when it leaves', () => {
+		const { scroller, at } = setup(200);
+		at(950);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBeGreaterThan(0);
+		at(500);
+		const left = scroller.scrollLeft;
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(left);
+	});
+
+	it('has no left zone over the pinned first cell', () => {
+		const { scroller, at } = setup(200);
+		scroller.scrollLeft = 600;
+		at(50);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(600);
+	});
+
+	it('has its left zone right after the pinned cell, wide or narrow', () => {
+		for (const pinned of [20, 300]) {
+			const { scroller, at } = setup(pinned);
+			scroller.scrollLeft = 600;
+			at(pinned + 50);
+			vi.advanceTimersByTime(160);
+			expect(scroller.scrollLeft).toBeLessThan(600);
+			cleanup();
+			vi.restoreAllMocks();
+		}
+	});
+
+	it('has no right zone over the pinned cell either', () => {
+		const { scroller, at } = setup(950);
+		at(980);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(0);
+	});
+
+	it('stops at a sideways wheel and stays stopped until the pointer has left the zone; a vertical wheel does not stop it', () => {
+		const { scroller, at } = setup(200);
+		at(950);
+		fireEvent.wheel(scroller, { deltaY: 40 });
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBeGreaterThan(0);
+		fireEvent.wheel(scroller, { deltaX: -40 });
+		const held = scroller.scrollLeft;
+		at(960);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(held);
+		at(500);
+		at(950);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBeGreaterThan(held);
+	});
+
+	it('stops at shift+wheel (a sideways wheel that comes as deltaY)', () => {
+		const { scroller, at } = setup(200);
+		at(950);
+		vi.advanceTimersByTime(48);
+		fireEvent.wheel(scroller, { deltaY: -100, shiftKey: true });
+		const held = scroller.scrollLeft;
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(held);
+	});
+
+	it('stops when the focus moves in it (a key), until the pointer has left', () => {
+		const { scroller, at } = setup(200);
+		at(950);
+		vi.advanceTimersByTime(48);
+		fireEvent.focusIn(scroller);
+		const held = scroller.scrollLeft;
+		at(952);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(held);
+	});
+
+	it('does not start from a press that began elsewhere (a drag into the zone)', () => {
+		const { scroller } = setup(200);
+		fireEvent.pointerMove(scroller, { clientX: 950, pointerType: 'mouse', buttons: 1 });
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(0);
+	});
+
+	it('a leave sent while the page scrolls (the pointer has not moved) does not give the scroll back', () => {
+		const { scroller, at } = setup(200);
+		at(950);
+		fireEvent.wheel(scroller, { deltaX: -40 });
+		fireEvent.pointerLeave(scroller, { clientX: 950, clientY: 10, pointerType: 'mouse' });
+		at(952);
+		const held = scroller.scrollLeft;
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(held);
+		fireEvent.pointerLeave(scroller, { clientX: 1200, clientY: 10, pointerType: 'mouse' });
+		at(950);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBeGreaterThan(held);
+	});
+
+	it('stops at a press (a click on a control, a drag, the scrollbar) until the pointer has left the zone', () => {
+		const { scroller, at } = setup(200);
+		at(950);
+		vi.advanceTimersByTime(48);
+		fireEvent.pointerDown(scroller, { clientX: 950, pointerType: 'mouse' });
+		const held = scroller.scrollLeft;
+		at(955);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(held);
+	});
+
+	it('does nothing with reduced motion', () => {
+		const { scroller, at } = setup(200, true);
+		at(950);
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(0);
+	});
+
+	it('does nothing for a touch', () => {
+		const { scroller } = setup(200);
+		fireEvent.pointerMove(scroller, { clientX: 950, pointerType: 'touch' });
+		vi.advanceTimersByTime(160);
+		expect(scroller.scrollLeft).toBe(0);
 	});
 });

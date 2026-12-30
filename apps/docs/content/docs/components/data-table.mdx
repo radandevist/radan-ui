@@ -18,3 +18,21 @@ Use it for a long list on a desktop screen: many records, the same fields, sorte
 </Notice>
 
 <Playground of="data-table" />
+
+## Sideways scroll near an edge
+
+With a mouse resting within 96 px of the right edge, the table scrolls sideways by itself. The left zone starts at the
+right edge of the pinned first column and never lies over it (its checkboxes and links live there). Once the person
+acts, the table stays still until the pointer has left the zone: a sideways wheel or swipe, shift+wheel, a press (a
+click on a control, a drag, the scrollbar), a key that moves the focus, whatever scrolls meanwhile. A touch and reduced
+motion never start it.
+
+## Sorted but not sortable for the moment
+
+A column that is sorted keeps its arrow and `aria-sort` even when it is not `sortable` (rows are ticked, say): its
+button is disabled, so no button is there that does nothing when pressed. Pass `sortable: false` for the moment.
+
+## The totals row
+
+`DataTable.Footer` takes the props of a `div`. Give it an `aria-label` (or `aria-labelledby`) and it is announced as a
+named group; in a grid the name goes to the footer's row group, where it is allowed.

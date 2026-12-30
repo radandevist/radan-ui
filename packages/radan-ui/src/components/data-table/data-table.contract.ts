@@ -115,7 +115,7 @@ export type DataTableEmptyProps = {
 	children?: ReactNode;
 };
 
-/** The totals row: a table of its own, pinned at the bottom of the page and following the rows sideways. */
+/** The totals row: a table of its own, pinned at the bottom of the page and following the rows sideways. Every other prop of a `div` passes through: `aria-label` names it (a group). */
 export type DataTableFooterProps = {
 	/** The totals by column id, shown in the pinned row. */
 	totals: ReadonlyMap<string, string>;
@@ -126,7 +126,7 @@ export type DataTableFooterProps = {
 	bottom?: string;
 	/** Extra classes. */
 	className?: string;
-};
+} & Omit<ComponentPropsWithoutRef<'div'>, 'className' | 'children'>;
 
 /** One row: a `tr` with one `DataTable.Cell` per column. Every prop of a `tr` passes through. */
 export type DataTableRowProps = ComponentPropsWithoutRef<'tr'>;
