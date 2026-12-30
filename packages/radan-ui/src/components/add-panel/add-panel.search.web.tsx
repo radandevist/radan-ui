@@ -179,7 +179,7 @@ const Tail = ({ text }: { text: string }) => {
 		<>
 			<span className="min-w-0 truncate whitespace-pre">{text.slice(0, cut)}</span>
 			<span className="shrink-0 whitespace-pre">{text.slice(cut, local)}</span>
-			<span className="min-w-9 shrink-[100] truncate whitespace-pre">{text.slice(local)}</span>
+			{local < text.length && <span className="min-w-9 shrink-[100] truncate whitespace-pre">{text.slice(local)}</span>}
 		</>
 	);
 };
