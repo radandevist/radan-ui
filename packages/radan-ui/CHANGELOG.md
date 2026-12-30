@@ -1,5 +1,11 @@
 # @radandevist/radan-ui
 
+## 0.32.2
+
+### Patch Changes
+
+- [#214](https://github.com/radandevist/radan-ui/pull/214) [`062a8b1`](https://github.com/radandevist/radan-ui/commit/062a8b160fa1536fcc3e4b46b215e46585c646b9) Thanks [@radandevist](https://github.com/radandevist)! - `AddPanel`: a chip of two people with the same name shows their detail cut once, at the end, like every other chip (the cut in three parts of 0.32.1 left a hole in the middle). Two details that start alike can read the same once cut; the row, the confirmation, the title of the chip and its accessible name tell them apart.
+
 ## 0.32.1
 
 ### Patch Changes
