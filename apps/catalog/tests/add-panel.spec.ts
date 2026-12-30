@@ -423,11 +423,12 @@ for (const [name, size] of [
 		const texts: string[] = [];
 		for (let index = 0; index < shown; index++) {
 			const label = chips.nth(index).locator('span').first();
-			texts.push(await label.evaluate((el) => el.textContent ?? ''));
+			expect(await cut(label)).toBe(false);
+			texts.push(await label.evaluate((el) => (el instanceof HTMLElement ? el.innerText : '')));
 		}
 		expect(new Set(texts).size).toBe(shown);
 		for (const text of texts) {
-			expect(text).toMatch(/^(a|amelie|al)\.lefebvre@example\.com$/);
+			expect(text).toMatch(/^am\d@mail\.mg$/);
 		}
 		// The name is still in the accessible name.
 		expect(await chips.first().getAttribute('aria-label')).toContain('Amelie Lefebvre');
@@ -546,42 +547,4 @@ for (const [name, size] of sizes) {
 		await page.locator('[data-slot=add-panel-backdrop]').click({ position: { x: 5, y: 5 } });
 		await expect(page.getByRole('dialog', { name: 'Add members' })).toBeHidden();
 	});
-}
-
-// What a person SEES in a chip of twins: the start (it shrinks), the last four before the @ (it stays), the domain (it
-// shrinks first). Measured by the width of each part, not by its text, which is always whole in the page.
-for (const [name, size] of [
-	['1920', { width: 1920, height: 1080 }],
-	['390', phone],
-	['320', { width: 320, height: 640 }],
-] as const) {
-	for (const [group, indexes] of [
-		['twins that differ at the start', [5, 6, 7]],
-		['twins that differ at the end', [9, 10, 11]],
-	] as const) {
-		test(`${name}: ${group}: the start and the end of each address stay visible`, async ({ page }) => {
-			const panel = await open(page, 'long', size);
-			// A phone holds two chips: three choices would show one chip and « +2 ».
-			for (const index of name === '1920' ? indexes : indexes.slice(0, 2)) {
-				await rows(page).nth(index).click();
-			}
-			const chips = chipsOf(panel);
-			const shown = await chips.count();
-			expect(shown).toBeGreaterThanOrEqual(2);
-			for (let index = 0; index < shown; index++) {
-				const chip = await box(chips.nth(index));
-				const parts = chips.nth(index).locator('span').first().locator('> span');
-				expect(await parts.count()).toBe(3);
-				const [start, end, domain] = [await box(parts.nth(0)), await box(parts.nth(1)), await box(parts.nth(2))];
-				// Inside the chip, in this order.
-				expect(domain.x + domain.width).toBeLessThanOrEqual(chip.x + chip.width + 1);
-				// The last four letters before the @ are whole: four characters need about 24 px.
-				expect(end.width).toBeGreaterThanOrEqual(20);
-				expect(await cut(parts.nth(1))).toBe(false);
-				// A few letters of the start, and a little of the domain.
-				expect(start.width).toBeGreaterThanOrEqual(group === 'twins that differ at the start' ? 20 : 0);
-				expect(domain.width).toBeGreaterThanOrEqual(30);
-			}
-		});
-	}
 }

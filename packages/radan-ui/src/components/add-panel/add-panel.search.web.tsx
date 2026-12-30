@@ -111,6 +111,8 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 							// A chip takes its share only: the line divided by the chips shown, so a name alone is whole and a long
 							// one crushes nobody; what does not fit is in « +N ».
 							style={{ maxWidth: `${100 / shown.length}%` }}
+							// A cut detail is whole on hover.
+							title={twins.has(item.name) ? item.detail : undefined}
 							onClick={(event) => {
 								const line = event.currentTarget.parentElement;
 								const dialog = event.currentTarget.closest('[role="dialog"]');
@@ -120,13 +122,7 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 								}
 							}}
 						>
-							{twins.has(item.name) && item.detail !== undefined ? (
-								<Chip.Label className="flex">
-									<Tail text={item.detail} />
-								</Chip.Label>
-							) : (
-								<Chip.Label>{item.name}</Chip.Label>
-							)}
+							<Chip.Label>{twins.has(item.name) && item.detail !== undefined ? item.detail : item.name}</Chip.Label>
 							<Chip.Remove />
 						</Chip>
 					))}
@@ -162,24 +158,6 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 					)}
 				</div>
 			)}
-		</>
-	);
-};
-
-/**
- * The detail of a chip that told no name apart: three parts so the start and the end stay visible. The start shrinks, the
- * last four characters before the « @ » stay, and the domain shrinks first. No cut can tell apart what is alike at both
- * ends. `whitespace-pre` keeps the spaces a cut would drop.
- */
-const Tail = ({ text }: { text: string }) => {
-	const at = text.indexOf('@');
-	const local = at > 0 ? at : text.length;
-	const cut = Math.max(0, local - 4);
-	return (
-		<>
-			<span className="min-w-0 truncate whitespace-pre">{text.slice(0, cut)}</span>
-			<span className="shrink-0 whitespace-pre">{text.slice(cut, local)}</span>
-			{local < text.length && <span className="min-w-9 shrink-[100] truncate whitespace-pre">{text.slice(local)}</span>}
 		</>
 	);
 };
