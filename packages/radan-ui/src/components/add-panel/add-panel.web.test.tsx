@@ -1338,3 +1338,33 @@ test('the confirmation repeats the warning of a chosen row; a row that is there 
 	const dialog = await confirm();
 	expect(within(dialog).getByText('Billed above the free ones.').className).toContain('text-status-warning');
 });
+
+test('a refusal stays with its reason when the refresh after the save says the account is unavailable', async () => {
+	let saved = false;
+	const all = people(6).map((item) => ({ ...item, present: undefined }));
+	const search: AddPanelSearchFn = async () => ({
+		items: all.map((item) => (saved && item.id === 'p0' ? { ...item, unavailable: 'Not supported yet.' } : item)),
+		total: all.length,
+	});
+	const onSave = refusing(['p0']);
+	await open({
+		search,
+		onSave: async (batch) => {
+			saved = true;
+			return onSave(batch);
+		},
+	});
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+	await vi.waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+	// The refused one stays chosen, with the server's reason, until the person takes it back.
+	expect(await screen.findByText('Already invited')).toBeTruthy();
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+});
+
+test('AddPanel.Skeleton alone, outside the panel, draws its rows', () => {
+	render(<AddPanel.Skeleton label="Loading" rows={2} />);
+	expect(screen.getByText('Loading')).toBeTruthy();
+});

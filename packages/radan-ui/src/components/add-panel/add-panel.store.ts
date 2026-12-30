@@ -105,8 +105,9 @@ export const createStore = () => {
 		// Someone who is there is not a choice: out of the choices and the refusals at once, whatever search showed them.
 		// So is someone this answer says is unavailable, but he is not remembered: he may become possible again.
 		const gone = new Set(present);
+		// Not while a save is under way or after one that refused him: his reason stays until the person takes him back.
 		for (const item of answer.items) {
-			if (item.unavailable !== undefined) {
+			if (item.unavailable !== undefined && state.phase === 'choosing' && !state.refusals.has(item.id)) {
 				gone.add(item.id);
 			}
 		}
