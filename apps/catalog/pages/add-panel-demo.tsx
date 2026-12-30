@@ -1,6 +1,6 @@
 import { AddPanel, type AddPanelItem } from '@radandevist/radan-ui/add-panel';
 import { Button } from '@radandevist/radan-ui/button';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // One panel on a made-up server: it searches, cuts to the first 100 and answers a save after a short wait.
 export type Scenario = {
@@ -12,7 +12,7 @@ export type Scenario = {
 	/** The server refuses every 7th item of a save. */
 	refuses?: boolean;
 	limit?: number;
-	/** Names far longer than the room. */
+	/** Every third name is far longer than the room, the others are short. */
 	long?: boolean;
 	/** The made-up server answers a search after 0.7 s: the list is pending meanwhile. */
 	slow?: boolean;
@@ -46,13 +46,13 @@ const icons = {
 	present: path(`${head} M6 21v-2a4 4 0 0 1 4 -4h4 M15 19l2 2l4 -4`),
 };
 
-const person = (index: number, long: boolean): AddPanelItem => {
-	const name = `${first[index % 20]} ${last[(index * 7 + Math.floor(index / 20)) % 12]}`;
-	const full = long ? `${name} de la Rochefoucauld-Montmorency-Beauvau-Craon ${index}` : name;
+const person = (index: number, long: boolean, twin = false): AddPanelItem => {
+	const name = twin ? 'Amelie Lefebvre' : `${first[index % 20]} ${last[(index * 7 + Math.floor(index / 20)) % 12]}`;
+	const full = long && !twin ? `${name} de la Rochefoucauld-Montmorency-Beauvau-Craon ${index}` : name;
 	return {
 		id: `p${index}`,
 		name: full,
-		detail: `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
+		detail: twin ? `am${index}@mail.mg` : `${fold(name).replace(' ', '.')}${index >= 60 ? index : ''}@example.com`,
 		picture: (
 			<span
 				className="grid size-8 place-items-center text-[11px] font-bold text-white"
@@ -116,7 +116,7 @@ const en = {
 	leaveText: (count: number) => `${count} ${count === 1 ? 'person' : 'people'} will not be added.`,
 	stay: 'Stay',
 	leave: 'Leave',
-	reason: 'Already invited to another organisation',
+	reason: 'Already invited to another organisation and cannot hold more than one role at a time',
 	batches: 'Batches sent',
 };
 const fr: typeof en = {
@@ -166,7 +166,7 @@ const fr: typeof en = {
 	leaveText: (count) => `${count} personne${count > 1 ? 's ne seront pas ajoutées' : ' ne sera pas ajoutée'}.`,
 	stay: 'Rester',
 	leave: 'Quitter',
-	reason: 'Déjà invitée dans une autre organisation',
+	reason: 'Déjà invitée dans une autre organisation et ne peut pas avoir plus d’un rôle à la fois',
 	batches: 'Lots envoyés',
 };
 const words = new URLSearchParams(location.search).get('lang') === 'fr' ? fr : en;
@@ -237,6 +237,35 @@ const stopWhen = (signal: AbortSignal) =>
 export const Demo = ({ scenario }: { scenario: Scenario }) => {
 	const [open, setOpen] = useState(false);
 	const [batches, setBatches] = useState<number[]>([]);
+	// A router that blocks the browser's Back while there are choices (the « three » demo): the panel asks its own question.
+	const [chosen, setChosen] = useState(0);
+	const [request, setRequest] = useState(false);
+	const blocking = scenario.id === 'three';
+	const letGo = useRef(false);
+	const held = useRef(false);
+	const chosenNow = useRef(0);
+	useEffect(() => {
+		chosenNow.current = chosen;
+	}, [chosen]);
+	useEffect(() => {
+		if (!blocking || !open) {
+			return;
+		}
+		letGo.current = false;
+		history.pushState({ addPanel: true }, '');
+		const onPop = () => {
+			if (letGo.current) {
+				return;
+			}
+			held.current = chosenNow.current > 0;
+			if (held.current) {
+				history.pushState({ addPanel: true }, '');
+			}
+			setRequest(true);
+		};
+		addEventListener('popstate', onPop);
+		return () => removeEventListener('popstate', onPop);
+	}, [blocking, open]);
 	// What the server holds. The people who were added are kept here, so the next search says they are there.
 	const added = useRef<Set<string>>(new Set());
 	const search = async (query: string, { signal }: { signal: AbortSignal }) => {
@@ -249,9 +278,9 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 		}
 		const key = fold(query.trim());
 		// Built at each answer, pictures included: the usual way to write it.
-		const matches = Array.from({ length: scenario.count }, (_, index) => person(index, scenario.long === true)).filter(
-			(item) => !key || fold(`${item.name} ${item.detail}`).includes(key),
-		);
+		const matches = Array.from({ length: scenario.count }, (_, index) =>
+			person(index, scenario.long === true && index % 3 === 2, scenario.long === true && index >= 5 && index <= 7),
+		).filter((item) => !key || fold(`${item.name} ${item.detail}`).includes(key));
 		return {
 			items: matches.slice(0, 100).map((item) => (added.current.has(item.id) ? { ...item, present: true } : item)),
 			total: matches.length,
@@ -271,6 +300,22 @@ export const Demo = ({ scenario }: { scenario: Scenario }) => {
 				open={open}
 				onOpenChange={setOpen}
 				search={search}
+				onChoicesChange={setChosen}
+				leaveRequest={
+					request
+						? {
+								onLeave: () => {
+									letGo.current = true;
+									setRequest(false);
+									setOpen(false);
+									if (held.current) {
+										history.back();
+									}
+								},
+								onStay: () => setRequest(false),
+							}
+						: undefined
+				}
 				limit={scenario.limit}
 				onSave={async (batch) => {
 					await wait(700);

@@ -89,6 +89,12 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 	const crowded = all.length > room;
 	const shown = all.slice(0, crowded ? room - 1 : room);
 	const rest = all.length - shown.length;
+	// Two chosen people with the same name are told apart by their detail (the e-mail), shown instead of the name (the accessible name holds both).
+	const seen = new Set<string>();
+	const twins = new Set<string>();
+	for (const item of all) {
+		(seen.has(item.name) ? twins : seen).add(item.name);
+	}
 	return (
 		<>
 			<p role="status" className="sr-only">
@@ -99,7 +105,12 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 					{shown.map((item, index) => (
 						<Chip
 							key={item.id}
-							accessibilityLabel={removeLabel(item)}
+							accessibilityLabel={
+								item.detail === undefined ? removeLabel(item) : `${removeLabel(item)}, ${item.detail}`
+							}
+							// A chip takes its share only: the line divided by the chips shown, so a name alone is whole and a long
+							// one crushes nobody; what does not fit is in « +N ».
+							style={{ maxWidth: `${100 / shown.length}%` }}
 							onClick={(event) => {
 								const line = event.currentTarget.parentElement;
 								const dialog = event.currentTarget.closest('[role="dialog"]');
@@ -109,7 +120,7 @@ export const AddPanelChosen = ({ removeLabel, showLabel, clearLabel, announce }:
 								}
 							}}
 						>
-							<Chip.Label>{item.name}</Chip.Label>
+							<Chip.Label>{twins.has(item.name) && item.detail !== undefined ? item.detail : item.name}</Chip.Label>
 							<Chip.Remove />
 						</Chip>
 					))}

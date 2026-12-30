@@ -24,6 +24,8 @@ export type PanelData = {
 	close: () => boolean;
 	/** Leaves for good, whatever is chosen. */
 	leave: () => void;
+	/** « Stay » (also Escape on the window): the window closes, and a leave requested by the app's router is reset. */
+	stay: () => void;
 	confirm: () => void;
 };
 export const DataContext = createContext<PanelData | null>(null);

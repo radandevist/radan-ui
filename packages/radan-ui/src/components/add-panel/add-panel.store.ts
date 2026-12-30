@@ -71,6 +71,8 @@ export const createStore = () => {
 	let controller: AbortController | undefined;
 	let token = 0;
 	let closed = false;
+	/** « Leave » was accepted: the close that follows (a navigation the app's router may block, and ask again) is not asked twice. */
+	let accepted = false;
 	/** The text of the search that is on its way and not yet answered or dropped. */
 	let flying: string | undefined;
 	const set = (patch: Partial<PanelState>) => {
@@ -220,6 +222,7 @@ export const createStore = () => {
 			set({ choices: new Map(), refusals: new Map(), only: false, result: null, phase: 'choosing' }),
 		setOnly: (only: boolean) => set({ only: only && state.choices.size > 0 }),
 		toggle: (item: AddPanelItem) => {
+			accepted = false;
 			if (item.present || state.present.has(item.id) || state.phase !== 'choosing') {
 				return;
 			}
@@ -238,6 +241,7 @@ export const createStore = () => {
 			});
 		},
 		chooseAll: () => {
+			accepted = false;
 			if (state.phase !== 'choosing') {
 				return;
 			}
@@ -249,16 +253,27 @@ export const createStore = () => {
 			}
 			set({ choices });
 		},
-		clear: () =>
-			state.phase === 'choosing' && set({ choices: new Map(), refusals: new Map(), only: false, result: null }),
+		clear: () => {
+			accepted = false;
+			if (state.phase === 'choosing') {
+				set({ choices: new Map(), refusals: new Map(), only: false, result: null });
+			}
+		},
 		/** Opens the confirmation when something is chosen. */
-		ask: () =>
-			state.phase === 'choosing' && state.choices.size > 0 && set({ phase: 'confirming', failed: null, result: null }),
+		ask: () => {
+			accepted = false;
+			if (state.phase === 'choosing' && state.choices.size > 0) {
+				set({ phase: 'confirming', failed: null, result: null });
+			}
+		},
 		back: () => state.phase === 'confirming' && set({ phase: 'choosing', failed: null }),
 		/** Closing was asked: with something chosen it asks first and returns true. */
-		askToLeave: () => {
+		askToLeave: (fromRequest = false) => {
+			// « Leave » accepted is used once, and only by the router's request that follows it; any other close asks again.
+			const skip = fromRequest && accepted;
+			accepted = false;
 			// Once everyone is saved there is nothing to lose: it closes without a question.
-			const asked = state.phase !== 'saved' && state.choices.size > 0;
+			const asked = !skip && state.phase !== 'saved' && state.choices.size > 0;
 			if (asked) {
 				set({ leaving: true });
 			}
@@ -271,6 +286,7 @@ export const createStore = () => {
 				return false;
 			}
 			set({ leaving: false });
+			accepted = true;
 			return true;
 		},
 		/**

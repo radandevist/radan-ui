@@ -20,6 +20,38 @@ The app gives one thing for the data: `search`, a function that answers a query 
 	highlighted; give `highlight` to change it.
 </Notice>
 
+<Notice level="note" title="Long names, long reasons, double clicks">
+	A name is cut with an ellipsis in its row, its chip and the confirmation: a chip takes at most the line divided by the
+	number of chips shown, so a name alone is whole, and what does not fit goes to « +N ». A refused row keeps its second
+	line (`detail`) and the reason of the refusal wraps under it, read whole at any width. The second click of a double
+	click on another button than the first does nothing, anywhere in the panel, because the list moves when the first
+	choice makes the chips line appear. Two chosen items with the same name show their `detail` instead of the name in
+	their chips; the accessible name of a chip holds both, so `removeLabel` should not repeat the detail.
+</Notice>
+
+<Notice level="note" title="A router that blocks the browser's Back">
+	When the open state is in the URL, your router blocks the navigation while there are choices (`onChoicesChange`). Give
+	`leaveRequest` while a leave is requested and nothing otherwise: the panel asks its own « Leave without adding? »
+	(same words, order and focus; Escape stays) and answers `onLeave` or `onStay`. With nothing chosen, or after a full
+	save, it answers `onLeave` at once; while a save runs it answers `onStay`, as Escape does. It does not close itself on
+	« Leave »: the navigation does, and « Leave » is remembered once, for the router's request that follows it, so a blocker that also stops the panel's own close does not ask twice. No router is imported (code below). With TanStack Router, use `useBlocker({ shouldBlockFn: () => chosen > 0, enableBeforeUnload: () => chosen > 0, withResolver: true })` and read `.status === 'blocked'` (React Router: `useBlocker(chosen > 0)` and `.state`).
+</Notice>
+
+```tsx
+const blocker = useBlocker({
+  shouldBlockFn: () => chosen > 0,
+  enableBeforeUnload: () => chosen > 0,
+  withResolver: true,
+}); // TanStack Router
+<AddPanel
+  open={open}
+  onOpenChange={setOpen}
+  onChoicesChange={setChosen}
+  leaveRequest={blocker.status === 'blocked' ? { onLeave: blocker.proceed, onStay: blocker.reset } : undefined}
+  …
+/>
+```
+
 <Notice level="note" title="With a cache such as TanStack Query">
 	Call the cache from `search` and invalidate in `onSaved`, which runs before the panel searches again, or the refresh
 	reads the cache (code below). `fetchQuery` takes no signal: leave `signal` unused (a late answer is dropped and stays

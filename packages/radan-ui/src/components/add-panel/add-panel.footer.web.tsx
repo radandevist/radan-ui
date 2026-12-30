@@ -80,7 +80,7 @@ export const AddPanelConfirm = ({
 }: AddPanelConfirmProps) => {
 	const store = useStore();
 	const stayRef = useRef<HTMLButtonElement>(null);
-	const { confirm, leave } = useData();
+	const { confirm, leave, stay } = useData();
 	const phase = useSelect(store, (state) => state.phase);
 	const leaving = useSelect(store, (state) => state.leaving);
 	const stored = useSelect(store, (state) => state.choices);
@@ -99,7 +99,7 @@ export const AddPanelConfirm = ({
 					<AlertDialog.Title>{title(count)}</AlertDialog.Title>
 					<AlertDialog.Description>{description(count)}</AlertDialog.Description>
 					<AlertDialog.Body className={count > 4 ? undefined : 'border-transparent'}>
-						<ul className="grid gap-2.5">
+						<ul className="grid grid-cols-1 gap-2.5">
 							{choices.map((item) => (
 								<li key={item.id} className={rowClass}>
 									{item.picture !== undefined && (
@@ -130,7 +130,7 @@ export const AddPanelConfirm = ({
 					</AlertDialog.Actions>
 				</AlertDialog.Content>
 			</AlertDialog>
-			<AlertDialog open={leaving} onOpenChange={(open) => open || store.stay()}>
+			<AlertDialog open={leaving} onOpenChange={(open) => open || stay()}>
 				<AlertDialog.Content initialFocus={stayRef}>
 					<AlertDialog.Title>{leaveTitle}</AlertDialog.Title>
 					<AlertDialog.Description>{leaveDescription(count)}</AlertDialog.Description>
@@ -139,7 +139,7 @@ export const AddPanelConfirm = ({
 						<Button variant="outline" className={compact} onPress={leave}>
 							{leaveLabel}
 						</Button>
-						<Button ref={stayRef} className={compact} onPress={store.stay}>
+						<Button ref={stayRef} className={compact} onPress={stay}>
 							{stayLabel}
 						</Button>
 					</AlertDialog.Actions>
