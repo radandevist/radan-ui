@@ -1,5 +1,0 @@
----
-'@radandevist/radan-ui': patch
----
-
-Fix five defects of `AddPanel`. One guard for the whole panel ignores the second click of a double click that lands on another button than the first (the list moves when the first choice makes the chips line appear, so it landed on a neighbour row, on « Choose all » or on the next chip); two separate quick clicks and the keyboard still count. The reason of a refusal wraps and is read whole instead of being cut. A refused row keeps its second line (the e-mail or detail) and the reason comes under it. A chip takes at most the line divided by the number of chips shown, so a name alone is whole and one very long name crushes nobody; what does not fit is in « +N ». Two chosen people with the same name are told apart: their chips show the detail (the e-mail) instead of the name, and the accessible name of every chip holds both (so do not put the detail in `removeLabel`). In the confirmation, a long name is cut with an ellipsis again and the list no longer scrolls sideways.

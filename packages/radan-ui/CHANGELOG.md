@@ -1,5 +1,19 @@
 # @radandevist/radan-ui
 
+## 0.32.0
+
+### Minor Changes
+
+- [#207](https://github.com/radandevist/radan-ui/pull/207) [`e5f1624`](https://github.com/radandevist/radan-ui/commit/e5f162415c7ffa610c957242ebbe399132a2ac40) Thanks [@radandevist](https://github.com/radandevist)! - `AddPanel` takes `leaveRequest` for an application whose router blocks its own navigation (the open state is in the URL and the browser's Back is blocked while there are choices). Give `{ onLeave, onStay }` while a leave is requested (`blocker.state === 'blocked'` with `onLeave: blocker.proceed`, `onStay: blocker.reset`) and nothing otherwise: the panel shows its own « Leave without adding? » window (same words, order and focus, Escape stays) and answers. With nothing chosen, or after a full save, it answers `onLeave` at once; while a save runs it answers `onStay`, as Escape does. The panel imports no router and does not close itself on « Leave ». « Leave » is remembered once, for the router's request that follows it, so a router that also blocks the panel's own close does not ask the question twice. A request given while the panel is closed is not answered.
+
+### Patch Changes
+
+- [#207](https://github.com/radandevist/radan-ui/pull/207) [`e5f1624`](https://github.com/radandevist/radan-ui/commit/e5f162415c7ffa610c957242ebbe399132a2ac40) Thanks [@radandevist](https://github.com/radandevist)! - Fix five defects of `AddPanel`. One guard for the whole panel ignores the second click of a double click that lands on another button than the first (the list moves when the first choice makes the chips line appear, so it landed on a neighbour row, on « Choose all » or on the next chip); two separate quick clicks and the keyboard still count. The reason of a refusal wraps and is read whole instead of being cut. A refused row keeps its second line (the e-mail or detail) and the reason comes under it. A chip takes at most the line divided by the number of chips shown, so a name alone is whole and one very long name crushes nobody; what does not fit is in « +N ». Two chosen people with the same name are told apart: their chips show the detail (the e-mail) instead of the name, and the accessible name of every chip holds both (so do not put the detail in `removeLabel`). In the confirmation, a long name is cut with an ellipsis again and the list no longer scrolls sideways.
+
+- [#209](https://github.com/radandevist/radan-ui/pull/209) [`a729a26`](https://github.com/radandevist/radan-ui/commit/a729a26aa0bde24cce2f01a41e1d0e234e7a89a4) Thanks [@radandevist](https://github.com/radandevist)! - `DataTable`: the sideways scroll near an edge no longer fights the person. The left zone starts at the right edge of the pinned first column and no zone lies over that column (ticking a row there sent a scrolled table back to the start). Once the person acts (a sideways wheel or swipe, shift+wheel, a press, a drag that began elsewhere, a key that moves the focus) the table stays still until the pointer has left the zone, whatever scrolls meanwhile; a touch and reduced motion never start it. A sorted column that is not `sortable` for the moment keeps its arrow (its button stays disabled, `aria-sort` stays). `DataTable.Footer` takes the props of a `div`: an `aria-label` names it as a group, or as the totals row group in a grid.
+  
+  A short table keeps its vertical lines down to the totals in every page where the 320 px minimum leaves room: a plain page, a card, a drawer and a `flex min-h-full flex-col` page. Visible change: the `Empty` state is now centred in the height left, as it already was where the page had a definite height, instead of sitting at the top.
+
 ## 0.31.0
 
 ### Minor Changes
