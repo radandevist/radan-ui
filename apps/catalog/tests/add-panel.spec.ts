@@ -169,7 +169,7 @@ test('a save partly refused keeps the refused ones chosen, with their reason', a
 		.click();
 	await expect(page.getByRole('alertdialog')).toBeHidden();
 	await expect(panel.getByText(/added, 5 refused/)).toBeVisible();
-	await expect(panel.getByText('Already invited to another organisation').first()).toBeVisible();
+	await expect(panel.getByText(/Refused · Already invited to another organisation/).first()).toBeVisible();
 	await expect(panel.getByRole('button', { name: 'Add 5 people' })).toBeVisible();
 	// The refused ones are what the list shows now, and the way back is there.
 	await expect(panel.getByText('My choices')).toBeVisible();
@@ -342,7 +342,7 @@ test('« Clear the search » is a bordered button like « Try again »', async (
 });
 
 for (const width of [390, 320]) {
-	test(`${width} px wide (320 is a 200 % zoom): a long reason wraps and is read whole, under the second line`, async ({
+	test(`${width} px wide: a refused row has the height of the others; its reason takes the place of the detail, cut like it, whole in the title`, async ({
 		page,
 	}) => {
 		const panel = await open(page, 'refused', { width, height: 844 });
@@ -353,21 +353,15 @@ for (const width of [390, 320]) {
 			.getByRole('button', { name: /^Add \d+ people/ })
 			.click();
 		await expect(page.getByRole('alertdialog')).toBeHidden();
-		const reason = panel.getByText('cannot hold more than one role at a time').first();
+		const reason = panel.getByText(/Refused · Already invited/).first();
 		await expect(reason).toBeVisible();
-		const whole = await reason.evaluate((el) => ({
-			cut: el.scrollWidth > el.clientWidth,
-			ellipsis: getComputedStyle(el).textOverflow === 'ellipsis',
-			lines: Math.round(el.getBoundingClientRect().height / 20),
-		}));
-		expect(whole.cut).toBe(false);
-		expect(whole.ellipsis).toBe(false);
-		expect(whole.lines).toBeGreaterThanOrEqual(2);
-		// The e-mail line is still there, above the reason.
+		await expect(reason).toHaveAttribute('title', /so it cannot hold more than one role at a time$/);
 		const row = reason.locator('xpath=ancestor::button[1]');
-		const lines = await row.locator('span.block').allTextContents();
-		expect(lines.length).toBe(3);
-		expect(lines[1]).toContain('@');
+		// Two lines like every row: the name and the reason in the place of the detail, the same grey.
+		expect(await row.locator('span.block').count()).toBe(2);
+		expect(await reason.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
+		// The same grey as every detail, not red.
+		expect(await reason.evaluate((el) => el.className)).toContain('text-muted-foreground');
 	});
 }
 

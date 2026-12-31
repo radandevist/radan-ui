@@ -22,7 +22,7 @@ export type AddPanelItem = {
 	unavailable?: boolean;
 };
 
-/** One item the server did not accept, with the reason to show on its row. */
+/** One item the server did not accept, with the reason to show on its row in the place of its `detail`: short, in your words (« Refused · limit of 5 people reached »). */
 export type AddPanelRefusal = { id: string; reason: string };
 
 /** What `onSave` returns: nothing when every item was accepted, else the ones that were not. */

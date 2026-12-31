@@ -5,14 +5,7 @@ import { focusAround, useStore } from './add-panel.context';
 import type { AddPanelIcons, AddPanelItem } from './add-panel.contract';
 import { addPanelRowWeb } from './add-panel.states.web';
 import { useSelect } from './add-panel.store';
-import {
-	addPanelDetail,
-	addPanelIcon,
-	addPanelName,
-	addPanelPicture,
-	addPanelReason,
-	addPanelRow,
-} from './add-panel.variants';
+import { addPanelDetail, addPanelIcon, addPanelName, addPanelPicture, addPanelRow } from './add-panel.variants';
 
 type RowProps = {
 	item: AddPanelItem;
@@ -63,7 +56,7 @@ const RowView = ({ item, icons, frame, label, removes, matched, highlight }: Row
 	const store = useStore();
 	const chosen = useSelect(store, (state) => state.choices.has(item.id));
 	const reason = useSelect(store, (state) => state.refusals.get(item.id));
-	const reasonId = useId();
+	const detailId = useId();
 	const off = item.present === true || item.unavailable === true;
 	const icon = iconOf(item, icons, chosen);
 	return (
@@ -73,7 +66,7 @@ const RowView = ({ item, icons, frame, label, removes, matched, highlight }: Row
 				disabled={off}
 				aria-pressed={off ? undefined : chosen}
 				aria-label={label}
-				aria-describedby={reason === undefined ? undefined : reasonId}
+				aria-describedby={reason === undefined ? undefined : detailId}
 				onClick={(event) => {
 					if (removes) {
 						focusAround(event.currentTarget.parentElement!);
@@ -89,10 +82,11 @@ const RowView = ({ item, icons, frame, label, removes, matched, highlight }: Row
 				)}
 				<span className="min-w-0 flex-1">
 					<span className={cn(addPanelName, off && 'opacity-55')}>{mark(highlight, item.name, matched)}</span>
-					{item.detail !== undefined && <span className={addPanelDetail}>{mark(highlight, item.detail, matched)}</span>}
-					{/* The reason of a refusal wraps and is read whole, under the second line. */}
-					{reason !== undefined && (
-						<span id={reasonId} className={addPanelReason}>
+					{/* After a refusal the server's reason takes the place of the detail: the same line, cut like it, whole in the title. */}
+					{reason === undefined ? (
+						item.detail !== undefined && <span className={addPanelDetail}>{mark(highlight, item.detail, matched)}</span>
+					) : (
+						<span id={detailId} title={reason} className={addPanelDetail}>
 							{reason}
 						</span>
 					)}

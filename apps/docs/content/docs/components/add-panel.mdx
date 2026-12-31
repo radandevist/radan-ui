@@ -22,13 +22,14 @@ The app gives one thing for the data: `search`, a function that answers a query 
 
 <Notice level="note" title="Long names, long reasons, double clicks">
 	A name is cut with an ellipsis in its row, its chip and the confirmation: a chip takes at most the line divided by the
-	number of chips shown, so a name alone is whole, and what does not fit goes to « +N ». A refused row keeps its second
-	line (`detail`) and the reason of the refusal wraps under it, read whole at any width. The second click of a double
-	click on any button does nothing, anywhere in the panel, because the list moves when the first choice makes the chips
-	line appear. Two chosen items with the same name show their `detail` instead of the name in their chips, cut once at
-	the end like any chip. Two details that start alike can read the same when cut; the row, the confirmation, the title
-	of the chip and its accessible name tell them apart. The accessible name holds both, so `removeLabel` should not
-	repeat the detail.
+	number of chips shown, so a name alone is whole, and what does not fit goes to « +N ». On a refused row the reason
+	given by `onSave` takes the place of the `detail`: the same grey line, cut like it, whole in its title and for a
+	screen reader (the name stays). A refusal is short and the app words it (« Refused · limit of 5 people reached »). The
+	second click of a double click on any button does nothing, anywhere in the panel, because the list moves when the
+	first choice makes the chips line appear. Two chosen items with the same name show their `detail` instead of the name
+	in their chips, cut once at the end like any chip. Two details that start alike can read the same when cut; the row,
+	the confirmation, the title of the chip and its accessible name tell them apart. The accessible name holds both, so
+	`removeLabel` should not repeat the detail.
 </Notice>
 
 <Notice level="note" title="Uniform rows, a row that cannot be chosen, square logos">

@@ -984,7 +984,7 @@ test('the second click of a double click chooses nothing, on another row or on t
 	expect(screen.getByRole('button', { name: 'Add 5 people' })).toBeTruthy();
 });
 
-test('a refused row keeps its second line and the reason comes under it', async () => {
+test('a refused row shows the reason in the place of the detail: same line, whole in the title, the name kept', async () => {
 	await open({ items: people(5), onSave: refusing(['p2']) });
 	fireEvent.click(row('Person 0'));
 	fireEvent.click(row('Person 2'));
@@ -992,12 +992,18 @@ test('a refused row keeps its second line and the reason comes under it', async 
 	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
 	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 	const refused = row('Person 2');
-	expect(within(refused).getByText('person2@example.com')).toBeTruthy();
+	expect(within(refused).queryByText('person2@example.com')).toBeNull();
 	const reason = within(refused).getByText('Already invited');
-	expect(reason.className).not.toContain('truncate');
-	expect(refused.textContent?.indexOf('person2@example.com')).toBeLessThan(
-		refused.textContent?.indexOf('Already invited') ?? 0,
-	);
+	expect(reason.getAttribute('title')).toBe('Already invited');
+	expect(reason.className).toContain('truncate');
+	expect(reason.className).not.toContain('text-destructive');
+	expect(refused.getAttribute('aria-describedby')).toBe(reason.id);
+	expect(refused.getAttribute('aria-label')).toBe('Person 2');
+	// Two lines, like every row.
+	expect(refused.querySelectorAll('span.block')).toHaveLength(2);
+	// A new try: the confirmation shows the normal detail.
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	expect(within(await confirm()).getByText('person2@example.com')).toBeTruthy();
 });
 
 test('same names: chosen from two searches, the chips also show the detail; the accessible name always holds it; others are unchanged', async () => {
