@@ -36,10 +36,7 @@ export type SwitchProps = {
 };
 
 /** What only the web switch takes, on top of the attributes of its element (`id`, `ref`, `onBlur`, `title`, `aria-describedby`, `data-*`…). @platform web */
-export type SwitchWebOnlyProps = Omit<
-	ComponentPropsWithRef<'span'>,
-	keyof SwitchProps | 'children' | 'defaultValue'
->;
+export type SwitchWebOnlyProps = Omit<ComponentPropsWithRef<'span'>, keyof SwitchProps | 'children' | 'defaultValue'>;
 
 /**
  * A row for a switch with its text: label and description on the left, the switch on the right. It links them for a

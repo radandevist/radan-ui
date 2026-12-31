@@ -1,8 +1,8 @@
 // Classes valid on both platforms: no hover:, focus-visible: or color-mix() here (platform states live in the web file).
 
-/** The box: 16 px, a soft 5 px corner, the `input` line on the `field` fill; ticked or dashed it turns primary. */
+/** The box: 16 px, a soft 5 px corner, a 1 px edge of the text colour at 20 % on the `field` fill; ticked or dashed it turns primary. */
 export const checkbox =
-	'flex size-4 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] border-input bg-field text-primary-foreground data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary';
+	'flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-foreground/20 bg-field text-primary-foreground data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary';
 
 /** The tick or the dash. */
 export const checkboxMark = 'size-3.5';

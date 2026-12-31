@@ -34,24 +34,24 @@ const SwitchPage = () => (
 			</Section>
 		))}
 		<Section title="Rows: label and description on the left (a long text wraps, the switch stays)">
-			<div className="flex w-96 max-w-full flex-col gap-4 divide-y divide-border">
-				<Switch.Field>
+			<div className="flex w-96 max-w-full flex-col divide-y divide-border">
+				<Switch.Field className="pb-4">
 					<Switch.Label>Notifications</Switch.Label>
 					<Switch.Description>Sent by e-mail, once a day.</Switch.Description>
 					<Switch defaultChecked />
 				</Switch.Field>
-				<Switch.Field className="pt-4">
+				<Switch.Field className="py-4">
 					<Switch.Label>Share my activity with every member of every organisation I belong to</Switch.Label>
 					<Switch.Description>
 						Members see when you were last active, and which pages you opened this week.
 					</Switch.Description>
 					<Switch />
 				</Switch.Field>
-				<Switch.Field className="pt-4" disabled>
+				<Switch.Field className="py-4" disabled>
 					<Switch.Label>Disabled</Switch.Label>
 					<Switch />
 				</Switch.Field>
-				<Switch.Field className="pt-4" invalid>
+				<Switch.Field className="py-4" invalid>
 					<Switch.Label>Invalid</Switch.Label>
 					<Switch.Description>This setting is required by your plan.</Switch.Description>
 					<Switch />

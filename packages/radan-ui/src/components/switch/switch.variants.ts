@@ -5,7 +5,11 @@
  * only, set in the web file) brings the target to 44 px without moving the layout: `touch` is its inset.
  */
 export const switchSize = {
-	default: { track: 'h-5 w-11', thumb: 'h-4 w-6', touch: 'pointer-coarse:after:-inset-y-3' },
+	default: {
+		track: 'h-5 w-11',
+		thumb: 'h-4 w-6',
+		touch: 'pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3',
+	},
 	sm: {
 		track: 'h-4 w-7',
 		thumb: 'h-3 w-4',
