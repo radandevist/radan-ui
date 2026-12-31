@@ -10,6 +10,7 @@ Use it for a setting that applies as soon as it is flipped (notifications, a job
 - **Alone** (a table row): give it an `accessibilityLabel`. `size="sm"` fits a line of text.
 - **Forms:** with a `name` it works in a native `<form>`: Reset puts it back to `defaultChecked`, and a `<fieldset disabled>` turns it off, even when the page changes the fieldset without re-rendering it (the control is a real `<button>`). It is controlled with `checked`, or free with `defaultChecked`. Enter in a form flips a Switch (it submits from a Checkbox).
 - **Touch:** on a touch screen the track has a 44 × 44 px target around itself. Inside a `<label>` the label is the target, so the band hides itself; elsewhere keep it in a row at least 44 px high (a table cell too), and in a denser row hide the band with `className="after:hidden"` and make the row a `<label>`.
+- **Rows and buttons:** a clickable row must ignore a press that comes from the control or its label (it would run twice). Never put it inside a `<button>`: the control is a button too.
 
 <Notice level="note" title="Read only is not disabled">
 	`readOnly` keeps the position at full strength so it can be read, and a press changes nothing. `disabled` dims it.

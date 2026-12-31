@@ -7,12 +7,12 @@ import { SwitchDescription, SwitchField, SwitchLabel } from './switch.parts.web'
 import { SwitchSkeleton } from './switch.skeleton.web';
 import { switchFieldBox, switchSize, switchTouchInLabel, switchThumb, switchTrack } from './switch.variants';
 
+type BaseProps = Omit<Base.Root.Props, 'ref'>;
+
 /**
  * The switch: an element with `role="switch"`. A 44 px touch target on a touch screen (an invisible band around the track,
  * so the layout does not move). The thumb is part of it: there is nothing to compose inside.
  */
-type BaseProps = Omit<Base.Root.Props, 'ref'>;
-
 const SwitchRoot = ({
 	checked,
 	defaultChecked,

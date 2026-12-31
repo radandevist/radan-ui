@@ -19,12 +19,16 @@ export const SwitchField = ({ disabled, invalid, name, className, children }: Sw
 
 /** `Switch.Label`: a real `<label>` of the switch. */
 export const SwitchLabel = ({ className, children }: SwitchLabelProps) => (
-	<Field.Label className={cn(switchLabel, 'data-disabled:opacity-50', className)}>{children}</Field.Label>
+	<Field.Label className={cn(switchLabel, 'data-disabled:opacity-50 in-[fieldset:disabled]:opacity-50', className)}>
+		{children}
+	</Field.Label>
 );
 
 /** `Switch.Description`: the switch's `aria-describedby`. */
 export const SwitchDescription = ({ className, children }: SwitchDescriptionProps) => (
-	<Field.Description className={cn(switchDescription, 'data-disabled:opacity-50', className)}>
+	<Field.Description
+		className={cn(switchDescription, 'data-disabled:opacity-50 in-[fieldset:disabled]:opacity-50', className)}
+	>
 		{children}
 	</Field.Description>
 );

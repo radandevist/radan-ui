@@ -22,12 +22,12 @@ const Mark = ({ dash }: { dash: boolean }) => (
 	</svg>
 );
 
+type BaseProps = Omit<Base.Root.Props, 'ref'>;
+
 /**
  * The box. A 44 px touch target on a touch screen (an invisible band around it, so the layout does not move).
  * It holds no state of its own beyond Base UI's: a list of rows renders each box once, and a press re-renders only that box.
  */
-type BaseProps = Omit<Base.Root.Props, 'ref'>;
-
 const CheckboxRoot = ({
 	checked,
 	defaultChecked,

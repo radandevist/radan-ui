@@ -20,6 +20,21 @@ const Locked = memo(({ kind }: { kind: Kind }) => (
 	<Control kind={kind} name="locked" defaultChecked accessibilityLabel="In a fieldset" />
 ));
 
+const FieldDemo = ({ kind }: { kind: Kind }) =>
+	kind === 'checkbox' ? (
+		<Checkbox.Field>
+			<Checkbox name="field-box" />
+			<Checkbox.Label>Field label</Checkbox.Label>
+			<Checkbox.Description>Field description</Checkbox.Description>
+		</Checkbox.Field>
+	) : (
+		<Switch.Field>
+			<Switch.Label>Field label</Switch.Label>
+			<Switch.Description>Field description</Switch.Description>
+			<Switch name="field-box" />
+		</Switch.Field>
+	);
+
 /** A native form with the control under test: a free one on by default, one off, one in a fieldset, Reset and Submit. */
 export const ControlsFormDemo = ({ kind }: { kind: Kind }) => {
 	const [locked, setLocked] = useState(true);
@@ -52,6 +67,7 @@ export const ControlsFormDemo = ({ kind }: { kind: Kind }) => {
 					</legend>
 					<Control kind={kind} name="after-legend" accessibilityLabel="After the legend" />
 					After the legend
+					<FieldDemo kind={kind} />
 				</fieldset>
 				<div className="flex items-center gap-3">
 					<Control kind={kind} id={`${kind}-for`} name="for" />

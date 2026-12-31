@@ -66,6 +66,21 @@ for (const { kind, role } of kinds) {
 			expect(await checked(after)).toBe('false');
 		});
 
+		test('in a disabled fieldset the label and the description dim too, and light up again when it is enabled', async ({
+			page,
+		}) => {
+			await open(page, kind);
+			const opacity = (text: string) =>
+				page.getByText(text, { exact: true }).evaluate((el) => Number(getComputedStyle(el).opacity));
+			expect(await opacity('Field label')).toBeLessThan(1);
+			expect(await opacity('Field description')).toBeLessThan(1);
+			await page.locator('[data-testid="legend-fieldset"]').evaluate((el: HTMLFieldSetElement) => {
+				el.disabled = false;
+			});
+			expect(await opacity('Field label')).toBe(1);
+			expect(await opacity('Field description')).toBe(1);
+		});
+
 		test('Enter: a checkbox submits the form, a switch flips (as before)', async ({ page }) => {
 			await open(page, kind);
 			const off = page.getByRole(role, { name: 'Off by default' });
