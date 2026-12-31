@@ -1,5 +1,11 @@
 # @radandevist/radan-ui
 
+## 0.33.0
+
+### Minor Changes
+
+- [#217](https://github.com/radandevist/radan-ui/pull/217) [`5c54c87`](https://github.com/radandevist/radan-ui/commit/5c54c87efaf40011dd9d4d452cd0c4033a60d47f) Thanks [@radandevist](https://github.com/radandevist)! - `AddPanel`: an item can be `unavailable` (greyed, not choosable, its own sign; the reason goes in `detail`), `pictureFrame="square"` gives logos a rounded square, and the look of a refusal changes: its reason now takes the place of the detail, in the same grey on one line (whole in its title), instead of a red line under it.
+
 ## 0.32.2
 
 ### Patch Changes
