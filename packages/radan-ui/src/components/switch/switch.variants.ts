@@ -1,0 +1,31 @@
+// Classes valid on both platforms: no hover:, focus-visible: or color-mix() here (platform states live in the web file).
+
+/**
+ * The track: a pill with a 2 px edge. `default` is 44 × 20 px, `sm` 28 × 16. The invisible `after:` band (touch screens
+ * only, set in the web file) brings the target to 44 px without moving the layout: `touch` is its inset.
+ */
+export const switchSize = {
+	default: { track: 'h-5 w-11', thumb: 'h-4 w-6', touch: 'pointer-coarse:after:-inset-y-3' },
+	sm: {
+		track: 'h-4 w-7',
+		thumb: 'h-3 w-4',
+		touch: 'pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-3.5',
+	},
+} as const;
+
+export const switchTrack =
+	'inline-flex shrink-0 items-center rounded-full border-2 border-transparent bg-input/90 data-checked:border-primary data-checked:bg-primary';
+
+/** The thumb: the page colour (dark: ink over the primary, paper over the grey), 8 px short of the track's far end when on. */
+export const switchThumb =
+	'pointer-events-none block rounded-full bg-background shadow-sm dark:bg-foreground dark:data-checked:bg-primary-foreground data-checked:translate-x-[calc(100%-8px)]';
+
+/** The row: label and description in the first column, the switch in the second (both lines tall, centred). */
+export const switchField = 'grid grid-cols-[1fr_auto] items-center gap-x-3';
+export const switchFieldBox =
+	'in-data-[slot=switch-field]:col-start-2 in-data-[slot=switch-field]:row-span-2 in-data-[slot=switch-field]:row-start-1';
+export const switchLabel = 'col-start-1 row-start-1 text-sm leading-5 font-medium text-foreground';
+export const switchDescription = 'col-start-1 row-start-2 text-[13px] leading-5 text-muted-foreground';
+
+/** The skeleton's bone: the track's silhouette. */
+export const switchSkeletonBone = 'rounded-full';

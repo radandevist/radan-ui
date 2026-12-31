@@ -1,0 +1,18 @@
+---
+title: Switch
+description: An on / off setting that takes effect at once.
+types: SwitchProps, SwitchWebOnlyProps, SwitchFieldProps as Switch.Field, SwitchLabelProps as Switch.Label, SwitchDescriptionProps as Switch.Description, SwitchSkeletonProps as Switch.Skeleton
+---
+
+Use it for a setting that applies as soon as it is flipped (notifications, a job's enabled state). A choice saved later with a button is a Checkbox.
+
+- **A row with text:** put it in a `Switch.Field` with a `Switch.Label` (and a `Switch.Description`), then the `Switch`. They are linked for screen readers, and a press on the text flips it.
+- **Alone** (a table row): give it an `accessibilityLabel`. `size="sm"` fits a line of text.
+- **Forms:** with a `name` it works in a native `<form>`. It is controlled with `checked`, or free with `defaultChecked`.
+- **Touch:** on a touch screen the target is 44 px, with no change to the layout.
+
+<Notice level="note" title="Read only is not disabled">
+	`readOnly` keeps the position at full strength so it can be read, and a press changes nothing. `disabled` dims it.
+</Notice>
+
+<Playground of="switch" />

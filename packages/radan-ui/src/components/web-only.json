@@ -18,5 +18,13 @@
 	"chip": {
 		"reason": "A web button pill; the native one comes with the native add panel",
 		"issue": "https://github.com/radandevist/radan-ui/issues/198"
+	},
+	"checkbox": {
+		"reason": "A web box on Base UI; the native one (rn-primitives) follows with the native add panel",
+		"issue": "https://github.com/radandevist/radan-ui/issues/118"
+	},
+	"switch": {
+		"reason": "A web switch on Base UI; the native one (rn-primitives) follows with the native add panel",
+		"issue": "https://github.com/radandevist/radan-ui/issues/118"
 	}
 }
