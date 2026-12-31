@@ -38,6 +38,17 @@ export const semantic: { light: Record<string, TokenValue>; dark: Record<string,
 		'destructive-surface': '#fef2f2',
 		'status-success': '#157f3d',
 		'status-warning': '#b35309',
+		// The initials of an avatar are white on one of eight colours chosen from the name. The colours and the white are the
+		// same in light and dark (the first app's palette, each >= 4.5:1 with white): dark inherits them.
+		'avatar-foreground': '#ffffff',
+		'avatar-1': '#0f766e',
+		'avatar-2': '#6d28d9',
+		'avatar-3': '#be185d',
+		'avatar-4': '#be123c',
+		'avatar-5': '#c2410c',
+		'avatar-6': '#0369a1',
+		'avatar-7': '#0e7490',
+		'avatar-8': '#a21caf',
 		// Categorical tones for charts and split bars (no status meaning): blue, amber, violet, pink. Light = Tailwind
 		// 600 for blue / violet / pink and a golden amber (#b7791f) kept apart from `status-warning` (#b35309): each
 		// >= 3:1 on background / card / popover-surface (WCAG 1.4.11, graphics).

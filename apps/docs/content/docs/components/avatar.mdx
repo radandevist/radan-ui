@@ -1,0 +1,21 @@
+---
+title: Avatar
+description: A picture, else the initials of a name on a colour that is always the same for the same name.
+types: AvatarProps, AvatarWebOnlyProps, AvatarIconProps as Avatar.Icon, AvatarSkeletonProps as Avatar.Skeleton
+---
+
+Put it before a name in a list, a table cell or a header. Give it the `name` and, if you have one, the `src` of the picture.
+
+- **Initials and colour:** the letters come from the name (« Mia Dupont » gives MD, an e-mail address gives its first letters) and the colour from eight in the theme, chosen from the name, so the same name has the same colour on every screen. White initials are readable (4.5:1) on all eight, in light and dark.
+- **Person or organisation:** `kind="person"` (default) is round, `kind="organisation"` is a square with soft corners.
+- **Sizes:** `xs` (20 px), `sm` (28), `md` (32, default), `lg` (40) and `xl` (56).
+- **Picture:** while it loads, or if it fails, the initials show in the same box, so nothing moves. A broken link is never a broken icon.
+- **Icon:** put an `Avatar.Icon` inside for something that has no name (the system): the glyph goes on a neutral grey, not on a colour of a name.
+- **Screen readers:** an avatar is decoration, hidden from screen readers, because its name is written beside it. Alone (a menu button, a header), give it an `accessibilityLabel`.
+- **Lists:** it keeps no state of its own beyond Base UI's, and an avatar without a picture loads nothing. A row computes its initials and colour while it renders, so a list of 100 needs nothing more from you.
+
+<Notice level="note" title="Not a button">
+	An avatar that opens a menu goes inside a `<button>` that has its own name. The avatar itself is not pressable.
+</Notice>
+
+<Playground of="avatar" />

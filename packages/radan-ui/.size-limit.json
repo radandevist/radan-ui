@@ -46,6 +46,11 @@
 		"path": ["dist/web/badge.js", "dist/web/_chunks/bone.web-*.js", "dist/web/_chunks/cn-*.js"],
 		"limit": "2 kB"
 	},
+	{
+		"name": "avatar.js with the chunks it imports (box, picture, initials, icon and skeleton)",
+		"path": ["dist/web/avatar.js", "dist/web/_chunks/bone.web-*.js", "dist/web/_chunks/cn-*.js"],
+		"limit": "3 kB"
+	},
 	{ "path": "dist/web/tabs.js", "limit": "3.5 kB" },
 	{ "path": "dist/web/stepper.js", "limit": "5 kB" },
 	{
