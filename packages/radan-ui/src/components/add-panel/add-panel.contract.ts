@@ -13,16 +13,13 @@ export type AddPanelItem = {
 	/** Already there: the row stays in the list, greyed, with the « present » icon, and cannot be chosen. */
 	present?: boolean;
 	/**
-	 * Cannot be chosen, and why: the row is greyed, with the « unavailable » icon, and the reason wraps under the second
-	 * line, read whole. It is not chosen by a press, the keyboard or « Choose all », and not counted. A screen reader hears
-	 * a disabled row described by the reason (a disabled row is skipped by Tab). Never empty: say why. When several are
-	 * given, `present` wins the sign; the note is the refusal of a save, else this reason, else `warning`. Someone chosen
+	 * Cannot be chosen: the row is greyed like one that is there, with the « unavailable » sign, and is off: a press, the
+	 * keyboard and « Choose all » skip it, it is not counted, and a screen reader hears it as disabled. The row keeps the
+	 * same height as the others: say why in `detail`, in two or three words (« TikTok · Not possible yet »). Someone chosen
 	 * who comes back unavailable at a later search leaves the choices, as one who is there does, unless a save has just
-	 * refused him (his reason stays) or one is under way.
+	 * refused him (his reason stays) or one is under way. `present` wins the sign.
 	 */
-	unavailable?: string;
-	/** A problem on a row that can still be chosen: a note under the second line, in the warning colour, repeated in the confirmation. Say the problem in the words. Not shown on a row that is there already. */
-	warning?: string;
+	unavailable?: boolean;
 };
 
 /** One item the server did not accept, with the reason to show on its row. */

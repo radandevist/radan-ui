@@ -16,7 +16,7 @@ export type Scenario = {
 	long?: boolean;
 	/** The made-up server answers a search after 0.7 s: the list is pending meanwhile. */
 	slow?: boolean;
-	/** Every state of a row (a warning, already there, unavailable with a short and a long reason), square logos. */
+	/** Every state of a row (a problem in the detail, already there, unavailable), square logos. */
 	states?: boolean;
 };
 
@@ -48,21 +48,19 @@ const icons = {
 	present: path(`${head} M6 21v-2a4 4 0 0 1 4 -4h4 M15 19l2 2l4 -4`),
 };
 
-// The rows of the `states` scenario, in order: a plain one, a warning (long), a warning, already there, unavailable, unavailable (long).
+// The rows of the `states` scenario, in order: plain, a problem said in the detail (two or three words, the same grey line),
+// already there, unavailable, and the same two problems on rows that can still be chosen. Every row keeps its height.
 const stateOf = (index: number, states: boolean): Partial<AddPanelItem> => {
 	if (!states) {
 		return { present: index === 3 || index === 8 };
 	}
 	const rows: Partial<AddPanelItem>[] = [
-		{},
-		{ warning: 'Billed above the 2 free accounts, on your own plan. Check it before you add it.' },
-		{ warning: 'Its name is already used by another account.' },
-		{ present: true },
-		{ unavailable: 'This platform is not supported yet.' },
-		{
-			unavailable:
-				'This account cannot be imported: the platform asked for a new authorisation, and it only works for the owner of the account.',
-		},
+		{ detail: 'Facebook' },
+		{ detail: 'Facebook · Check the billing' },
+		{ detail: 'Facebook · Already added', present: true },
+		{ detail: 'TikTok · Not possible yet', unavailable: true },
+		{ detail: 'Instagram · To reconnect' },
+		{ detail: 'Facebook · Cannot publish' },
 	];
 	return rows[index] ?? {};
 };

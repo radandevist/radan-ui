@@ -9,8 +9,8 @@ import {
 	addPanelDetail,
 	addPanelIcon,
 	addPanelName,
-	addPanelNote,
 	addPanelPicture,
+	addPanelReason,
 	addPanelRow,
 } from './add-panel.variants';
 
@@ -44,26 +44,12 @@ const NotPossible = () => (
 const mark = (highlight: RowProps['highlight'], text: string, matched: string) =>
 	highlight === undefined ? text : highlight(text, matched);
 
-type Note = { text: string; tone: 'destructive' | 'muted' | 'warning' };
-
-/** A refusal after a save, else why it cannot be chosen, else a warning: one note, three tones. */
-const noteOf = (item: AddPanelItem, reason: string | undefined): Note | undefined => {
-	if (reason !== undefined) {
-		return { text: reason, tone: 'destructive' };
-	}
-	if (item.unavailable !== undefined) {
-		return { text: item.unavailable, tone: 'muted' };
-	}
-	// A row that is there already has nothing left to warn about.
-	return item.warning === undefined || item.present === true ? undefined : { text: item.warning, tone: 'warning' };
-};
-
 /** The sign at the end of the row: there already, not possible, chosen (take it back) or free (add it). */
 const iconOf = (item: AddPanelItem, icons: AddPanelIcons, chosen: boolean) => {
 	if (item.present === true) {
 		return icons.present;
 	}
-	if (item.unavailable !== undefined) {
+	if (item.unavailable === true) {
 		return icons.unavailable ?? <NotPossible />;
 	}
 	return chosen ? icons.remove : icons.add;
@@ -77,9 +63,8 @@ const RowView = ({ item, icons, frame, label, removes, matched, highlight }: Row
 	const store = useStore();
 	const chosen = useSelect(store, (state) => state.choices.has(item.id));
 	const reason = useSelect(store, (state) => state.refusals.get(item.id));
-	const noteId = useId();
-	const note = noteOf(item, reason);
-	const off = item.present === true || item.unavailable !== undefined;
+	const reasonId = useId();
+	const off = item.present === true || item.unavailable === true;
 	const icon = iconOf(item, icons, chosen);
 	return (
 		<li>
@@ -88,7 +73,7 @@ const RowView = ({ item, icons, frame, label, removes, matched, highlight }: Row
 				disabled={off}
 				aria-pressed={off ? undefined : chosen}
 				aria-label={label}
-				aria-describedby={note === undefined ? undefined : noteId}
+				aria-describedby={reason === undefined ? undefined : reasonId}
 				onClick={(event) => {
 					if (removes) {
 						focusAround(event.currentTarget.parentElement!);
@@ -105,10 +90,10 @@ const RowView = ({ item, icons, frame, label, removes, matched, highlight }: Row
 				<span className="min-w-0 flex-1">
 					<span className={cn(addPanelName, off && 'opacity-55')}>{mark(highlight, item.name, matched)}</span>
 					{item.detail !== undefined && <span className={addPanelDetail}>{mark(highlight, item.detail, matched)}</span>}
-					{/* The note wraps and is read whole, under the second line. */}
-					{note !== undefined && (
-						<span id={noteId} className={addPanelNote(note.tone)}>
-							{note.text}
+					{/* The reason of a refusal wraps and is read whole, under the second line. */}
+					{reason !== undefined && (
+						<span id={reasonId} className={addPanelReason}>
+							{reason}
 						</span>
 					)}
 				</span>
@@ -141,7 +126,6 @@ export const Row = memo(
 		before.item.detail === after.item.detail &&
 		before.item.present === after.item.present &&
 		before.item.unavailable === after.item.unavailable &&
-		before.item.warning === after.item.warning &&
 		before.frame === after.frame &&
 		before.item.picture === after.item.picture &&
 		before.label === after.label &&

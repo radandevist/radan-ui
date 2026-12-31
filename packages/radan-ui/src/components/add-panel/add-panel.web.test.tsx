@@ -1233,53 +1233,26 @@ test('« Leave » ignored by the application: the next Escape asks again', async
 });
 
 const states = (): AddPanelItem[] => [
-	{ id: 'a', name: 'Plain', picture: <i>A</i> },
-	{ id: 'w', name: 'Careful', picture: <i>W</i>, warning: 'Billed above the free ones.' },
-	{
-		id: 'u',
-		name: 'Blocked',
-		picture: <i>U</i>,
-		unavailable: 'This platform is not supported yet, so it cannot be imported.',
-	},
+	{ id: 'a', name: 'Plain', detail: 'Facebook', picture: <i>A</i> },
+	{ id: 'u', name: 'Blocked', detail: 'TikTok · Not possible yet', picture: <i>U</i>, unavailable: true },
 ];
 
-test('an unavailable row is off, described by its reason, with its own icon; « Choose all » and the count skip it', async () => {
+test('an unavailable row is off, with its own sign; « Choose all » and the count skip it; it has no extra line', async () => {
 	await open({ items: states() });
 	const blocked = row('Blocked');
 	expect(blocked).toHaveProperty('disabled', true);
 	expect(blocked.getAttribute('aria-pressed')).toBeNull();
-	const reason = screen.getByText('This platform is not supported yet, so it cannot be imported.');
-	expect(blocked.getAttribute('aria-describedby')).toBe(reason.id);
+	expect(blocked.getAttribute('aria-describedby')).toBeNull();
+	// The why is in the detail, the same grey line as every row: two lines, like the others.
+	expect(within(blocked).getByText('TikTok · Not possible yet')).toBeTruthy();
+	expect(blocked.querySelectorAll('span.block')).toHaveLength(row('Plain').querySelectorAll('span.block').length);
 	// Its own sign, not the check of a row that is already there.
 	expect(blocked.querySelector('svg')).toBeTruthy();
 	fireEvent.click(blocked);
 	expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
 	fireEvent.click(screen.getByRole('button', { name: 'Choose all' }));
-	expect(screen.getByRole('button', { name: 'Add 2 people' })).toBeTruthy();
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
 	expect(row('Blocked').getAttribute('aria-pressed')).toBeNull();
-});
-
-test('a note has one look and three tones: a warning on a row that can be chosen, the reason of an unavailable row, a refusal', async () => {
-	await open({
-		items: states(),
-		onSave: async (batch) => ({ refused: [{ id: batch[0]!.id, reason: 'The server said no.' }] }),
-	});
-	const warning = screen.getByText('Billed above the free ones.');
-	const reason = screen.getByText(/not supported yet/);
-	expect(warning.className).toContain('text-status-warning');
-	expect(reason.className).toContain('text-muted-foreground');
-	expect(row('Careful').getAttribute('aria-describedby')).toBe(warning.id);
-	// A warning does not stop the choice.
-	fireEvent.click(row('Careful'));
-	expect(row('Careful').getAttribute('aria-pressed')).toBe('true');
-	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
-	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
-	const refusal = await screen.findByText('The server said no.');
-	expect(refusal.className).toContain('text-destructive');
-	for (const note of [warning, reason, refusal]) {
-		expect(note.className).toContain('text-[13px]');
-		expect(note.className).toContain('break-words');
-	}
 });
 
 test('the picture slot is a circle, or a rounded square on demand, in the row and in the confirmation', async () => {
@@ -1301,9 +1274,7 @@ test('someone chosen who comes back unavailable leaves the choices, like one who
 	const search: AddPanelSearchFn = async (query) => {
 		const found = all.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
 		return {
-			items: found.map((item) =>
-				query === 'person 0' && item.id === 'p0' ? { ...item, unavailable: 'Not supported yet.' } : item,
-			),
+			items: found.map((item) => (query === 'person 0' && item.id === 'p0' ? { ...item, unavailable: true } : item)),
 			total: found.length,
 		};
 	};
@@ -1324,26 +1295,11 @@ test('someone chosen who comes back unavailable leaves the choices, like one who
 	expect(onSave.mock.calls[0]?.[0]?.map((item) => item.id)).toEqual(['p2']);
 });
 
-test('the confirmation repeats the warning of a chosen row; a row that is there shows none', async () => {
-	await open({
-		items: [
-			{ id: 'w', name: 'Careful', warning: 'Billed above the free ones.' },
-			{ id: 'k', name: 'Here', present: true, warning: 'Check it before you add it.' },
-		],
-	});
-	expect(screen.queryByText('Check it before you add it.')).toBeNull();
-	fireEvent.click(row('Careful'));
-	expect(screen.getAllByText('Billed above the free ones.')).toHaveLength(1);
-	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
-	const dialog = await confirm();
-	expect(within(dialog).getByText('Billed above the free ones.').className).toContain('text-status-warning');
-});
-
 test('a refusal stays with its reason when the refresh after the save says the account is unavailable', async () => {
 	let saved = false;
 	const all = people(6).map((item) => ({ ...item, present: undefined }));
 	const search: AddPanelSearchFn = async () => ({
-		items: all.map((item) => (saved && item.id === 'p0' ? { ...item, unavailable: 'Not supported yet.' } : item)),
+		items: all.map((item) => (saved && item.id === 'p0' ? { ...item, unavailable: true } : item)),
 		total: all.length,
 	});
 	const onSave = refusing(['p0']);

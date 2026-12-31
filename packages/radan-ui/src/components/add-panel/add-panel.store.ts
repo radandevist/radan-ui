@@ -56,7 +56,7 @@ const without = (choices: ReadonlyMap<string, AddPanelItem>, ids: ReadonlySet<st
 
 /** Whether an item can be chosen: not already there, not unavailable. */
 export const choosable = (item: AddPanelItem, present: ReadonlySet<string>) =>
-	!item.present && item.unavailable === undefined && !present.has(item.id);
+	!item.present && item.unavailable !== true && !present.has(item.id);
 
 /** The items with the ones known to be there marked so, keeping the objects of the others. */
 const marked = (items: readonly AddPanelItem[], present: ReadonlySet<string>) =>
@@ -107,7 +107,7 @@ export const createStore = () => {
 		const gone = new Set(present);
 		// Not while a save is under way or after one that refused him: his reason stays until the person takes him back.
 		for (const item of answer.items) {
-			if (item.unavailable !== undefined && state.phase === 'choosing' && !state.refusals.has(item.id)) {
+			if (item.unavailable === true && state.phase === 'choosing' && !state.refusals.has(item.id)) {
 				gone.add(item.id);
 			}
 		}

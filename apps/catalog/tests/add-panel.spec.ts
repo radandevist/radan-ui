@@ -550,39 +550,25 @@ for (const [name, size] of sizes) {
 }
 
 for (const [name, size] of sizes) {
-	test(`${name}: every state of a row: the note is read whole, the signs match, the logos are squares`, async ({
+	test(`${name}: every state of a row: all rows have the same height, the signs match, the logos are squares`, async ({
 		page,
 	}) => {
 		const panel = await open(page, 'states', size);
 		const list = rows(page);
-		const blocked = list.nth(4);
-		const longReason = list.nth(5);
-		const careful = list.nth(1);
-		await expect(blocked).toBeDisabled();
-		await expect(longReason).toBeDisabled();
-		await expect(careful).toBeEnabled();
-		// A note wraps whole: its text is not cut, and a long one takes more than one line.
-		for (const [row, lines] of [
-			[blocked, 1],
-			[longReason, 2],
-			[careful, 2],
-		] as const) {
-			const note = row.locator('span.block').last();
-			expect(await cut(note)).toBe(false);
-			const high = await note.evaluate(
-				(el) => el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight),
-			);
-			expect(Math.round(high)).toBeGreaterThanOrEqual(lines);
+		await expect(list.nth(3)).toBeDisabled();
+		await expect(list.nth(2)).toBeDisabled();
+		await expect(list.nth(1)).toBeEnabled();
+		// One look: every row, whatever its state, has the height of the first.
+		const first = await box(list.nth(0));
+		for (let index = 1; index < 6; index++) {
+			expect((await box(list.nth(index))).height).toBeCloseTo(first.height, 0);
 		}
 		// The sign of an unavailable row has the size of the other signs.
-		const sign = async (row: Locator) => box(row.locator('span[aria-hidden]').last());
-		const plain = await sign(list.nth(0));
-		const off = await sign(blocked);
+		const plain = await box(list.nth(0).locator('span[aria-hidden]').last());
+		const off = await box(list.nth(3).locator('span[aria-hidden]').last());
 		expect(off.width).toBeCloseTo(plain.width, 0);
 		expect(off.height).toBeCloseTo(plain.height, 0);
-		const icon = await box(blocked.locator('svg'));
-		const other = await box(list.nth(0).locator('svg'));
-		expect(icon.width).toBeCloseTo(other.width, 0);
+		expect((await box(list.nth(3).locator('svg'))).width).toBeCloseTo((await box(list.nth(0).locator('svg'))).width, 0);
 		// Square logos: the corners are rounded, not a circle.
 		const radius = await list
 			.nth(0)
@@ -591,8 +577,8 @@ for (const [name, size] of sizes) {
 			.evaluate((el) => Number.parseFloat(getComputedStyle(el).borderTopLeftRadius));
 		expect(radius).toBeGreaterThan(0);
 		expect(radius).toBeLessThan(16);
-		// « Choose all » skips the greyed ones: 6 rows, 3 are off (present, 2 unavailable).
+		// « Choose all » skips the greyed ones: 6 rows, 2 are off (there already, unavailable).
 		await panel.getByRole('button', { name: 'Choose all' }).click();
-		await expect(panel.getByRole('button', { name: /^Add 3 people/ })).toBeVisible();
+		await expect(panel.getByRole('button', { name: /^Add 4 people/ })).toBeVisible();
 	});
 }
