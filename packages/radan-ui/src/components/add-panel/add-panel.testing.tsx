@@ -6,6 +6,7 @@ Element.prototype.scrollTo ??= () => {};
 import {
 	AddPanel,
 	type AddPanelItem,
+	type AddPanelConfirmProps,
 	type AddPanelListProps,
 	type AddPanelProps,
 	type AddPanelSearchFn,
@@ -23,7 +24,15 @@ export const people = (count: number): AddPanelItem[] =>
 const icons = { add: <b>+</b>, remove: <b>-</b>, present: <b>ok</b> };
 const plural = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
-export const Words = ({ extra, highlight }: { extra?: ReactNode; highlight?: AddPanelListProps['highlight'] }) => (
+export const Words = ({
+	extra,
+	highlight,
+	describe = () => 'They get the role at once.',
+}: {
+	extra?: ReactNode;
+	highlight?: AddPanelListProps['highlight'];
+	describe?: AddPanelConfirmProps['description'];
+}) => (
 	<AddPanel.Content>
 		<AddPanel.Header closeLabel="Close">
 			<AddPanel.Title>Add members</AddPanel.Title>
@@ -62,7 +71,7 @@ export const Words = ({ extra, highlight }: { extra?: ReactNode; highlight?: Add
 		<AddPanel.Footer cancelLabel="Cancel" addLabel={(n) => (n === 0 ? 'Add' : `Add ${plural(n)}`)} />
 		<AddPanel.Confirm
 			title={(n) => `Add ${plural(n)}?`}
-			description={() => 'They get the role at once.'}
+			description={describe}
 			backLabel="Back"
 			confirmLabel={(n) => `Confirm ${plural(n)}`}
 			failedMessage={(added) => (added === 0 ? 'Nothing was saved.' : `Only ${added} saved.`)}
@@ -100,6 +109,7 @@ type HostProps = Partial<
 	/** An app that closes the panel one task later (its state is in the URL). */
 	closeLater?: boolean;
 	highlight?: AddPanelListProps['highlight'];
+	describe?: AddPanelConfirmProps['description'];
 };
 
 /** An application: it keeps `open`, and opens from its own button. The search waits for nothing by default. */
@@ -118,6 +128,7 @@ export const Host = ({
 	leaveRequest,
 	pictureFrame,
 	highlight,
+	describe,
 }: HostProps) => {
 	const [open, setOpen] = useState(false);
 	return (
@@ -144,7 +155,7 @@ export const Host = ({
 				onSaved={onSaved}
 				onChoicesChange={onChoicesChange}
 			>
-				<Words highlight={highlight} />
+				<Words highlight={highlight} describe={describe} />
 			</AddPanel>
 		</>
 	);

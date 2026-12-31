@@ -1330,3 +1330,21 @@ test('AddPanel.Skeleton alone, outside the panel, draws its rows', () => {
 	render(<AddPanel.Skeleton label="Loading" rows={2} />);
 	expect(screen.getByText('Loading')).toBeTruthy();
 });
+
+test('the confirmation text gets the chosen items, in the order shown, also those chosen in an earlier search', async () => {
+	const seen: string[][] = [];
+	await open({
+		items: people(6),
+		describe: (count, items) => {
+			seen.push(items.map((item) => item.id));
+			return `${count}: ${items.map((item) => item.name).join(', ')}`;
+		},
+	});
+	fireEvent.click(row('Person 3'));
+	type('person 0');
+	await screen.findByRole('button', { name: 'Person 0' });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	expect((await confirm()).textContent).toContain('2: Person 3, Person 0');
+	expect(seen.at(-1)).toEqual(['p3', 'p0']);
+});

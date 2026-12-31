@@ -228,10 +228,10 @@ export type AddPanelFooterProps = {
 
 /** The confirmation dialog: names what will be added, then saves. It keeps its size; the list scrolls inside. It also holds the question asked before leaving with choices not saved. */
 export type AddPanelConfirmProps = {
-	/** « Give the Editor role to 99 people? » The figure belongs in it. */
-	title: (count: number) => string;
-	/** One sentence under the title. */
-	description: (count: number) => string;
+	/** « Give the Editor role to 99 people? » The figure belongs in it. `items` are the chosen items in the order shown (read-only). */
+	title: (count: number, items: readonly AddPanelItem[]) => string;
+	/** One sentence under the title. `items` are the chosen items in the order shown (read-only): say something true about them (« Some of these accounts cannot publish yet »). */
+	description: (count: number, items: readonly AddPanelItem[]) => string;
 	/** « Back »: closes the confirmation, the choices stay. */
 	backLabel: string;
 	/** « Add 99 people »: shows progress while it saves; nothing closes. */
