@@ -8,8 +8,8 @@ Use it for a setting that applies as soon as it is flipped (notifications, a job
 
 - **A row with text:** put it in a `Switch.Field` with a `Switch.Label` (and a `Switch.Description`), then the `Switch`. They are linked for screen readers, and a press on the text flips it.
 - **Alone** (a table row): give it an `accessibilityLabel`. `size="sm"` fits a line of text.
-- **Forms:** with a `name` it works in a native `<form>`. It is controlled with `checked`, or free with `defaultChecked`.
-- **Touch:** on a touch screen the target is 44 px, with no change to the layout.
+- **Forms:** with a `name` it works in a native `<form>`: Reset puts it back to `defaultChecked`, and a `<fieldset disabled>` turns it off. It is controlled with `checked`, or free with `defaultChecked`. Enter in a form flips a Switch (it submits from a Checkbox).
+- **Touch:** on a touch screen the track has a 44 × 44 px target around itself, so keep it in a row at least 44 px high (a table cell too); in a denser row, hide that band with `className="after:hidden"` and make the row the target with a `<label>`.
 
 <Notice level="note" title="Read only is not disabled">
 	`readOnly` keeps the position at full strength so it can be read, and a press changes nothing. `disabled` dims it.

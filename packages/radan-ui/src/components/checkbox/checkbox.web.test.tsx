@@ -52,11 +52,10 @@ test('disabled and read only ignore a press; read only keeps its value readable 
 	expect(readOnly!.hasAttribute('data-disabled')).toBe(false);
 });
 
-test('invalid sets aria-invalid; the touch target is 44 px on a touch screen', () => {
+test('invalid sets aria-invalid, and className is added', () => {
 	render(<Checkbox invalid accessibilityLabel="x" className="mt-2" />);
 	const box = screen.getByRole('checkbox');
 	expect(box.getAttribute('aria-invalid')).toBe('true');
-	expect(box.className).toContain('pointer-coarse:after:-inset-3.5');
 	expect(box.className).toContain('mt-2');
 });
 
@@ -112,8 +111,10 @@ test('the skeleton is the same 16 px box', () => {
 	expect(container.firstElementChild?.className).toContain('size-4');
 });
 
-// 100 rows: a press on one re-renders that row only (the other 99 commit nothing), and the list renders fast.
-test('in a list of 100, a press re-renders one row', () => {
+// 100 rows, each keeping its own state: a press re-renders that row only (the other 99 commit nothing). With the
+// selection kept in the parent, every row re-renders, as for any React list: memoise the rows. The touch band, the
+// fieldset and the form reset are checked in a browser (apps/catalog/tests/checkbox-switch.spec.ts).
+test('in a list of 100 rows that own their state, a press re-renders one row', () => {
 	const commits = new Map<number, number>();
 	const Row = ({ index }: { index: number }) => (
 		<Profiler id={String(index)} onRender={() => commits.set(index, (commits.get(index) ?? 0) + 1)}>
@@ -131,4 +132,15 @@ test('in a list of 100, a press re-renders one row', () => {
 	fireEvent.click(screen.getByRole('checkbox', { name: 'Row 50' }));
 	expect([...commits.keys()]).toEqual([50]);
 	expect(mountMs).toBeLessThan(1500);
+});
+
+test('read only: a press on its label changes nothing either', () => {
+	render(
+		<Checkbox.Field>
+			<Checkbox readOnly defaultChecked />
+			<Checkbox.Label>Fixed</Checkbox.Label>
+		</Checkbox.Field>,
+	);
+	fireEvent.click(screen.getByText('Fixed'));
+	expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
 });

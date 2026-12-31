@@ -1,6 +1,8 @@
 import { Checkbox } from '@radandevist/radan-ui/checkbox';
 import { useState } from 'react';
 
+import { ControlsFormDemo } from './controls-form-demo';
+
 const states = [
 	['Unchecked', {}],
 	['Checked', { defaultChecked: true }],
@@ -65,7 +67,7 @@ const CheckboxPage = () => (
 	<main className="mx-auto max-w-3xl p-6">
 		<h1 className="text-xl font-semibold">Checkbox</h1>
 		<Section title="States, alone">
-			<div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-6 gap-y-8">
 				{states.map(([title, props]) => (
 					<div key={title} className="flex items-center gap-2 text-sm">
 						<Checkbox accessibilityLabel={title} {...props} />
@@ -110,6 +112,28 @@ const CheckboxPage = () => (
 		</Section>
 		<Section title="100 rows">
 			<SelectList count={100} />
+		</Section>
+		<Section title="Dense rows (32 px): the row is the target, the touch band is hidden">
+			<div className="w-80 max-w-full" data-testid="dense">
+				{['Mia Dupont', 'Hugo Simon', 'Camille Bernard'].map((name) => (
+					<label key={name} className="flex h-8 items-center gap-3 text-sm">
+						<Checkbox accessibilityLabel={name} className="after:hidden" />
+						{name}
+					</label>
+				))}
+			</div>
+		</Section>
+		<Section title="Hidden box in a chip (sr-only keeps its 1 px box)">
+			<label
+				className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm has-[:checked]:bg-primary/20"
+				data-testid="chip"
+			>
+				<Checkbox className="sr-only" accessibilityLabel="Chip box" />
+				Chip
+			</label>
+		</Section>
+		<Section title="In a native form: reset, fieldset, submit">
+			<ControlsFormDemo kind="checkbox" />
 		</Section>
 		<Section title="Skeleton">
 			<Checkbox.Skeleton />

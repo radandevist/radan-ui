@@ -1,5 +1,7 @@
 import { Switch } from '@radandevist/radan-ui/switch';
 
+import { ControlsFormDemo } from './controls-form-demo';
+
 const states = [
 	['Off', {}],
 	['On', { defaultChecked: true }],
@@ -23,7 +25,7 @@ const SwitchPage = () => (
 		<h1 className="text-xl font-semibold">Switch</h1>
 		{(['default', 'sm'] as const).map((size) => (
 			<Section key={size} title={`States, alone, size ${size}`}>
-				<div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+				<div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-6 gap-y-8">
 					{states.map(([title, props]) => (
 						<div key={title} className="flex items-center gap-2 text-sm">
 							<Switch accessibilityLabel={`${title} ${size}`} size={size} {...props} />
@@ -67,6 +69,9 @@ const SwitchPage = () => (
 					</div>
 				))}
 			</div>
+		</Section>
+		<Section title="In a native form: reset, fieldset, submit">
+			<ControlsFormDemo kind="switch" />
 		</Section>
 		<Section title="Skeleton">
 			<div className="flex items-center gap-4">

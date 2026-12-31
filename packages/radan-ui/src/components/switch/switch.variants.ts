@@ -2,18 +2,18 @@
 
 /**
  * The track: a pill with a 2 px edge. `default` is 44 × 20 px, `sm` 28 × 16. The invisible `after:` band (touch screens
- * only, set in the web file) brings the target to 44 px without moving the layout: `touch` is its inset.
+ * only) brings the target to a real 44 x 44 px without moving the layout: `touch` is its inset (the `after:` box starts inside the 2 px border, so 2 px more on each side than the track's outer size).
  */
 export const switchSize = {
 	default: {
 		track: 'h-5 w-11',
 		thumb: 'h-4 w-6',
-		touch: 'pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3',
+		touch: 'pointer-coarse:after:-inset-x-0.5 pointer-coarse:after:-inset-y-3.5',
 	},
 	sm: {
 		track: 'h-4 w-7',
 		thumb: 'h-3 w-4',
-		touch: 'pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-3.5',
+		touch: 'pointer-coarse:after:-inset-x-2.5 pointer-coarse:after:-inset-y-4',
 	},
 } as const;
 
@@ -22,7 +22,7 @@ export const switchTrack =
 
 /** The thumb: the page colour (dark: ink over the primary, paper over the grey), 8 px short of the track's far end when on. */
 export const switchThumb =
-	'pointer-events-none block rounded-full bg-background shadow-sm dark:bg-foreground dark:data-checked:bg-primary-foreground data-checked:translate-x-[calc(100%-8px)]';
+	'pointer-events-none block rounded-full bg-background shadow-sm dark:bg-foreground dark:data-checked:bg-primary-foreground data-checked:translate-x-[calc(100%-8px)] forced-colors:bg-[ButtonText] forced-colors:data-checked:bg-[HighlightText]';
 
 /** The row: label and description in the first column, the switch in the second (both lines tall, centred). */
 export const switchField = 'grid grid-cols-[1fr_auto] items-center gap-x-3';

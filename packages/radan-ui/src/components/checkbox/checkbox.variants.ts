@@ -4,6 +4,12 @@
 export const checkbox =
 	'flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-foreground/20 bg-field text-primary-foreground data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary';
 
+/**
+ * The touch band: on a touch screen the box reaches 44 x 44 px around itself (`after:` insets start inside the 1 px
+ * border: 15 px each side). Keep the box in a row at least 44 px high; in a denser row, hide the band with `after:hidden`.
+ */
+export const checkboxTouch = 'pointer-coarse:after:-inset-[15px]';
+
 /** The tick or the dash. */
 export const checkboxMark = 'size-3.5';
 

@@ -8,8 +8,9 @@ Use it for a yes or no that is saved with a button (a form), and to select rows 
 
 - **A row with text:** put the box in a `Checkbox.Field` with a `Checkbox.Label` and, if useful, a `Checkbox.Description`. They are linked for screen readers, and a press on the text ticks the box.
 - **Alone** (a table row, a header that selects all): give it an `accessibilityLabel`. `indeterminate` shows the dash.
-- **Forms:** with a `name` it works in a native `<form>`. It is controlled with `checked`, or free with `defaultChecked`.
-- **Touch:** on a touch screen the target is 44 px, with no change to the layout.
+- **Forms:** with a `name` it works in a native `<form>`: Reset puts it back to `defaultChecked`, and a `<fieldset disabled>` turns it off. It is controlled with `checked`, or free with `defaultChecked`. Enter in a form submits it from a Checkbox (a Switch flips instead).
+- **Touch:** on a touch screen the box has a 44 × 44 px target around itself, so keep it in a row at least 44 px high (a table cell too); in a denser row, hide that band with `className="after:hidden"` and make the row the target with a `<label>`.
+- **Hidden:** `className="sr-only"` hides the box and keeps it in the form (a chip that holds a hidden box).
 
 <Notice level="note" title="Read only is not disabled">
 	`readOnly` keeps the value at full strength so it can be read, and a press changes nothing. `disabled` dims it.

@@ -57,11 +57,10 @@ test('disabled and read only ignore a press; read only stays at full strength', 
 	expect(readOnly!.getAttribute('aria-checked')).toBe('true');
 });
 
-test('invalid sets aria-invalid; the touch target is 44 px on a touch screen; extra attributes pass', () => {
+test('invalid sets aria-invalid; extra attributes and classes pass', () => {
 	render(<Switch invalid accessibilityLabel="x" title="Why" data-testid="t" className="ml-2" />);
 	const toggle = screen.getByRole('switch');
 	expect(toggle.getAttribute('aria-invalid')).toBe('true');
-	expect(toggle.className).toContain('pointer-coarse:after:-inset-y-3');
 	expect(toggle.getAttribute('title')).toBe('Why');
 	expect(toggle.getAttribute('data-testid')).toBe('t');
 	expect(toggle.className).toContain('ml-2');
@@ -107,4 +106,15 @@ test('Switch.Field passes disabled and invalid to the switch', () => {
 test('the skeleton has the size of the switch', () => {
 	const { container } = render(<Switch.Skeleton size="sm" />);
 	expect(container.firstElementChild?.className).toContain('h-4 w-7');
+});
+
+test('read only: a press on its label changes nothing either', () => {
+	render(
+		<Switch.Field>
+			<Switch.Label>Fixed</Switch.Label>
+			<Switch readOnly defaultChecked />
+		</Switch.Field>,
+	);
+	fireEvent.click(screen.getByText('Fixed'));
+	expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
 });

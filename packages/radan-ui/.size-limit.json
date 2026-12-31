@@ -23,13 +23,23 @@
 	{ "path": "dist/web/toast.js", "limit": "4 kB" },
 	{
 		"name": "checkbox.js with the chunks it imports (box, field, label, description and skeleton)",
-		"path": ["dist/web/checkbox.js", "dist/web/_chunks/bone.web-*.js", "dist/web/_chunks/cn-*.js"],
-		"limit": "2.5 kB"
+		"path": [
+			"dist/web/checkbox.js",
+			"dist/web/_chunks/bone.web-*.js",
+			"dist/web/_chunks/native-form-*.js",
+			"dist/web/_chunks/cn-*.js"
+		],
+		"limit": "3.4 kB"
 	},
 	{
 		"name": "switch.js with the chunks it imports (switch, field, label, description and skeleton)",
-		"path": ["dist/web/switch.js", "dist/web/_chunks/bone.web-*.js", "dist/web/_chunks/cn-*.js"],
-		"limit": "2.5 kB"
+		"path": [
+			"dist/web/switch.js",
+			"dist/web/_chunks/bone.web-*.js",
+			"dist/web/_chunks/native-form-*.js",
+			"dist/web/_chunks/cn-*.js"
+		],
+		"limit": "3.4 kB"
 	},
 	{ "path": "dist/web/tabs.js", "limit": "3.5 kB" },
 	{ "path": "dist/web/stepper.js", "limit": "5 kB" },
