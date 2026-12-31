@@ -36,11 +36,9 @@ export const addPanelCaption =
 export const addPanelHint = 'flex min-h-11 items-center text-[13px] text-muted-foreground';
 
 export const addPanelRow = 'group flex min-h-14 w-full min-w-0 items-center gap-2.5 py-1.5 text-start outline-none';
-export const addPanelPicture =
-	'flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full [&>*]:size-full [&>img]:object-cover';
+export const addPanelPicture = (frame: 'circle' | 'square' = 'circle') =>
+	`flex size-8 shrink-0 items-center justify-center overflow-hidden [&>*]:size-full [&>img]:object-cover ${frame === 'square' ? 'rounded-lg' : 'rounded-full'}`;
 export const addPanelName = 'block truncate text-[15px] leading-5 font-medium text-foreground';
-/** The reason of a refusal: it wraps, never cut (a cut reason hides what to do about it). */
-export const addPanelReason = 'block text-[13px] leading-5 break-words text-destructive';
 export const addPanelDetail = 'block truncate text-[13px] leading-5 text-muted-foreground';
 /** The icon button at the end of a row: 44 px on a phone, 36 px from `md`, transparent, no text. */
 export const addPanelIcon =

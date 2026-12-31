@@ -5,18 +5,12 @@ import { focusAround, useStore } from './add-panel.context';
 import type { AddPanelIcons, AddPanelItem } from './add-panel.contract';
 import { addPanelRowWeb } from './add-panel.states.web';
 import { useSelect } from './add-panel.store';
-import {
-	addPanelDetail,
-	addPanelIcon,
-	addPanelName,
-	addPanelPicture,
-	addPanelReason,
-	addPanelRow,
-} from './add-panel.variants';
+import { addPanelDetail, addPanelIcon, addPanelName, addPanelPicture, addPanelRow } from './add-panel.variants';
 
 type RowProps = {
 	item: AddPanelItem;
 	icons: AddPanelIcons;
+	frame: 'circle' | 'square';
 	label: string;
 	/** The list shows only the choices: a press removes the row, so the focus has to move on. */
 	removes: boolean;
@@ -25,33 +19,54 @@ type RowProps = {
 	highlight: ((text: string, query: string) => ReactNode) | undefined;
 };
 
+/** The default « not possible » sign: a circle with a bar, drawn like the icons of an icon set (24 px grid, 1.8 stroke). */
+const NotPossible = () => (
+	<svg
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		strokeWidth={1.8}
+		strokeLinecap="round"
+		strokeLinejoin="round"
+	>
+		<circle cx="12" cy="12" r="8" />
+		<path d="M6.3 6.3l11.4 11.4" />
+	</svg>
+);
+
 const mark = (highlight: RowProps['highlight'], text: string, matched: string) =>
 	highlight === undefined ? text : highlight(text, matched);
+
+/** The sign at the end of the row: there already, not possible, chosen (take it back) or free (add it). */
+const iconOf = (item: AddPanelItem, icons: AddPanelIcons, chosen: boolean) => {
+	if (item.present === true) {
+		return icons.present;
+	}
+	if (item.unavailable === true) {
+		return icons.unavailable ?? <NotPossible />;
+	}
+	return chosen ? icons.remove : icons.add;
+};
 
 /**
  * One row. It reads only « is this one chosen » and « why was it refused » from the store, so a choice renders this row and
  * no other; it takes no panel context, so it does not render when the panel's data is unchanged around it.
  */
-const RowView = ({ item, icons, label, removes, matched, highlight }: RowProps) => {
+const RowView = ({ item, icons, frame, label, removes, matched, highlight }: RowProps) => {
 	const store = useStore();
 	const chosen = useSelect(store, (state) => state.choices.has(item.id));
 	const reason = useSelect(store, (state) => state.refusals.get(item.id));
-	const reasonId = useId();
-	const present = item.present === true;
-	let icon = icons.add;
-	if (present) {
-		icon = icons.present;
-	} else if (chosen) {
-		icon = icons.remove;
-	}
+	const detailId = useId();
+	const off = item.present === true || item.unavailable === true;
+	const icon = iconOf(item, icons, chosen);
 	return (
 		<li>
 			<button
 				type="button"
-				disabled={present}
-				aria-pressed={present ? undefined : chosen}
+				disabled={off}
+				aria-pressed={off ? undefined : chosen}
 				aria-label={label}
-				aria-describedby={reason === undefined ? undefined : reasonId}
+				aria-describedby={reason === undefined ? undefined : detailId}
 				onClick={(event) => {
 					if (removes) {
 						focusAround(event.currentTarget.parentElement!);
@@ -61,16 +76,17 @@ const RowView = ({ item, icons, label, removes, matched, highlight }: RowProps) 
 				className={cn(addPanelRow, addPanelRowWeb, 'enabled:cursor-pointer')}
 			>
 				{item.picture !== undefined && (
-					<span aria-hidden className={cn(addPanelPicture, present && 'opacity-55')}>
+					<span aria-hidden className={cn(addPanelPicture(frame), off && 'opacity-55')}>
 						{item.picture}
 					</span>
 				)}
 				<span className="min-w-0 flex-1">
-					<span className={cn(addPanelName, present && 'opacity-55')}>{mark(highlight, item.name, matched)}</span>
-					{item.detail !== undefined && <span className={addPanelDetail}>{mark(highlight, item.detail, matched)}</span>}
-					{/* The reason of a refusal wraps and is read whole, under the second line. */}
-					{reason !== undefined && (
-						<span id={reasonId} className={addPanelReason}>
+					<span className={cn(addPanelName, off && 'opacity-55')}>{mark(highlight, item.name, matched)}</span>
+					{/* After a refusal the server's reason takes the place of the detail: the same line, cut like it, whole in the title. */}
+					{reason === undefined ? (
+						item.detail !== undefined && <span className={addPanelDetail}>{mark(highlight, item.detail, matched)}</span>
+					) : (
+						<span id={detailId} title={reason} className={addPanelDetail}>
 							{reason}
 						</span>
 					)}
@@ -79,7 +95,7 @@ const RowView = ({ item, icons, label, removes, matched, highlight }: RowProps) 
 					aria-hidden
 					className={cn(
 						addPanelIcon,
-						present && 'opacity-45',
+						off && 'opacity-45',
 						chosen && 'text-foreground',
 						'group-enabled:group-hover:bg-muted group-enabled:group-hover:text-foreground',
 					)}
@@ -103,6 +119,8 @@ export const Row = memo(
 		before.item.name === after.item.name &&
 		before.item.detail === after.item.detail &&
 		before.item.present === after.item.present &&
+		before.item.unavailable === after.item.unavailable &&
+		before.frame === after.frame &&
 		before.item.picture === after.item.picture &&
 		before.label === after.label &&
 		before.removes === after.removes &&

@@ -54,6 +54,10 @@ const initial: PanelState = {
 const without = (choices: ReadonlyMap<string, AddPanelItem>, ids: ReadonlySet<string>) =>
 	new Map([...choices].filter(([id]) => !ids.has(id)));
 
+/** Whether an item can be chosen: not already there, not unavailable. */
+export const choosable = (item: AddPanelItem, present: ReadonlySet<string>) =>
+	!item.present && item.unavailable !== true && !present.has(item.id);
+
 /** The items with the ones known to be there marked so, keeping the objects of the others. */
 const marked = (items: readonly AddPanelItem[], present: ReadonlySet<string>) =>
 	items.map((item) => (present.has(item.id) && !item.present ? { ...item, present: true } : item));
@@ -99,8 +103,16 @@ export const createStore = () => {
 			}
 		}
 		// Someone who is there is not a choice: out of the choices and the refusals at once, whatever search showed them.
-		const choices = without(state.choices, present);
-		const refusals = new Map([...state.refusals].filter(([id]) => !present.has(id)));
+		// So is someone this answer says is unavailable, but he is not remembered: he may become possible again.
+		const gone = new Set(present);
+		// Not while a save is under way or after one that refused him: his reason stays until the person takes him back.
+		for (const item of answer.items) {
+			if (item.unavailable === true && state.phase === 'choosing' && !state.refusals.has(item.id)) {
+				gone.add(item.id);
+			}
+		}
+		const choices = without(state.choices, gone);
+		const refusals = new Map([...state.refusals].filter(([id]) => !gone.has(id)));
 		set({
 			items: marked(answer.items, present),
 			total: answer.total,
@@ -223,7 +235,7 @@ export const createStore = () => {
 		setOnly: (only: boolean) => set({ only: only && state.choices.size > 0 }),
 		toggle: (item: AddPanelItem) => {
 			accepted = false;
-			if (item.present || state.present.has(item.id) || state.phase !== 'choosing') {
+			if (!choosable(item, state.present) || state.phase !== 'choosing') {
 				return;
 			}
 			const choices = new Map(state.choices);
@@ -247,7 +259,7 @@ export const createStore = () => {
 			}
 			const choices = new Map(state.choices);
 			for (const item of state.items) {
-				if (!item.present && !state.present.has(item.id)) {
+				if (choosable(item, state.present)) {
 					choices.set(item.id, item);
 				}
 			}

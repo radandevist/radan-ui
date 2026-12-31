@@ -27,6 +27,8 @@ export type PanelData = {
 	/** « Stay » (also Escape on the window): the window closes, and a leave requested by the app's router is reset. */
 	stay: () => void;
 	confirm: () => void;
+	/** The frame of the picture slots. */
+	pictureFrame: 'circle' | 'square';
 };
 export const DataContext = createContext<PanelData | null>(null);
 export const useData = () => {

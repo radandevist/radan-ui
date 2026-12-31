@@ -22,13 +22,25 @@ The app gives one thing for the data: `search`, a function that answers a query 
 
 <Notice level="note" title="Long names, long reasons, double clicks">
 	A name is cut with an ellipsis in its row, its chip and the confirmation: a chip takes at most the line divided by the
-	number of chips shown, so a name alone is whole, and what does not fit goes to « +N ». A refused row keeps its second
-	line (`detail`) and the reason of the refusal wraps under it, read whole at any width. The second click of a double
-	click on any button does nothing, anywhere in the panel, because the list moves when the first choice makes the chips
-	line appear. Two chosen items with the same name show their `detail` instead of the name in their chips, cut once at
-	the end like any chip. Two details that start alike can read the same when cut; the row, the confirmation, the title
-	of the chip and its accessible name tell them apart. The accessible name holds both, so `removeLabel` should not
-	repeat the detail.
+	number of chips shown, so a name alone is whole, and what does not fit goes to « +N ». On a refused row the reason
+	given by `onSave` takes the place of the `detail`: the same grey line, cut like it, whole in its title and for a
+	screen reader (the name stays). A refusal is short and the app words it (« Refused · limit of 5 people reached »). The
+	second click of a double click on any button does nothing, anywhere in the panel, because the list moves when the
+	first choice makes the chips line appear. Two chosen items with the same name show their `detail` instead of the name
+	in their chips, cut once at the end like any chip. Two details that start alike can read the same when cut; the row,
+	the confirmation, the title of the chip and its accessible name tell them apart. The accessible name holds both, so
+	`removeLabel` should not repeat the detail.
+</Notice>
+
+<Notice level="note" title="Uniform rows, a row that cannot be chosen, square logos">
+	The rows of the list are uniform: the same height, a name and one grey detail line. A state is said in the detail, in
+	the same grey, in two or three words (« TikTok · Not possible yet », « Facebook · To reconnect »), never by an extra
+	line or a coloured one. `unavailable: true` on an item greys its row like `present`, gives it its own sign
+	(`icons.unavailable`, a plain « not possible » sign when you give none) and turns it off: a press, the keyboard and «
+	Choose all » skip it, it is not counted, and a screen reader hears it as disabled (put the detail in `itemLabel`). The
+	app must say why in `detail`: the panel writes no reason. Use `present` for « already there » (the check) and
+	`unavailable` for « cannot be ». A disabled row is skipped by Tab. `pictureFrame="square"` on `AddPanel` makes the
+	picture slot a rounded square (an organisation's logo), in the rows and in the confirmation; the default is a circle.
 </Notice>
 
 <Notice level="note" title="A router that blocks the browser's Back">

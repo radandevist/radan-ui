@@ -80,7 +80,7 @@ export const AddPanelConfirm = ({
 }: AddPanelConfirmProps) => {
 	const store = useStore();
 	const stayRef = useRef<HTMLButtonElement>(null);
-	const { confirm, leave, stay } = useData();
+	const { confirm, leave, stay, pictureFrame } = useData();
 	const phase = useSelect(store, (state) => state.phase);
 	const leaving = useSelect(store, (state) => state.leaving);
 	const stored = useSelect(store, (state) => state.choices);
@@ -103,7 +103,7 @@ export const AddPanelConfirm = ({
 							{choices.map((item) => (
 								<li key={item.id} className={rowClass}>
 									{item.picture !== undefined && (
-										<span aria-hidden className={addPanelPicture}>
+										<span aria-hidden className={addPanelPicture(pictureFrame)}>
 											{item.picture}
 										</span>
 									)}

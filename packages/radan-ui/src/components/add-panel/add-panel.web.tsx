@@ -38,6 +38,7 @@ const AddPanelRoot = (props: AddPanelProps) => {
 const AddPanelSession = ({
 	open,
 	onOpenChange,
+	pictureFrame = 'circle',
 	search,
 	debounce = 300,
 	onChoicesChange,
@@ -116,6 +117,7 @@ const AddPanelSession = ({
 		return true;
 	};
 	const data = {
+		pictureFrame,
 		scrollRef,
 		close,
 		leave: () => {

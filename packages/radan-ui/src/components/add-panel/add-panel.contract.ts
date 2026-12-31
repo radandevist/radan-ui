@@ -12,9 +12,17 @@ export type AddPanelItem = {
 	picture?: ReactNode;
 	/** Already there: the row stays in the list, greyed, with the « present » icon, and cannot be chosen. */
 	present?: boolean;
+	/**
+	 * Cannot be chosen: the row is greyed like one that is there, with the « unavailable » sign, and is off: a press, the
+	 * keyboard and « Choose all » skip it, it is not counted, and a screen reader hears it as disabled. The row keeps the
+	 * same height as the others: say why in `detail`, in two or three words (« TikTok · Not possible yet »). Someone chosen
+	 * who comes back unavailable at a later search leaves the choices, as one who is there does, unless a save has just
+	 * refused him (his reason stays) or one is under way. `present` wins the sign.
+	 */
+	unavailable?: boolean;
 };
 
-/** One item the server did not accept, with the reason to show on its row. */
+/** One item the server did not accept, with the reason to show on its row in the place of its `detail`: short, in your words (« Refused · limit of 5 people reached »). */
 export type AddPanelRefusal = { id: string; reason: string };
 
 /** What `onSave` returns: nothing when every item was accepted, else the ones that were not. */
@@ -83,6 +91,12 @@ export type AddPanelProps = {
 	onSave: (batch: AddPanelItem[]) => Promise<AddPanelResult>;
 	/** Called once a save ends, with how many items were added in all (also on a partial success), BEFORE the panel searches again: refresh your page, invalidate your cache and say it in a toast here. */
 	onSaved?: (added: number) => void;
+	/**
+	 * The frame of the picture slot, in the rows and in the confirmation: a circle (a person) or a rounded square (an
+	 * organisation's logo).
+	 * @default 'circle'
+	 */
+	pictureFrame?: 'circle' | 'square';
 	/** `AddPanel.Content`. */
 	children: ReactNode;
 };
@@ -153,6 +167,8 @@ export type AddPanelIcons = {
 	remove: ReactNode;
 	/** At the end of a row that is already there (a person with a check). */
 	present: ReactNode;
+	/** At the end of a row that cannot be chosen (a plain « not possible » sign). The library draws one when you give none. */
+	unavailable?: ReactNode;
 };
 
 /** The list: a caption, the rows, the hint to search for the others, and the states (give the parts you need as children). */

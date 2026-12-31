@@ -984,7 +984,7 @@ test('the second click of a double click chooses nothing, on another row or on t
 	expect(screen.getByRole('button', { name: 'Add 5 people' })).toBeTruthy();
 });
 
-test('a refused row keeps its second line and the reason comes under it', async () => {
+test('a refused row shows the reason in the place of the detail: same line, whole in the title, the name kept', async () => {
 	await open({ items: people(5), onSave: refusing(['p2']) });
 	fireEvent.click(row('Person 0'));
 	fireEvent.click(row('Person 2'));
@@ -992,12 +992,18 @@ test('a refused row keeps its second line and the reason comes under it', async 
 	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
 	await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 	const refused = row('Person 2');
-	expect(within(refused).getByText('person2@example.com')).toBeTruthy();
+	expect(within(refused).queryByText('person2@example.com')).toBeNull();
 	const reason = within(refused).getByText('Already invited');
-	expect(reason.className).not.toContain('truncate');
-	expect(refused.textContent?.indexOf('person2@example.com')).toBeLessThan(
-		refused.textContent?.indexOf('Already invited') ?? 0,
-	);
+	expect(reason.getAttribute('title')).toBe('Already invited');
+	expect(reason.className).toContain('truncate');
+	expect(reason.className).not.toContain('text-destructive');
+	expect(refused.getAttribute('aria-describedby')).toBe(reason.id);
+	expect(refused.getAttribute('aria-label')).toBe('Person 2');
+	// Two lines, like every row.
+	expect(refused.querySelectorAll('span.block')).toHaveLength(2);
+	// A new try: the confirmation shows the normal detail.
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	expect(within(await confirm()).getByText('person2@example.com')).toBeTruthy();
 });
 
 test('same names: chosen from two searches, the chips also show the detail; the accessible name always holds it; others are unchanged', async () => {
@@ -1230,4 +1236,97 @@ test('« Leave » ignored by the application: the next Escape asks again', async
 	await new Promise((done) => setTimeout(done, 100));
 	fireEvent.keyDown(screen.getByRole('dialog', { name: 'Add members' }), { key: 'Escape' });
 	await warn('Leave without adding?');
+});
+
+const states = (): AddPanelItem[] => [
+	{ id: 'a', name: 'Plain', detail: 'Facebook', picture: <i>A</i> },
+	{ id: 'u', name: 'Blocked', detail: 'TikTok · Not possible yet', picture: <i>U</i>, unavailable: true },
+];
+
+test('an unavailable row is off, with its own sign; « Choose all » and the count skip it; it has no extra line', async () => {
+	await open({ items: states() });
+	const blocked = row('Blocked');
+	expect(blocked).toHaveProperty('disabled', true);
+	expect(blocked.getAttribute('aria-pressed')).toBeNull();
+	expect(blocked.getAttribute('aria-describedby')).toBeNull();
+	// The why is in the detail, the same grey line as every row: two lines, like the others.
+	expect(within(blocked).getByText('TikTok · Not possible yet')).toBeTruthy();
+	expect(blocked.querySelectorAll('span.block')).toHaveLength(row('Plain').querySelectorAll('span.block').length);
+	// Its own sign, not the check of a row that is already there.
+	expect(blocked.querySelector('svg')).toBeTruthy();
+	fireEvent.click(blocked);
+	expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
+	fireEvent.click(screen.getByRole('button', { name: 'Choose all' }));
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+	expect(row('Blocked').getAttribute('aria-pressed')).toBeNull();
+});
+
+test('the picture slot is a circle, or a rounded square on demand, in the row and in the confirmation', async () => {
+	await open({ items: states() });
+	const slot = () => row('Plain').querySelector('[aria-hidden]');
+	expect(slot()?.className).toContain('rounded-full');
+	cleanup();
+	await open({ items: states(), pictureFrame: 'square' });
+	expect(slot()?.className).toContain('rounded-lg');
+	fireEvent.click(row('Plain'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	const picture = within(await confirm()).getByText('A').parentElement;
+	expect(picture?.className).toContain('rounded-lg');
+});
+
+test('someone chosen who comes back unavailable leaves the choices, like one who is there; if it becomes possible again he is free, not chosen', async () => {
+	const onSave = vi.fn<(batch: AddPanelItem[]) => Promise<undefined>>(async () => undefined);
+	const all = people(6).map((item) => ({ ...item, present: undefined }));
+	const search: AddPanelSearchFn = async (query) => {
+		const found = all.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
+		return {
+			items: found.map((item) => (query === 'person 0' && item.id === 'p0' ? { ...item, unavailable: true } : item)),
+			total: found.length,
+		};
+	};
+	await open({ search, onSave });
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	expect(screen.getByRole('button', { name: 'Add 2 people' })).toBeTruthy();
+	type('person 0');
+	await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy());
+	fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+	await screen.findByRole('button', { name: 'Person 5' });
+	// It may become possible again: free, but not chosen.
+	expect(row('Person 0').getAttribute('aria-pressed')).toBe('false');
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+	fireEvent.click(screen.getByRole('button', { name: 'Add 1 person' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 1 person' }));
+	await vi.waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+	expect(onSave.mock.calls[0]?.[0]?.map((item) => item.id)).toEqual(['p2']);
+});
+
+test('a refusal stays with its reason when the refresh after the save says the account is unavailable', async () => {
+	let saved = false;
+	const all = people(6).map((item) => ({ ...item, present: undefined }));
+	const search: AddPanelSearchFn = async () => ({
+		items: all.map((item) => (saved && item.id === 'p0' ? { ...item, unavailable: true } : item)),
+		total: all.length,
+	});
+	const onSave = refusing(['p0']);
+	await open({
+		search,
+		onSave: async (batch) => {
+			saved = true;
+			return onSave(batch);
+		},
+	});
+	fireEvent.click(row('Person 0'));
+	fireEvent.click(row('Person 2'));
+	fireEvent.click(screen.getByRole('button', { name: 'Add 2 people' }));
+	fireEvent.click(within(await confirm()).getByRole('button', { name: 'Confirm 2 people' }));
+	await vi.waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+	// The refused one stays chosen, with the server's reason, until the person takes it back.
+	expect(await screen.findByText('Already invited')).toBeTruthy();
+	expect(screen.getByRole('button', { name: 'Add 1 person' })).toBeTruthy();
+});
+
+test('AddPanel.Skeleton alone, outside the panel, draws its rows', () => {
+	render(<AddPanel.Skeleton label="Loading" rows={2} />);
+	expect(screen.getByText('Loading')).toBeTruthy();
 });

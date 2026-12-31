@@ -13,7 +13,7 @@ import { highlightMatch } from './add-panel.highlight.web';
 import { Row } from './add-panel.row.web';
 import { AddPanelSkeleton } from './add-panel.skeleton.web';
 import { textButton } from './add-panel.states.web';
-import { useSelect } from './add-panel.store';
+import { choosable, useSelect } from './add-panel.store';
 import { addPanelCaption, addPanelHint, addPanelScroll, addPanelState } from './add-panel.variants';
 
 type Words = Omit<AddPanelListProps, 'children'>;
@@ -28,7 +28,9 @@ const Caption = ({ caption, resultsCaption, choicesCaption, chooseAllLabel, back
 	const shown = useSelect(store, (state) => state.items.length);
 	const total = useSelect(store, (state) => state.total);
 	const ready = useSelect(store, (state) => state.status === 'ready');
-	const left = useSelect(store, (state) => state.items.some((item) => !item.present && !state.choices.has(item.id)));
+	const left = useSelect(store, (state) =>
+		state.items.some((item) => choosable(item, state.present) && !state.choices.has(item.id)),
+	);
 	let text = caption(shown, total);
 	if (only) {
 		text = choicesCaption;
@@ -74,14 +76,25 @@ const Caption = ({ caption, resultsCaption, choicesCaption, chooseAllLabel, back
 
 /** The rows of the choices, in the order they were chosen (the « +98 » view). */
 const ChoiceRows = ({ icons, itemLabel }: Pick<Words, 'icons' | 'itemLabel'>) => {
+	const { pictureFrame } = useData();
 	const choices = useSelect(useStore(), (state) => state.choices);
 	return [...choices.values()].map((item) => (
-		<Row key={item.id} item={item} icons={icons} label={itemLabel(item)} removes matched="" highlight={undefined} />
+		<Row
+			key={item.id}
+			item={item}
+			icons={icons}
+			frame={pictureFrame}
+			label={itemLabel(item)}
+			removes
+			matched=""
+			highlight={undefined}
+		/>
 	));
 };
 
 /** The rows of the answer. They are drawn again only when an item, a name or the matched text changes. */
 const AnswerRows = ({ icons, itemLabel, highlight }: Pick<Words, 'icons' | 'itemLabel' | 'highlight'>) => {
+	const { pictureFrame } = useData();
 	const items = useSelect(useStore(), (state) => state.items);
 	const asked = useSelect(useStore(), (state) => state.asked);
 	return items.map((item) => (
@@ -89,6 +102,7 @@ const AnswerRows = ({ icons, itemLabel, highlight }: Pick<Words, 'icons' | 'item
 			key={item.id}
 			item={item}
 			icons={icons}
+			frame={pictureFrame}
 			label={itemLabel(item)}
 			removes={false}
 			matched={asked}

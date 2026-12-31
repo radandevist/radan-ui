@@ -85,7 +85,10 @@ export const serverOf =
 	};
 
 type HostProps = Partial<
-	Pick<AddPanelProps, 'limit' | 'onSave' | 'onSaved' | 'onChoicesChange' | 'search' | 'debounce' | 'leaveRequest'>
+	Pick<
+		AddPanelProps,
+		'limit' | 'onSave' | 'onSaved' | 'onChoicesChange' | 'search' | 'debounce' | 'leaveRequest' | 'pictureFrame'
+	>
 > & {
 	/** The items of the made-up server (default: five people). */
 	items?: readonly AddPanelItem[];
@@ -113,6 +116,7 @@ export const Host = ({
 	stayOpen,
 	closeLater,
 	leaveRequest,
+	pictureFrame,
 	highlight,
 }: HostProps) => {
 	const [open, setOpen] = useState(false);
@@ -134,6 +138,7 @@ export const Host = ({
 				search={search ?? serverOf(items, total)}
 				debounce={debounce}
 				leaveRequest={leaveRequest}
+				pictureFrame={pictureFrame}
 				limit={limit}
 				onSave={onSave ?? (async () => undefined)}
 				onSaved={onSaved}
