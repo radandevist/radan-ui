@@ -77,7 +77,7 @@ const CheckboxPage = () => (
 			</div>
 		</Section>
 		<Section title="With a label and a description (a long one wraps under the label)">
-			<div className="flex w-80 max-w-full flex-col gap-4">
+			<div className="flex w-80 max-w-full flex-col gap-6">
 				<Checkbox.Field>
 					<Checkbox />
 					<Checkbox.Label>Send me news</Checkbox.Label>
@@ -113,11 +113,11 @@ const CheckboxPage = () => (
 		<Section title="100 rows">
 			<SelectList count={100} />
 		</Section>
-		<Section title="Dense rows (32 px): the row is the target, the touch band is hidden">
+		<Section title="Dense rows (32 px): a label is the target, the touch band hides itself">
 			<div className="w-80 max-w-full" data-testid="dense">
 				{['Mia Dupont', 'Hugo Simon', 'Camille Bernard'].map((name) => (
 					<label key={name} className="flex h-8 items-center gap-3 text-sm">
-						<Checkbox accessibilityLabel={name} className="after:hidden" />
+						<Checkbox accessibilityLabel={name} />
 						{name}
 					</label>
 				))}

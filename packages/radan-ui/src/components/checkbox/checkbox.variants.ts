@@ -6,9 +6,9 @@ export const checkbox =
 
 /**
  * The touch band: on a touch screen the box reaches 44 x 44 px around itself (`after:` insets start inside the 1 px
- * border: 15 px each side). Keep the box in a row at least 44 px high; in a denser row, hide the band with `after:hidden`.
+ * border: 15 px each side). Inside a `<label>` the label is the target, so the band is hidden. Elsewhere keep the box in a row at least 44 px high; in a denser row, hide the band with `after:hidden`.
  */
-export const checkboxTouch = 'pointer-coarse:after:-inset-[15px]';
+export const checkboxTouch = 'pointer-coarse:after:-inset-[15px] in-[label]:after:hidden';
 
 /** The tick or the dash. */
 export const checkboxMark = 'size-3.5';

@@ -26,7 +26,7 @@ for (const { kind, role } of kinds) {
 			await page.keyboard.press('Space');
 			expect(await checked(control)).toBe('true');
 			expect(Number(await control.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
-			await expect(control).toHaveAttribute('data-disabled', '');
+			expect(await control.evaluate((el) => el.matches(':disabled'))).toBe(true);
 			await page.getByRole('button', { name: 'Unlock the fieldset' }).click();
 			await control.click();
 			expect(await checked(control)).toBe('false');
@@ -35,13 +35,78 @@ for (const { kind, role } of kinds) {
 			expect(await checked(control)).toBe('false');
 		});
 
+		test('a fieldset changed by the page alone, with no re-render of the control, locks and unlocks it', async ({
+			page,
+		}) => {
+			await open(page, kind);
+			const control = page.getByRole(role, { name: 'In a fieldset' });
+			const fieldset = page.locator('[data-testid="native-form"] fieldset').first();
+			await fieldset.evaluate((el: HTMLFieldSetElement) => {
+				el.disabled = false;
+			});
+			await control.click();
+			expect(await checked(control)).toBe('false');
+			await fieldset.evaluate((el: HTMLFieldSetElement) => {
+				el.disabled = true;
+			});
+			await control.click({ force: true });
+			await control.focus();
+			await page.keyboard.press('Space');
+			expect(await checked(control)).toBe('false');
+			expect(await control.evaluate((el) => el.matches(':disabled'))).toBe(true);
+		});
+
+		test('a control in the first legend of a disabled fieldset stays enabled, as in the browser', async ({ page }) => {
+			await open(page, kind);
+			const inLegend = page.getByRole(role, { name: 'In the legend' });
+			await inLegend.click();
+			expect(await checked(inLegend)).toBe('true');
+			const after = page.getByRole(role, { name: 'After the legend' });
+			await after.click({ force: true });
+			expect(await checked(after)).toBe('false');
+		});
+
+		test('Enter: a checkbox submits the form, a switch flips (as before)', async ({ page }) => {
+			await open(page, kind);
+			const off = page.getByRole(role, { name: 'Off by default' });
+			await off.focus();
+			await page.keyboard.press('Enter');
+			if (kind === 'checkbox') {
+				await expect(page.getByTestId('sent')).toHaveText('on=on');
+				expect(await checked(off)).toBe('false');
+			} else {
+				await expect(off).toHaveAttribute('aria-checked', 'true');
+			}
+		});
+
+		test('a <label for> names it and a press on that label flips it', async ({ page }) => {
+			await open(page, kind);
+			await page.getByText('Named by a label for').click();
+			await expect(page.getByRole(role, { name: 'Named by a label for' })).toHaveAttribute('aria-checked', 'true');
+		});
+
+		test('a reset that the form cancels changes nothing', async ({ page }) => {
+			await open(page, kind);
+			const kept = page.getByRole(role, { name: 'Kept', exact: true });
+			await kept.click();
+			await page.getByRole('button', { name: 'Reset, cancelled' }).click();
+			await page.waitForTimeout(100);
+			expect(await checked(kept)).toBe('false');
+		});
+
+		test('a position class of the caller wins over the library one', async ({ page }) => {
+			await open(page, kind);
+			const positioned = page.getByRole(role, { name: 'Positioned' });
+			expect(await positioned.evaluate((el) => getComputedStyle(el).position)).toBe('absolute');
+		});
+
 		test('reset puts the screen and the data back together', async ({ page }) => {
 			await open(page, kind);
 			const on = page.getByRole(role, { name: 'On by default' });
 			const off = page.getByRole(role, { name: 'Off by default' });
 			await on.click();
 			await off.click();
-			await page.getByRole('button', { name: 'Reset' }).click();
+			await page.getByRole('button', { name: 'Reset', exact: true }).click();
 			await expect(on).toHaveAttribute('aria-checked', 'true');
 			await expect(off).toHaveAttribute('aria-checked', 'false');
 			await page.getByRole('button', { name: 'Submit' }).click();
@@ -157,14 +222,22 @@ test.describe('on a touch screen', () => {
 		});
 	}
 
-	test('in dense rows the row is the target and a tap never reaches the next row', async ({ page }) => {
+	test('in dense rows a label is the target and the band of a box never reaches the next row', async ({ page }) => {
 		await open(page, 'checkbox');
 		const rows = page.getByTestId('dense').locator('label');
 		await rows.first().scrollIntoViewIfNeeded();
-		const second = (await rows.nth(1).boundingBox())!;
-		// 2 px above the bottom of row 1: row 1's, not row 2's.
+		// Over the box's column, 2 px inside the edge between row 1 and row 2: each point belongs to its own row.
+		const owners = await page.getByTestId('dense').evaluate((list) => {
+			const [one, two] = [...list.querySelectorAll('label')].map((label) => label.getBoundingClientRect());
+			const x = one!.x + 8;
+			const owner = (y: number) =>
+				[...list.querySelectorAll('label')].indexOf(document.elementFromPoint(x, y)!.closest('label')!);
+			return [owner(one!.bottom - 2), owner(two!.top + 2)];
+		});
+		expect(owners).toEqual([0, 1]);
+		// A press on the right of a row ticks that row only.
 		const first = (await rows.nth(0).boundingBox())!;
-		await page.touchscreen.tap(first.x + first.width - 10, first.y + first.height - 2);
+		await page.touchscreen.tap(first.x + first.width - 10, first.y + 16);
 		await expect(page.getByRole('checkbox', { name: 'Mia Dupont', exact: true })).toHaveAttribute(
 			'aria-checked',
 			'true',
@@ -172,15 +245,6 @@ test.describe('on a touch screen', () => {
 		await expect(page.getByRole('checkbox', { name: 'Hugo Simon', exact: true })).toHaveAttribute(
 			'aria-checked',
 			'false',
-		);
-		await page.touchscreen.tap(second.x + second.width - 10, second.y + 2);
-		await expect(page.getByRole('checkbox', { name: 'Hugo Simon', exact: true })).toHaveAttribute(
-			'aria-checked',
-			'true',
-		);
-		await expect(page.getByRole('checkbox', { name: 'Mia Dupont', exact: true })).toHaveAttribute(
-			'aria-checked',
-			'true',
 		);
 	});
 });

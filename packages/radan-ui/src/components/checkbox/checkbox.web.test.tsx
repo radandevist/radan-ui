@@ -59,11 +59,11 @@ test('invalid sets aria-invalid, and className is added', () => {
 	expect(box.className).toContain('mt-2');
 });
 
-test('extra attributes reach the box (data-*, aria-describedby), the id the input', () => {
-	const { container } = render(<Checkbox accessibilityLabel="x" id="a" data-testid="t" aria-describedby="d" />);
+test('extra attributes reach the box (id, data-*, aria-describedby)', () => {
+	render(<Checkbox accessibilityLabel="x" id="a" data-testid="t" aria-describedby="d" />);
 	const box = screen.getByRole('checkbox');
-	// Base UI puts `id` on the hidden input, so `<label htmlFor="a">` works.
-	expect(container.querySelector('input')?.id).toBe('a');
+	// The box is a real `<button>`, so `<label htmlFor="a">` works.
+	expect(box.id).toBe('a');
 	expect(box.getAttribute('data-testid')).toBe('t');
 	expect(box.getAttribute('aria-describedby')).toBe('d');
 });
@@ -101,7 +101,7 @@ test('Checkbox.Field passes disabled, invalid and name to the box', () => {
 		</Checkbox.Field>,
 	);
 	const box = screen.getByRole('checkbox');
-	expect(box.getAttribute('aria-disabled')).toBe('true');
+	expect(box.matches(':disabled')).toBe(true);
 	expect(box.hasAttribute('data-invalid')).toBe(true);
 	expect(container.querySelector('input[name="n"]')).not.toBeNull();
 });

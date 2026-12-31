@@ -35,8 +35,11 @@ export type SwitchProps = {
 	className?: string;
 };
 
-/** What only the web switch takes, on top of the attributes of its element (`id`, `ref`, `onBlur`, `title`, `aria-describedby`, `data-*`…). @platform web */
-export type SwitchWebOnlyProps = Omit<ComponentPropsWithRef<'span'>, keyof SwitchProps | 'children' | 'defaultValue'>;
+/** What only the web switch takes, on top of the attributes of its `<button>` (`id`, `ref`, `form`, `onBlur`, `title`, `aria-describedby`, `data-*`…). @platform web */
+export type SwitchWebOnlyProps = Omit<
+	ComponentPropsWithRef<'button'>,
+	keyof SwitchProps | 'children' | 'defaultValue' | 'type'
+>;
 
 /**
  * A row for a switch with its text: label and description on the left, the switch on the right. It links them for a

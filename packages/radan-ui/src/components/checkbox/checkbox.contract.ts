@@ -32,10 +32,10 @@ export type CheckboxProps = {
 	className?: string;
 };
 
-/** What only the web checkbox takes, on top of the attributes of its element (`id`, `ref`, `onBlur`, `aria-describedby`, `data-*`…). @platform web */
+/** What only the web checkbox takes, on top of the attributes of its `<button>` (`id`, `ref`, `form`, `onBlur`, `aria-describedby`, `data-*`…). @platform web */
 export type CheckboxWebOnlyProps = Omit<
-	ComponentPropsWithRef<'span'>,
-	keyof CheckboxProps | 'children' | 'defaultValue'
+	ComponentPropsWithRef<'button'>,
+	keyof CheckboxProps | 'children' | 'defaultValue' | 'type'
 >;
 
 /**

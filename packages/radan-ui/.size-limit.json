@@ -29,7 +29,7 @@
 			"dist/web/_chunks/native-form-*.js",
 			"dist/web/_chunks/cn-*.js"
 		],
-		"limit": "3.4 kB"
+		"limit": "3.25 kB"
 	},
 	{
 		"name": "switch.js with the chunks it imports (switch, field, label, description and skeleton)",
@@ -39,7 +39,7 @@
 			"dist/web/_chunks/native-form-*.js",
 			"dist/web/_chunks/cn-*.js"
 		],
-		"limit": "3.4 kB"
+		"limit": "3.25 kB"
 	},
 	{ "path": "dist/web/tabs.js", "limit": "3.5 kB" },
 	{ "path": "dist/web/stepper.js", "limit": "5 kB" },

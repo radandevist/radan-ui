@@ -17,6 +17,9 @@ export const switchSize = {
 	},
 } as const;
 
+/** Inside a `<label>` the label is the target, so the band is hidden. */
+export const switchTouchInLabel = 'in-[label]:after:hidden';
+
 export const switchTrack =
 	'inline-flex shrink-0 items-center rounded-full border-2 border-transparent bg-input/90 data-checked:border-primary data-checked:bg-primary';
 
