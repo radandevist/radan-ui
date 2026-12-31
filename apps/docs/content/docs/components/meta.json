@@ -4,6 +4,7 @@
 		"button",
 		"input",
 		"chip",
+		"badge",
 		"checkbox",
 		"switch",
 		"stepper",

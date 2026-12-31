@@ -1,0 +1,19 @@
+---
+title: Badge
+description: A small pill of text that states a status, in five tones.
+types: BadgeProps, BadgeWebOnlyProps, BadgeLabelProps as Badge.Label, BadgeIconProps as Badge.Icon, BadgeDotProps as Badge.Dot, BadgeSkeletonProps as Badge.Skeleton
+---
+
+Use it to say where something stands: « Paid », « Overdue », « Draft ». It is text, not a control: it cannot be pressed. A pill the person presses (a choice to take back, a view to switch) is a `Chip`.
+
+- **Tones:** `neutral` (default) for a plain note, `success`, `warning`, `danger` and `info`. Each reads the status tokens of the theme, readable (4.5:1) in light and dark.
+- **Icon or dot:** put `Badge.Icon` (a 12 px glyph) or `Badge.Dot` before the text. Both are hidden from screen readers.
+- **Long text:** a string given to the badge is cut with an ellipsis when the badge is narrower than it, and the full text is in its `title`. The badge never shrinks in a row, only its text is cut when the badge is wider than its parent. Use `Badge.Label` to style the text yourself.
+- **Loading:** `Badge.Skeleton`, as wide as the real badge.
+
+<Notice level="note" title="Never colour alone">
+	The tone is a help, not the message: a screen reader and a person who cannot tell the colours read the text only.
+	Write « Overdue », not just a red pill.
+</Notice>
+
+<Playground of="badge" />

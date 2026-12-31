@@ -26,5 +26,9 @@
 	"switch": {
 		"reason": "A web switch on Base UI; the native one (rn-primitives) follows with the native add panel",
 		"issue": "https://github.com/radandevist/radan-ui/issues/118"
+	},
+	"badge": {
+		"reason": "A web status pill; the native one follows with the native add panel",
+		"issue": "https://github.com/radandevist/radan-ui/issues/118"
 	}
 }
