@@ -430,11 +430,16 @@ test('CheckboxItem and Option of a RadioGroup: a touch while the sheet leaves ch
 	await render(<Boxes onChecked={onChecked} onLanguage={onLanguage} />);
 	await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
 	await jest.advanceTimersByTimeAsync(600);
+	// Rows held before the backdrop closes the sheet; laid out, so the exit plays and they stay drawn under the finger.
+	const box = screen.getByTestId('box-sent');
+	const english = screen.getByRole('radio', { name: /English/ });
+	await fireEvent(box, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } } });
 	await fireEvent.press(screen.getByRole('button', { name: 'Close', includeHiddenElements: true }));
-	await fireEvent(screen.getByTestId('box-sent'), 'pressIn');
-	await fireEvent.press(screen.getByTestId('box-sent'));
-	await fireEvent(screen.getByRole('radio', { name: /English/ }), 'pressIn');
-	await fireEvent.press(screen.getByRole('radio', { name: /English/ }));
+	expect(screen.queryByTestId('box-sent')).not.toBeNull();
+	await fireEvent(box, 'pressIn');
+	await fireEvent.press(box);
+	await fireEvent(english, 'pressIn');
+	await fireEvent.press(english);
 	await jest.advanceTimersByTimeAsync(1000);
 	expect(onChecked).not.toHaveBeenCalled();
 	expect(onLanguage).not.toHaveBeenCalled();
