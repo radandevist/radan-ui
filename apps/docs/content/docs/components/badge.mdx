@@ -7,7 +7,7 @@ types: BadgeProps, BadgeWebOnlyProps, BadgeLabelProps as Badge.Label, BadgeIconP
 Use it to say where something stands: « Paid », « Overdue », « Draft ». It is text, not a control: it cannot be pressed. A pill the person presses (a choice to take back, a view to switch) is a `Chip`.
 
 - **Tones:** `neutral` (default) for a plain note, `primary` for the brand's own emphasis (« Full access »), `success`, `warning`, `danger` and `info`. Each reads the status tokens of the theme, readable (4.5:1) in light and dark.
-- **Icon or dot:** put `Badge.Icon` (a 12 px glyph) or `Badge.Dot` before the text. Both are hidden from screen readers.
+- **Icon or dot:** put `Badge.Icon` (a 12 px glyph) or `Badge.Dot` before the text. Both are hidden from screen readers. For an icon after the text or alone, use `Badge.Icon` directly, not a bare `<svg>`.
 - **Long text:** everything that is not an icon or a dot (text, numbers, elements, a fragment) is joined into one label, cut with an ellipsis when the badge is wider than its parent. The badge itself never shrinks in a row. For plain text the whole value is in the `title`: that needs a mouse, so keep it short. The text can be selected and copied. In a table with automatic column widths the column grows instead; fix the layout to cut.
 - **Loading:** `Badge.Skeleton`, as wide as the real badge.
 

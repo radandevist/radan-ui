@@ -29,7 +29,7 @@ export const badgeTone = {
  * 12 px and 4 px before what follows, like a `Badge.Icon` outside the label.
  */
 export const badgeLabel =
-	'min-w-0 truncate [&_svg]:inline-block [&_svg]:size-3 [&_svg]:align-middle [&>svg]:mr-1 [&>[data-slot=badge-icon]]:mr-1';
+	'min-w-0 truncate [&_svg]:inline-block [&_svg]:size-3 [&_svg]:align-middle [&>svg]:me-1 [&>[data-slot=badge-icon]]:me-1';
 export const badgeIcon = 'inline-flex shrink-0 align-middle [&>svg]:size-3';
 export const badgeDot = 'size-1.5 shrink-0 rounded-full bg-current';
 
