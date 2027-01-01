@@ -104,6 +104,10 @@ Dark values are the ShopKartOS estimation sheet v3 colours; light ones keep at l
 `background`, `card` and `popover` (pinned by `tests/contrast.test.ts`). They are graphics, not text colours. Never use
 them for a status: that is what §6 is for.
 
+**Soft primary** (the fill and text of a `primary` `Badge`): `primary-soft` `#fffbeb` / `#2a2400`, `primary-soft-foreground` `#733e0a` / `#fbbf24` (light / dark). Contrast >= 4.5:1 in both themes.
+
+**Avatar colours** (the initials of an `Avatar` sit on one of eight, chosen from the name; the same in light and dark): `avatar-foreground` `#ffffff`, and `avatar-1` `#0f766e`, `avatar-2` `#6d28d9`, `avatar-3` `#be185d`, `avatar-4` `#be123c`, `avatar-5` `#c2410c`, `avatar-6` `#0369a1`, `avatar-7` `#0e7490`, `avatar-8` `#a21caf`. White on each is >= 4.5:1. They are read as `var(--radan-ui-avatar-N)`, not as Tailwind colour names.
+
 **Effects**
 
 | Token | Light | Dark |

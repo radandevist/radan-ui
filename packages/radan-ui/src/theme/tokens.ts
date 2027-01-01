@@ -37,7 +37,21 @@ export const semantic: { light: Record<string, TokenValue>; dark: Record<string,
 		destructive: '#b91c1c',
 		'destructive-surface': '#fef2f2',
 		'status-success': '#157f3d',
+		// A soft primary: the fill and the text of a `primary` badge.
+		'primary-soft': '#fffbeb',
+		'primary-soft-foreground': '#733e0a',
 		'status-warning': '#b35309',
+		// The initials of an avatar are white on one of eight colours chosen from the name. The colours and the white are the
+		// same in light and dark (the first app's palette, each >= 4.5:1 with white): dark inherits them.
+		'avatar-foreground': '#ffffff',
+		'avatar-1': '#0f766e',
+		'avatar-2': '#6d28d9',
+		'avatar-3': '#be185d',
+		'avatar-4': '#be123c',
+		'avatar-5': '#c2410c',
+		'avatar-6': '#0369a1',
+		'avatar-7': '#0e7490',
+		'avatar-8': '#a21caf',
 		// Categorical tones for charts and split bars (no status meaning): blue, amber, violet, pink. Light = Tailwind
 		// 600 for blue / violet / pink and a golden amber (#b7791f) kept apart from `status-warning` (#b35309): each
 		// >= 3:1 on background / card / popover-surface (WCAG 1.4.11, graphics).
@@ -94,6 +108,8 @@ export const semantic: { light: Record<string, TokenValue>; dark: Record<string,
 		destructive: '#fca5a5',
 		'destructive-surface': '#450909',
 		'status-success': '#86efac',
+		'primary-soft': '#2a2400',
+		'primary-soft-foreground': '#fbbf24',
 		'status-warning': '#fdd34d',
 		// Dark = the ShopKartOS estimation sheet v3 mockup's colours (Tailwind 400, amber 500).
 		'chart-1': '#60a5fa',

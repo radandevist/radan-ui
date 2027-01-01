@@ -52,6 +52,14 @@ const PAIRS: [string, string[], number][] = [
 	['status-resolved-foreground', ['status-resolved-background'], AA],
 	['status-closed-foreground', ['status-closed-background'], AA],
 	['status-breached-foreground', ['status-breached-background'], AA],
+	// The `primary` badge: its text on its soft fill, and its hairline against the page is decoration only.
+	['primary-soft-foreground', ['primary-soft'], AA],
+	// White initials on each of the eight avatar colours (the same in light and dark).
+	[
+		'avatar-foreground',
+		['avatar-1', 'avatar-2', 'avatar-3', 'avatar-4', 'avatar-5', 'avatar-6', 'avatar-7', 'avatar-8'],
+		AA,
+	],
 	['status-success', ['background', 'card', 'popover'], AA],
 	['status-warning', ['background', 'card', 'popover'], AA],
 	['sidebar-foreground', ['sidebar'], AA],

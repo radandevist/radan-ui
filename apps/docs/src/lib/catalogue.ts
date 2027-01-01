@@ -25,8 +25,8 @@ export const groups: { title: string; words: string; items: string[] }[] = [
 	},
 	{
 		title: 'Showing data',
-		words: 'Cards, rows, tables and shares of a total.',
-		items: ['Card', 'DataRow', 'RecordList', 'DataTable', 'SplitBar'],
+		words: 'Cards, rows, tables, status pills, avatars and shares of a total.',
+		items: ['Card', 'Badge', 'Avatar', 'DataRow', 'RecordList', 'DataTable', 'SplitBar'],
 	},
 	{ title: 'Feedback', words: 'Notes, short messages and error screens.', items: ['Callout', 'Toast', 'AppState'] },
 	{

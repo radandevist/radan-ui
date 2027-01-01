@@ -1,4 +1,4 @@
-/** The placeholder of a badge or a status pill: 24 px high, fully rounded. */
+/** The placeholder of a 24 px pill that is the app's own (the status of a `RecordList` row): fully rounded. For a `Badge` (20 px) use `Badge.Skeleton`. */
 export type BonePillProps = {
 	/**
 	 * A Tailwind width class, e.g. `w-14`. Make it as wide as the real pill.
