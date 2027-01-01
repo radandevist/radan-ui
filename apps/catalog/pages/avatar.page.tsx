@@ -51,14 +51,14 @@ const Robot = () => (
 
 /** The picture changes to another one: the old one must never show beside the initials. */
 const ChangingPicture = () => {
-	const [hue, setHue] = useState(20);
+	const [index, setIndex] = useState(1);
 	return (
 		<div className="flex items-center gap-3 text-sm" data-testid="changing-picture">
-			<Avatar name="Mia Dupont" src={picture(hue)} size="xl" />
+			<Avatar name="Mia Dupont" src={`/late-picture-${index}.svg`} size="xl" />
 			<button
 				type="button"
 				className="rounded-control border border-border px-3 py-1.5"
-				onClick={() => setHue((now) => (now + 90) % 360)}
+				onClick={() => setIndex((now) => (now === 1 ? 2 : 1))}
 			>
 				Change the picture
 			</button>

@@ -11,7 +11,7 @@ export const BadgeLabel = ({ title, className, children }: BadgeLabelProps) => (
 
 /** `Badge.Icon`: a 12 px glyph before the text. */
 export const BadgeIcon = ({ className, children }: BadgeIconProps) => (
-	<span aria-hidden className={cn(badgeIcon, className)}>
+	<span aria-hidden data-slot="badge-icon" className={cn(badgeIcon, className)}>
 		{children}
 	</span>
 );

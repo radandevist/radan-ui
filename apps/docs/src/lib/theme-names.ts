@@ -3,8 +3,28 @@ export const swatches = {
 	palette: ['yellow', 'yellow-ink', 'cyan', 'ink', 'paper'],
 	surfaces: ['background', 'card', 'popover', 'popover-surface', 'secondary', 'muted', 'border', 'field'],
 	text: ['foreground', 'foreground-secondary', 'muted-foreground'],
-	brand: ['primary', 'primary-foreground', 'accent', 'accent-foreground', 'destructive', 'destructive-surface'],
+	brand: [
+		'primary',
+		'primary-foreground',
+		'accent',
+		'accent-foreground',
+		'destructive',
+		'destructive-surface',
+		'primary-soft',
+		'primary-soft-foreground',
+	],
 	charts: ['chart-1', 'chart-2', 'chart-3', 'chart-4'],
+	avatars: [
+		'avatar-foreground',
+		'avatar-1',
+		'avatar-2',
+		'avatar-3',
+		'avatar-4',
+		'avatar-5',
+		'avatar-6',
+		'avatar-7',
+		'avatar-8',
+	],
 } as const;
 
 /** One status tone is three tokens: `status-<tone>-background`, `-foreground` and `-border`. */

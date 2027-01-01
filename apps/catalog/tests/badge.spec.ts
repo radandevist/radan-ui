@@ -87,6 +87,25 @@ test.describe('badge', () => {
 		);
 	});
 
+	test('a glyph inside the text (bare svg, own icon, fragment) stays on the text line: a 20 px pill, a 12 px glyph, 4 px before the text', async ({
+		page,
+	}) => {
+		await open(page);
+		const pills = page.getByTestId('glyphs').locator('[data-slot=badge]');
+		expect(await pills.count()).toBe(4);
+		for (let index = 0; index < 4; index += 1) {
+			const pill = pills.nth(index);
+			const label = pill.locator('> span.truncate');
+			expect(Math.round((await pill.boundingBox())!.height)).toBe(20);
+			expect(Math.round((await label.boundingBox())!.height)).toBe(16);
+			const glyph = label.locator('svg').first();
+			const [glyphBox, labelBox] = [await glyph.boundingBox(), await label.boundingBox()];
+			expect(Math.round(glyphBox!.width)).toBe(12);
+			expect(glyphBox!.y).toBeGreaterThanOrEqual(labelBox!.y - 0.5);
+			expect(glyphBox!.y + glyphBox!.height).toBeLessThanOrEqual(labelBox!.y + labelBox!.height + 0.5);
+		}
+	});
+
 	test('100 rows: the badge keeps its full width and the title is cut instead', async ({ page }) => {
 		await open(page);
 		const list = page.getByTestId('list-100');

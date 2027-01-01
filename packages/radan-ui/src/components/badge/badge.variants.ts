@@ -24,8 +24,13 @@ export const badgeTone = {
 	info: 'border-[var(--radan-ui-status-open-border)] bg-[var(--radan-ui-status-open-background)] text-[var(--radan-ui-status-open-foreground)]',
 } as const;
 
-export const badgeLabel = 'min-w-0 truncate';
-export const badgeIcon = 'flex shrink-0 [&>svg]:size-3';
+/**
+ * The cut text. A glyph inside it (a bare `<svg>`, the app's own icon, a fragment holding a `Badge.Icon`) stays on the text line,
+ * 12 px and 4 px before what follows, like a `Badge.Icon` outside the label.
+ */
+export const badgeLabel =
+	'min-w-0 truncate [&_svg]:inline-block [&_svg]:size-3 [&_svg]:align-middle [&>svg]:mr-1 [&>[data-slot=badge-icon]]:mr-1';
+export const badgeIcon = 'inline-flex shrink-0 align-middle [&>svg]:size-3';
 export const badgeDot = 'size-1.5 shrink-0 rounded-full bg-current';
 
 /** The skeleton's bone: the badge's silhouette. */

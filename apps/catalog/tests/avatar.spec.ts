@@ -90,9 +90,13 @@ test.describe('avatar', () => {
 		expect(await avatar.boundingBox()).toEqual(before);
 	});
 
-	test('changing the picture never paints the old picture beside the initials (every frame watched)', async ({
+	test('changing the picture (each one served late) never paints the old picture beside the initials', async ({
 		page,
 	}) => {
+		await page.route('**/late-picture-*.svg', async (route) => {
+			await new Promise((resolve) => setTimeout(resolve, 400));
+			await route.continue();
+		});
 		await open(page);
 		const box = page.getByTestId('changing-picture');
 		await expect(box.locator('img')).toHaveCount(1);
@@ -108,13 +112,14 @@ test.describe('avatar', () => {
 			};
 			watch();
 			root.querySelector('button')!.click();
-			await new Promise((resolve) => setTimeout(resolve, 600));
+			await new Promise((resolve) => setTimeout(resolve, 1200));
 			running = false;
 			return seen;
 		});
-		expect(frames.length).toBeGreaterThan(10);
+		expect(frames.length).toBeGreaterThan(30);
 		expect(frames.filter(Boolean)).toHaveLength(0);
 		await expect(box.locator('img')).toHaveCount(1);
+		expect(await box.locator('img').getAttribute('src')).toBe('/late-picture-2.svg');
 	});
 
 	test('the initials sit in the middle of the box, trimmed on the text', async ({ page }) => {

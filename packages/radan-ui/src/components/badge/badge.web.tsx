@@ -17,7 +17,9 @@ const isPart = (child: ReactNode) =>
 const BadgeRoot = ({ tone = 'neutral', className, children, ...rest }: BadgeProps & BadgeWebOnlyProps) => {
 	const all = Children.toArray(children);
 	const text = all.filter((child) => !isPart(child));
-	const at = all.findIndex((child) => !isPart(child));
+	// Spaces between parts (`<Badge.Dot /> <Badge.Label>`) are no text: no empty label.
+	const blank = text.every((child) => !isValidElement(child) && String(child).trim() === '');
+	const at = blank ? -1 : all.findIndex((child) => !isPart(child));
 	return (
 		<span data-slot="badge" data-tone={tone} {...rest} className={cn(badge, badgeTone[tone], className)}>
 			{all.map((child, index) => {

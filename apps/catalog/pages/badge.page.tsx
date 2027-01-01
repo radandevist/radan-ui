@@ -23,6 +23,13 @@ const Check = () => (
 	</svg>
 );
 
+/** The app's own icon component: it returns a `Badge.Icon`. */
+const MyIcon = () => (
+	<Badge.Icon>
+		<Check />
+	</Badge.Icon>
+);
+
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
 	<section className="mt-8">
 		<h2 className="mb-3 text-sm font-semibold text-muted-foreground">{title}</h2>
@@ -132,6 +139,29 @@ const BadgePage = () => (
 				</Badge>
 				<Badge tone="success">
 					<span>Paid</span> <span>in full</span> <span>on the 14th of next month</span>
+				</Badge>
+			</div>
+		</Section>
+		<Section title="A glyph inside the text: a bare svg, the app's own icon, a fragment with a Badge.Icon">
+			<div className="flex flex-wrap items-center gap-2" data-testid="glyphs">
+				<Badge tone="info">
+					<Check />
+					Bare svg
+				</Badge>
+				<Badge tone="warning">
+					<MyIcon />
+					Own icon
+				</Badge>
+				<Badge tone="success">
+					<>
+						<Badge.Icon>
+							<Check />
+						</Badge.Icon>
+						In a fragment
+					</>
+				</Badge>
+				<Badge tone="danger">
+					<Check /> 12
 				</Badge>
 			</div>
 		</Section>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
@@ -95,7 +95,7 @@ test('neighbouring text is ONE label, with the whole text in one title', () => {
 	expect(labels[0]!.textContent).toBe('12 members');
 });
 
-test('two equal pieces stay right after an update, with no key warning', () => {
+test('two equal pieces stay right after updates, with no key warning', () => {
 	const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 	const Counter = () => {
 		const [n, setN] = useState(3);
@@ -112,12 +112,21 @@ test('two equal pieces stay right after an update, with no key warning', () => {
 	};
 	render(<Counter />);
 	for (let step = 0; step < 3; step += 1) {
-		screen.getByText('more').click();
+		fireEvent.click(screen.getByText('more'));
+		expect(screen.getByTestId('b').textContent).toBe(`3 / ${3 + step + 1} / 3`);
 	}
-	return Promise.resolve().then(() => {
-		expect(error).not.toHaveBeenCalled();
-		error.mockRestore();
-	});
+	expect(error).not.toHaveBeenCalled();
+	error.mockRestore();
+});
+
+test('spaces between a dot and the text make no empty label', () => {
+	const { container } = render(
+		<Badge>
+			<Badge.Dot /> <Badge.Label>Paid</Badge.Label>
+		</Badge>,
+	);
+	expect([...container.querySelectorAll('[data-slot=badge] > span')].map((el) => el.textContent)).toEqual(['', 'Paid']);
+	expect(container.querySelectorAll('[title=""]')).toHaveLength(0);
 });
 
 test('text given as elements or a fragment is cut inside the pill too, not spilled', () => {
