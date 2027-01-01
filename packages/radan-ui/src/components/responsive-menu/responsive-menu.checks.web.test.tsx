@@ -378,3 +378,48 @@ test('dropdown: one press re-renders at most the pressed row and a few neighbour
 	expect(changed).toContain('row-42');
 	expect(changed.length).toBeLessThanOrEqual(3);
 });
+
+test.each(modes)('%s: an Option passes data-*, aria-* and id to its row, as an Item does', async (mode) => {
+	render(
+		<Menu>
+			<ResponsiveMenu.RadioGroup value="fr" onValueChange={() => {}}>
+				<ResponsiveMenu.Option value="fr" data-testid="lang-fr" aria-label="Le francais" id="lang-fr-row">
+					<ResponsiveMenu.Option.Label>Francais</ResponsiveMenu.Option.Label>
+				</ResponsiveMenu.Option>
+			</ResponsiveMenu.RadioGroup>
+		</Menu>,
+	);
+	await open(mode);
+	const row = screen.getByTestId('lang-fr');
+	expect(row.getAttribute('aria-label')).toBe('Le francais');
+	expect(row.id).toBe('lang-fr-row');
+});
+
+test('sheet: the arrows move the focus between the rows of a radio group', async () => {
+	render(<Language onValueChange={() => {}} />);
+	await open('sheet');
+	const fr = screen.getByRole('radio', { name: /Francais/, hidden: true });
+	const en = screen.getByRole('radio', { name: /English/, hidden: true });
+	fr.focus();
+	fireEvent.keyDown(fr, { key: 'ArrowDown' });
+	expect(document.activeElement).toBe(en);
+	fireEvent.keyDown(en, { key: 'ArrowDown' });
+	expect(document.activeElement).toBe(fr);
+	fireEvent.keyDown(fr, { key: 'ArrowUp' });
+	expect(document.activeElement).toBe(en);
+});
+
+test('sheet: a held Enter inside a field keeps typing (the repeat guard skips fields)', async () => {
+	render(
+		<Menu>
+			<input aria-label="Search" />
+			<ResponsiveMenu.CheckboxItem checked={false} onCheckedChange={() => {}}>
+				<ResponsiveMenu.Item.Label>Sent</ResponsiveMenu.Item.Label>
+			</ResponsiveMenu.CheckboxItem>
+		</Menu>,
+	);
+	await open('sheet');
+	const held = createEvent.keyDown(screen.getByLabelText('Search'), { key: ' ', repeat: true });
+	fireEvent(screen.getByLabelText('Search'), held);
+	expect(held.defaultPrevented).toBe(false);
+});

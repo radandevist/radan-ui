@@ -16,7 +16,7 @@ export const sheetSeparator = 'mx-4 my-1 h-px shrink-0 bg-border';
 
 /** One option row: 52 px in the sheet (touch), 32 px in the dropdown. The checked sheet row is ringed in the primary colour. */
 export const sheetOptionBox =
-	'flex h-13 w-full shrink-0 items-center gap-3.5 rounded-control px-4 text-left text-[15px]';
+	'flex h-13 w-full shrink-0 items-center gap-3.5 rounded-control px-4 text-start text-[15px]';
 export const sheetOptionChecked = 'ring-2 ring-primary ring-inset';
 export const dropdownOptionBox =
 	'relative flex h-8 cursor-default items-center gap-2 rounded-md py-0 pr-2 pl-8 text-sm outline-none select-none';
@@ -63,7 +63,7 @@ export const sheetNativeHeading = 'px-4 pt-3 pb-1 text-xs leading-[16px] text-mu
 export const checkboxItemGrid = 'grid-cols-[auto_minmax(0,1fr)_auto_auto]';
 /** The box of a checkbox item, in the last column, level with the label; it dims with a disabled row. */
 export const checkboxItemBox =
-	'col-start-4 row-span-2 row-start-1 ms-3 group-aria-disabled/item:opacity-50 group-data-highlighted/item:forced-colors:border-[HighlightText]';
+	'col-start-4 row-span-2 row-start-1 ms-3 group-aria-disabled/item:opacity-50 group-data-highlighted/item:forced-colors:border-[HighlightText] group-data-highlighted/item:forced-colors:data-checked:border-[HighlightText]';
 /** Native: the drawn tick of the box (two strokes of a turned L) in the primary's foreground. */
 export const checkboxNativeStroke =
 	'mb-[2px] h-[9px] w-[5px] rotate-45 border-r-2 border-b-2 border-primary-foreground';

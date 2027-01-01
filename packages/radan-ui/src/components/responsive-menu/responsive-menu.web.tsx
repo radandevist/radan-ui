@@ -43,6 +43,7 @@ import type {
 	ResponsiveMenuOptionLabelProps,
 	ResponsiveMenuOptionMetaProps,
 	ResponsiveMenuOptionProps,
+	ResponsiveMenuOptionWebOnlyProps,
 	ResponsiveMenuActionsProps,
 	ResponsiveMenuProps,
 	ResponsiveMenuSeparatorProps,
@@ -229,7 +230,7 @@ const ResponsiveMenuRoot = ({
 	};
 	// A held Enter repeats: it would open, act, reopen, act, or flicker a box. Only the first key press counts (in any menu).
 	const ignoreRepeat = (event: KeyboardEvent) => {
-		if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+		if (event.repeat && (event.key === 'Enter' || event.key === ' ') && !isTypingTarget(event.target)) {
 			event.preventDefault();
 			event.stopPropagation();
 		}
@@ -442,11 +443,18 @@ const ResponsiveMenuSeparator = ({ className }: ResponsiveMenuSeparatorProps) =>
  * One option. Its children are the parts you want: `Option.Icon`, `Option.Label`, `Option.Meta`. The checked one carries
  * a check (a ring in the sheet); a `disabled` one is dimmed and cannot be picked.
  */
-const ResponsiveMenuOption = ({ value, disabled, className, children }: ResponsiveMenuOptionProps) => {
+const ResponsiveMenuOption = ({
+	value,
+	disabled,
+	className,
+	children,
+	...rest
+}: ResponsiveMenuOptionProps & ResponsiveMenuOptionWebOnlyProps) => {
 	const menu = useMenu();
 	if (menu.mode === 'dropdown') {
 		return (
 			<Menu.RadioItem
+				{...rest}
 				value={value}
 				disabled={disabled}
 				closeOnClick
@@ -463,19 +471,26 @@ const ResponsiveMenuOption = ({ value, disabled, className, children }: Responsi
 		);
 	}
 	return (
-		<SheetOption value={value} disabled={disabled} className={className}>
+		<SheetOption {...rest} value={value} disabled={disabled} className={className}>
 			{children}
 		</SheetOption>
 	);
 };
 
-const SheetOption = ({ value, disabled, className, children }: ResponsiveMenuOptionProps) => {
+const SheetOption = ({
+	value,
+	disabled,
+	className,
+	children,
+	...rest
+}: ResponsiveMenuOptionProps & ResponsiveMenuOptionWebOnlyProps) => {
 	const menu = useMenu();
 	const radio = use(RadioContext);
 	const rise = useRiseGuard();
 	const checked = value === (radio ? radio.value : menu.value);
 	return (
 		<button
+			{...rest}
 			type="button"
 			data-slot="responsive-menu-option"
 			role={radio ? 'radio' : undefined}
@@ -532,6 +547,20 @@ const useRiseGuard = () => {
 	};
 };
 
+const moveAmongRadios = (event: KeyboardEvent<HTMLElement>) => {
+	const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+	if (step === undefined) {
+		return;
+	}
+	const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]:not(:disabled)')];
+	const at = rows.findIndex((row) => row === document.activeElement);
+	const next = rows[(at + step + rows.length) % rows.length];
+	if (next) {
+		event.preventDefault();
+		next.focus();
+	}
+};
+
 const RadioContext = createContext<{ value: string; onValueChange: (value: string) => void } | null>(null);
 
 /**
@@ -562,7 +591,8 @@ const ResponsiveMenuRadioGroup = ({
 					{children}
 				</Menu.RadioGroup>
 			) : (
-				<div role="radiogroup" aria-label={label}>
+				// A radio group promises the arrows: they move the focus between its rows (Tab also reaches each).
+				<div role="radiogroup" aria-label={label} onKeyDown={moveAmongRadios}>
 					{children}
 				</div>
 			)}
@@ -788,6 +818,7 @@ export type {
 	ResponsiveMenuCheckboxItemWebOnlyProps,
 	ResponsiveMenuRadioGroupProps,
 	ResponsiveMenuContentProps,
+	ResponsiveMenuOptionWebOnlyProps,
 	ResponsiveMenuOptionProps,
 	ResponsiveMenuActionsProps,
 	ResponsiveMenuGroupProps,

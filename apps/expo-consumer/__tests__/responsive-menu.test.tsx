@@ -400,6 +400,8 @@ test('RadioGroup: options are radios checked by value, a press on another change
 	expect(screen.getByRole('radio', { name: /English/ }).props.accessibilityState).toMatchObject({ checked: false });
 	await fireEvent.press(screen.getByRole('radio', { name: /English/ }));
 	expect(onLanguage.mock.calls).toEqual([['en']]);
+	jest.useRealTimers();
+});
 
 test('Item: a touch on a row while the sheet leaves (the rows slide) runs nothing', async () => {
 	jest.useFakeTimers();
@@ -413,5 +415,23 @@ test('Item: a touch on a row while the sheet leaves (the rows slide) runs nothin
 	await fireEvent.press(screen.getByTestId('item-csv'));
 	await jest.advanceTimersByTimeAsync(1000);
 	expect(onSelect).not.toHaveBeenCalled();
+	jest.useRealTimers();
+});
+
+test('CheckboxItem and Option of a RadioGroup: a touch while the sheet leaves changes nothing', async () => {
+	jest.useFakeTimers();
+	const onChecked = jest.fn();
+	const onLanguage = jest.fn();
+	await render(<Boxes onChecked={onChecked} onLanguage={onLanguage} />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
+	await jest.advanceTimersByTimeAsync(600);
+	await fireEvent.press(screen.getByRole('button', { name: 'Close', includeHiddenElements: true }));
+	await fireEvent(screen.getByTestId('box-sent'), 'pressIn');
+	await fireEvent.press(screen.getByTestId('box-sent'));
+	await fireEvent(screen.getByRole('radio', { name: /English/ }), 'pressIn');
+	await fireEvent.press(screen.getByRole('radio', { name: /English/ }));
+	await jest.advanceTimersByTimeAsync(1000);
+	expect(onChecked).not.toHaveBeenCalled();
+	expect(onLanguage).not.toHaveBeenCalled();
 	jest.useRealTimers();
 });

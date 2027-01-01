@@ -30,6 +30,7 @@ import type {
 	ResponsiveMenuOptionIconProps,
 	ResponsiveMenuOptionLabelProps,
 	ResponsiveMenuOptionMetaProps,
+	ResponsiveMenuOptionNativeOnlyProps,
 	ResponsiveMenuOptionProps,
 	ResponsiveMenuActionsProps,
 	ResponsiveMenuProps,
@@ -201,13 +202,22 @@ const Check = () => (
  * you want: `Option.Icon`, `Option.Label`, `Option.Meta`. The chosen one is ringed and checked; a `disabled` one is
  * dimmed and cannot be picked.
  */
-const ResponsiveMenuOption = ({ value, disabled = false, className, children }: ResponsiveMenuOptionProps) => {
+const ResponsiveMenuOption = ({
+	value,
+	disabled = false,
+	className,
+	children,
+	testID,
+	accessibilityLabel,
+}: ResponsiveMenuOptionProps & ResponsiveMenuOptionNativeOnlyProps) => {
 	const menu = useMenu();
 	const radio = use(RadioContext);
 	const checked = value === (radio ? radio.value : menu.value);
 	const rise = useRiseGuard();
 	return (
 		<Pressable
+			testID={testID}
+			accessibilityLabel={accessibilityLabel}
 			accessibilityRole={radio ? 'radio' : 'menuitem'}
 			accessibilityState={radio ? { checked, disabled } : { selected: checked, disabled }}
 			disabled={disabled}
@@ -359,7 +369,7 @@ const ItemBox = ({ checked, disabled }: { checked: boolean; disabled: boolean })
 	<View
 		accessibilityElementsHidden
 		importantForAccessibility="no-hide-descendants"
-		className={cn(checkbox, 'ms-3', checked && 'border-primary bg-primary', disabled && optionDisabled)}
+		className={cn(checkbox, checked && 'border-primary bg-primary', disabled && optionDisabled)}
 	>
 		{checked && <View className={checkboxNativeStroke} />}
 	</View>
@@ -473,6 +483,7 @@ export type {
 	ResponsiveMenuCheckboxItemProps,
 	ResponsiveMenuRadioGroupProps,
 	ResponsiveMenuContentProps,
+	ResponsiveMenuOptionNativeOnlyProps,
 	ResponsiveMenuOptionProps,
 	ResponsiveMenuActionsProps,
 	ResponsiveMenuGroupProps,

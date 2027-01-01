@@ -196,3 +196,36 @@ test('forced colours: the box of a row keeps a visible edge and tick', async ({ 
 	await expect(page.getByTestId('status-sent').locator('[data-slot=responsive-menu-checkbox] svg')).toHaveCount(1);
 	await expect(page.getByTestId('status-draft').locator('[data-slot=responsive-menu-checkbox] svg')).toHaveCount(0);
 });
+
+test('phone: rows take no press while the sheet leaves, for a radio row and a box', async ({ page }) => {
+	for (const gap of [30, 60, 100]) {
+		await open(page, phone);
+		await page.getByRole('button', { name: 'Statuts' }).click();
+		await page.waitForTimeout(600);
+		const at = async (name: RegExp) => {
+			const box = await page
+				.getByRole(name.source.includes('Fran') || name.source.includes('English') ? 'radio' : 'checkbox', { name })
+				.boundingBox();
+			return [(box?.x ?? 0) + 40, (box?.y ?? 0) + (box?.height ?? 0) / 2] as const;
+		};
+		const english = await at(/English/);
+		const french = await at(/Fran/);
+		// A double tap on a radio row: the second tap lands on the row that slid under the finger.
+		await page.mouse.click(...english);
+		await page.waitForTimeout(gap);
+		await page.mouse.click(...french);
+		await page.waitForTimeout(700);
+		expect(await text(page, 'picked'), `radio, gap ${gap} ms`).toContain('/ en');
+		// A tap just after the backdrop, where a box was.
+		await page.getByRole('button', { name: 'Statuts' }).click();
+		await page.waitForTimeout(600);
+		const draft = await at(/draft/);
+		const before = Number(await text(page, 'changes'));
+		await page.mouse.click(190, 60);
+		await page.waitForTimeout(gap);
+		await page.mouse.click(...draft);
+		await page.waitForTimeout(500);
+		expect(Number(await text(page, 'changes')), `box, gap ${gap} ms`).toBe(before);
+		await page.reload();
+	}
+});

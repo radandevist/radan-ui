@@ -142,11 +142,34 @@ export type ResponsiveMenuItemProps = ResponsiveMenuPartProps & {
 	disabled?: boolean;
 };
 
+/** The `aria-*` attributes a row takes (the menu sets `aria-checked` and `aria-disabled` itself, from `checked` and `disabled`: do not pass them). */
+type ResponsiveMenuRowAria = Omit<AriaAttributes, 'aria-checked' | 'aria-disabled'>;
+
+/**
+ * What only the web `ResponsiveMenu.Option` takes.
+ * @platform web
+ */
+export type ResponsiveMenuOptionWebOnlyProps = ResponsiveMenuRowAria & {
+	/** An id, for a test or a label. `data-*` attributes pass too. Handlers and `title` are not taken. */
+	id?: string;
+};
+
+/**
+ * What only the native `ResponsiveMenu.Option` takes.
+ * @platform native
+ */
+export type ResponsiveMenuOptionNativeOnlyProps = {
+	/** For tests. */
+	testID?: string;
+	/** The name a screen reader says, when `children` is not text. */
+	accessibilityLabel?: string;
+};
+
 /**
  * What only the web `ResponsiveMenu.Item` takes.
  * @platform web
  */
-export type ResponsiveMenuItemWebOnlyProps = AriaAttributes & {
+export type ResponsiveMenuItemWebOnlyProps = ResponsiveMenuRowAria & {
 	/** An id, for a test or a label. `data-*` attributes pass too. Handlers and `title` are not taken: use `onSelect`, and `Item.Description` for a reason. */
 	id?: string;
 	/** The element to draw instead of the button, for a link: `render={<a href="/users" />}` or your router's `<Link />`. It keeps middle click, ctrl click and the address in the status bar. */
@@ -170,7 +193,7 @@ export type ResponsiveMenuCheckboxItemProps = ResponsiveMenuPartProps & {
  * What only the web `ResponsiveMenu.CheckboxItem` takes.
  * @platform web
  */
-export type ResponsiveMenuCheckboxItemWebOnlyProps = AriaAttributes & {
+export type ResponsiveMenuCheckboxItemWebOnlyProps = ResponsiveMenuRowAria & {
 	/** An id, for a test or a label. `data-*` attributes pass too. Handlers and `title` are not taken: use `onCheckedChange`. */
 	id?: string;
 };
