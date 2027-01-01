@@ -1,4 +1,5 @@
 import { Avatar as Base } from '@base-ui/react/avatar';
+import { Children } from 'react';
 
 import { cn } from '../../lib/cn';
 import type { AvatarProps, AvatarWebOnlyProps } from './avatar.contract';
@@ -9,7 +10,7 @@ import {
 	avatar,
 	avatarImage,
 	avatarInitials,
-	avatarNeutral,
+	avatarInitialsText,
 	avatarKind,
 	avatarSize,
 	avatarTint,
@@ -28,28 +29,31 @@ const AvatarRoot = ({
 	className,
 	children,
 	...rest
-}: AvatarProps & AvatarWebOnlyProps) => (
-	<Base.Root
-		data-slot="avatar"
-		// Decoration unless it is given a name; then it is one image for a screen reader, whatever is inside.
-		{...(accessibilityLabel === undefined
-			? { 'aria-hidden': true }
-			: { role: 'img', 'aria-label': accessibilityLabel })}
-		{...rest}
-		className={cn(avatar, avatarSize[size], avatarKind[kind], className)}
-	>
-		{src ? <Base.Image src={src} alt="" className={avatarImage} /> : null}
-		<Base.Fallback
-			data-slot="avatar-fallback"
-			className={cn(
-				'flex size-full items-center justify-center',
-				children === undefined ? cn(avatarTint[paletteIndex(name) - 1], avatarInitials) : avatarNeutral,
-			)}
+}: AvatarProps & AvatarWebOnlyProps) => {
+	// null, false and nothing are no icon: the initials.
+	const icon = Children.toArray(children).length > 0;
+	return (
+		<Base.Root
+			data-slot="avatar"
+			// Decoration unless it is given a name; then it is one image for a screen reader, whatever is inside.
+			{...(!accessibilityLabel ? { 'aria-hidden': true } : { role: 'img', 'aria-label': accessibilityLabel })}
+			{...rest}
+			className={cn(avatar, avatarSize[size], avatarKind[kind], className)}
 		>
-			{children === undefined ? <span>{toInitials(name)}</span> : children}
-		</Base.Fallback>
-	</Base.Root>
-);
+			{/* `key`: a new picture is a new image, so the old one never shows beside the initials. */}
+			{src ? <Base.Image key={src} src={src} alt="" className={avatarImage} /> : null}
+			<Base.Fallback
+				data-slot="avatar-fallback"
+				className={cn(
+					'flex size-full items-center justify-center',
+					icon ? undefined : cn(avatarTint[paletteIndex(name) - 1], avatarInitials),
+				)}
+			>
+				{icon ? children : <span className={avatarInitialsText}>{toInitials(name)}</span>}
+			</Base.Fallback>
+		</Base.Root>
+	);
+};
 
 /** `Avatar` is the box; `.Icon` a glyph in place of the initials; `.Skeleton` its placeholder. */
 export const Avatar = Object.assign(AvatarRoot, { Icon: AvatarIcon, Skeleton: AvatarSkeleton });

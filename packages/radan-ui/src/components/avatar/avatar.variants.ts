@@ -27,15 +27,15 @@ export const avatarTint = [
 	'bg-[var(--radan-ui-avatar-8)]',
 ] as const;
 
-/** The initials: semibold, white in both themes, trimmed to the cap height so they sit in the middle of the box. */
-export const avatarInitials =
-	'font-semibold tracking-[0.01em] text-[color:var(--radan-ui-avatar-foreground)] leading-none [text-box:trim-both_cap_alphabetic]';
-
-/** Without a name to tint (an icon): the muted grey. */
-export const avatarNeutral = 'bg-muted-foreground text-[color:var(--radan-ui-avatar-foreground)]';
+/** The initials: semibold, white in both themes. */
+export const avatarInitials = 'font-semibold tracking-[0.01em] text-[color:var(--radan-ui-avatar-foreground)]';
+/** The text itself, trimmed to the cap height so it sits in the middle. `text-box` has no effect on a flex container: it goes on the inner span. */
+export const avatarInitialsText = 'leading-none [text-box:trim-both_cap_alphabetic]';
 
 export const avatarImage = 'size-full object-cover';
-export const avatarIcon = 'flex size-1/2 shrink-0 [&>svg]:size-full';
+/** The icon fills the box on the muted grey, its glyph half the size; a `className` with another `bg-` and `text-` recolours the tile. */
+export const avatarIcon =
+	'grid size-full place-items-center bg-muted-foreground text-[color:var(--radan-ui-avatar-foreground)] [&>svg]:size-1/2';
 
 /** The skeleton's bone: the avatar's silhouette, same box. */
 export const avatarSkeletonBone = 'shrink-0';

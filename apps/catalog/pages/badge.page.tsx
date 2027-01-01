@@ -1,8 +1,9 @@
 import { Badge, type BadgeTone } from '@radandevist/radan-ui/badge';
 
-const tones: BadgeTone[] = ['neutral', 'success', 'warning', 'danger', 'info'];
+const tones: BadgeTone[] = ['neutral', 'primary', 'success', 'warning', 'danger', 'info'];
 const words: Record<BadgeTone, string> = {
 	neutral: 'Draft',
+	primary: 'Full access',
 	success: 'Paid',
 	warning: 'Pending',
 	danger: 'Overdue',
@@ -117,6 +118,20 @@ const BadgePage = () => (
 				<Badge tone="danger">
 					<Badge.Dot />
 					Waiting for the supplier to confirm
+				</Badge>
+			</div>
+		</Section>
+		<Section title="Text joined from pieces, and elements, in a 10 rem parent: one label, cut inside the pill">
+			<div className="flex w-40 max-w-full flex-col items-start gap-2" data-testid="joined">
+				<Badge tone="info">{12} members of the design team today</Badge>
+				<Badge tone="warning">
+					<Badge.Dot />
+					<>
+						<b>Waiting</b> for the supplier to confirm today
+					</>
+				</Badge>
+				<Badge tone="success">
+					<span>Paid</span> <span>in full</span> <span>on the 14th of next month</span>
 				</Badge>
 			</div>
 		</Section>

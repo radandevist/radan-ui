@@ -31,7 +31,7 @@ afterEach(() => {
 test.each([
 	['Mia Dupont', 'MD', 2],
 	['Hugo Simon', 'HS', 6],
-	['Radan Andria', 'RA', 5],
+	['Elsa Moreau', 'EM', 5],
 	['Acme', 'A', 6],
 	['', '?', 1],
 	['a', 'A', 2],
@@ -127,8 +127,8 @@ test('children replace the initials with an icon on a neutral grey, hidden from 
 	);
 	expect(screen.queryByText('MD')).toBeNull();
 	const fallback = container.querySelector('[data-slot=avatar-fallback]')!;
-	expect(fallback.className).toContain('bg-muted-foreground');
 	expect(fallback.className).not.toMatch(/--radan-ui-avatar-\d/);
+	expect(fallback.querySelector('[aria-hidden=true]')!.className).toContain('bg-muted-foreground');
 	expect(fallback.querySelector('[aria-hidden=true]')).not.toBeNull();
 });
 
@@ -162,4 +162,72 @@ test('a list of 100: only the avatars with a picture load one, and a parent rend
 	expect(FakeImage.all).toHaveLength(50);
 	rerender(<List n={2} />);
 	expect(FakeImage.all).toHaveLength(50);
+});
+
+test('null, false or nothing as children still gives the initials, on the colour of the name', () => {
+	const { container } = render(
+		<>
+			<Avatar name="Mia Dupont">{null}</Avatar>
+			<Avatar name="Mia Dupont">{false}</Avatar>
+		</>,
+	);
+	expect(screen.getAllByText('MD')).toHaveLength(2);
+	for (const fallback of container.querySelectorAll('[data-slot=avatar-fallback]')) {
+		expect(fallback.className).toContain('--radan-ui-avatar-2');
+	}
+});
+
+test('an empty accessibilityLabel is no label: still hidden from screen readers', () => {
+	const { container } = render(<Avatar name="Mia Dupont" accessibilityLabel="" />);
+	expect(container.querySelector('[data-slot=avatar]')!.getAttribute('aria-hidden')).toBe('true');
+	expect(screen.queryByRole('img')).toBeNull();
+});
+
+test('a picture that changes never shows the old picture and the initials together', () => {
+	const load = (index: number) =>
+		act(() => {
+			const loader = FakeImage.all[index]!;
+			loader.complete = true;
+			loader.naturalWidth = 64;
+			loader.onload?.();
+		});
+	const { container, rerender } = render(<Avatar name="Mia Dupont" src="/a.png" />);
+	load(0);
+	expect(container.querySelector('img')!.getAttribute('src')).toBe('/a.png');
+	rerender(<Avatar name="Mia Dupont" src="/b.png" />);
+	const img = container.querySelector('img');
+	const initials = screen.queryByText('MD');
+	expect(img !== null && initials !== null).toBe(false);
+	load(FakeImage.all.length - 1);
+	expect(container.querySelector('img')!.getAttribute('src')).toBe('/b.png');
+	expect(screen.queryByText('MD')).toBeNull();
+});
+
+test('the initials are trimmed on the text itself, not on the flex box around it', () => {
+	const { container } = render(<Avatar name="Mia Dupont" />);
+	const fallback = container.querySelector('[data-slot=avatar-fallback]')!;
+	expect(fallback.className).not.toContain('text-box');
+	expect(screen.getByText('MD').className).toContain('text-box');
+});
+
+test('Avatar.Icon fills the box and takes the colour of its className', () => {
+	render(
+		<>
+			<Avatar name="a">
+				<Avatar.Icon>
+					<svg />
+				</Avatar.Icon>
+			</Avatar>
+			<Avatar name="b">
+				<Avatar.Icon className="bg-primary text-primary-foreground">
+					<svg />
+				</Avatar.Icon>
+			</Avatar>
+		</>,
+	);
+	const [plain, tinted] = [...document.querySelectorAll<HTMLElement>('[data-slot=avatar] [aria-hidden=true]')];
+	expect(plain!.className).toContain('bg-muted-foreground');
+	expect(plain!.className).toContain('size-full');
+	expect(tinted!.className).toContain('bg-primary');
+	expect(tinted!.className).not.toContain('bg-muted-foreground');
 });

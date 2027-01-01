@@ -1,11 +1,11 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 
-/** What a badge says about its subject: a plain note (`neutral`), a good state, a point to check, a problem, or an information. */
-export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+/** What a badge says about its subject: a plain note (`neutral`), a good state, a point to check, a problem, an information, or the brand's own emphasis (`primary`, for a special case such as « Full access »). */
+export type BadgeTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
 
 /**
  * A small pill of text that states a status (« Paid », « Overdue »). It is not a control: to press a pill, use `Chip`.
- * Plain text is cut with an ellipsis when the badge is narrower than it, and the full text stays in the `title`.
+ * Everything that is not a `Badge.Icon` or a `Badge.Dot` (text, numbers, elements) is joined into one label, cut with an ellipsis when the badge is narrower than it. When it is plain text, the full text is also in the `title`: a mouse is needed to read it, so keep the text short.
  */
 export type BadgeProps = {
 	/** The colour family. The text always says the same thing as the colour: never rely on the colour alone. */

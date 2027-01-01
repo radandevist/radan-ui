@@ -37,6 +37,9 @@ export const semantic: { light: Record<string, TokenValue>; dark: Record<string,
 		destructive: '#b91c1c',
 		'destructive-surface': '#fef2f2',
 		'status-success': '#157f3d',
+		// A soft primary: the fill and the text of a `primary` badge.
+		'primary-soft': '#fffbeb',
+		'primary-soft-foreground': '#733e0a',
 		'status-warning': '#b35309',
 		// The initials of an avatar are white on one of eight colours chosen from the name. The colours and the white are the
 		// same in light and dark (the first app's palette, each >= 4.5:1 with white): dark inherits them.
@@ -105,6 +108,8 @@ export const semantic: { light: Record<string, TokenValue>; dark: Record<string,
 		destructive: '#fca5a5',
 		'destructive-surface': '#450909',
 		'status-success': '#86efac',
+		'primary-soft': '#2a2400',
+		'primary-soft-foreground': '#fbbf24',
 		'status-warning': '#fdd34d',
 		// Dark = the ShopKartOS estimation sheet v3 mockup's colours (Tailwind 400, amber 500).
 		'chart-1': '#60a5fa',

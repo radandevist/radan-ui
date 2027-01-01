@@ -10,7 +10,7 @@ Put it before a name in a list, a table cell or a header. Give it the `name` and
 - **Person or organisation:** `kind="person"` (default) is round, `kind="organisation"` is a square with soft corners.
 - **Sizes:** `xs` (20 px), `sm` (28), `md` (32, default), `lg` (40) and `xl` (56).
 - **Picture:** while it loads, or if it fails, the initials show in the same box, so nothing moves. A broken link is never a broken icon.
-- **Icon:** put an `Avatar.Icon` inside for something that has no name (the system): the glyph goes on a neutral grey, not on a colour of a name.
+- **Icon:** put an `Avatar.Icon` inside for something that has no name (the system): the glyph goes on a neutral grey, not on a colour of a name. It fills the box, so a `className` (`bg-primary text-primary-foreground`) tints the tile. `null`, `false` or nothing inside keeps the initials, so `{isSystem ? <Avatar.Icon>…</Avatar.Icon> : null}` works.
 - **Screen readers:** an avatar is decoration, hidden from screen readers, because its name is written beside it. Alone (a menu button, a header), give it an `accessibilityLabel`.
 - **Lists:** it keeps no state of its own beyond Base UI's, and an avatar without a picture loads nothing. A row computes its initials and colour while it renders, so a list of 100 needs nothing more from you.
 

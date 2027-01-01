@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { useState } from 'react';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import { Badge } from './badge.web';
 
@@ -84,4 +85,71 @@ test('a badge is not a control: no button, no tab stop', () => {
 	render(<Badge>Paid</Badge>);
 	expect(screen.queryByRole('button')).toBeNull();
 	expect(screen.getByText('Paid').closest('[tabindex]')).toBeNull();
+});
+
+test('neighbouring text is ONE label, with the whole text in one title', () => {
+	const { container } = render(<Badge>{12} members</Badge>);
+	const labels = container.querySelectorAll('[data-slot=badge] > span');
+	expect(labels).toHaveLength(1);
+	expect(labels[0]!.getAttribute('title')).toBe('12 members');
+	expect(labels[0]!.textContent).toBe('12 members');
+});
+
+test('two equal pieces stay right after an update, with no key warning', () => {
+	const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+	const Counter = () => {
+		const [n, setN] = useState(3);
+		return (
+			<>
+				<button type="button" onClick={() => setN((now) => now + 1)}>
+					more
+				</button>
+				<Badge data-testid="b">
+					{3} / {n} / {3}
+				</Badge>
+			</>
+		);
+	};
+	render(<Counter />);
+	for (let step = 0; step < 3; step += 1) {
+		screen.getByText('more').click();
+	}
+	return Promise.resolve().then(() => {
+		expect(error).not.toHaveBeenCalled();
+		error.mockRestore();
+	});
+});
+
+test('text given as elements or a fragment is cut inside the pill too, not spilled', () => {
+	const { container } = render(
+		<Badge>
+			<Badge.Dot />
+			<>
+				<b>Waiting</b> for the supplier
+			</>
+		</Badge>,
+	);
+	const pill = container.querySelector('[data-slot=badge]')!;
+	const label = [...pill.children].find((child) => child.className.includes('truncate'))!;
+	expect(label.textContent).toBe('Waiting for the supplier');
+	expect(label.querySelector('b')).not.toBeNull();
+	expect(pill.querySelectorAll(':scope > b')).toHaveLength(0);
+});
+
+test('the primary tone exists, with its own look', () => {
+	const { container } = render(
+		<>
+			<Badge tone="primary">Full access</Badge>
+			<Badge>Other</Badge>
+		</>,
+	);
+	const [primary, neutral] = [...container.querySelectorAll<HTMLElement>('[data-slot=badge]')];
+	expect(primary!.dataset.tone).toBe('primary');
+	expect(primary!.className).toContain('border-primary');
+	expect(primary!.className).not.toBe(neutral!.className);
+});
+
+test('the status text can be selected and copied with its row', () => {
+	render(<Badge>Paid</Badge>);
+	expect(screen.getByText('Paid').closest('[data-slot=badge]')!.className).not.toContain('select-none');
 });

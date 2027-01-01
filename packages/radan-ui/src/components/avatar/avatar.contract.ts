@@ -6,7 +6,7 @@ export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 /**
  * Who or what a row is about: the picture when there is one, else the initials of `name` on a colour that is always the
  * same for the same name. A `person` is round, an `organisation` a square. Children replace the initials with an icon
- * (`Avatar.Icon`) on a neutral grey, for something that has no name (the system).
+ * (`Avatar.Icon`) on a neutral grey, or on the colour of its own `className`, for something that has no name (the system).
  *
  * It is decoration by default (hidden from screen readers): the name is usually written beside it. Alone, give it an
  * `accessibilityLabel`.
@@ -24,16 +24,16 @@ export type AvatarProps = {
 	accessibilityLabel?: string;
 	/** Extra classes, for the layout. */
 	className?: string;
-	/** An `Avatar.Icon`, in place of the initials. */
+	/** An `Avatar.Icon`, in place of the initials. Nothing, `null` or `false` keeps the initials. */
 	children?: ReactNode;
 };
 
 /** What only the web avatar takes, on top of every prop of a `<span>`. @platform web */
 export type AvatarWebOnlyProps = Omit<ComponentPropsWithoutRef<'span'>, keyof AvatarProps>;
 
-/** A glyph in place of the initials, half the size of the avatar. */
+/** A glyph in place of the initials: it fills the box on a neutral grey, its glyph half the size. Give it a `className` with another `bg-` and `text-` colour to tint the tile. */
 export type AvatarIconProps = {
-	/** Extra classes. */
+	/** Extra classes, for the colour of the tile. */
 	className?: string;
 	/** The glyph: an `<svg>`. */
 	children: ReactNode;

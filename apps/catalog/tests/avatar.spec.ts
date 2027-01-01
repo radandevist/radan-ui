@@ -26,7 +26,7 @@ const palette = [
 	['Mia Dupont', 'rgb(109, 40, 217)'],
 	['Fanja', 'rgb(190, 24, 93)'],
 	['Zo', 'rgb(190, 18, 60)'],
-	['Radan Andria', 'rgb(194, 65, 12)'],
+	['Elsa Moreau', 'rgb(194, 65, 12)'],
 	['Hugo Simon', 'rgb(3, 105, 161)'],
 	['Soa', 'rgb(14, 116, 144)'],
 	['Mamy', 'rgb(162, 28, 175)'],
@@ -88,6 +88,52 @@ test.describe('avatar', () => {
 		await page.getByRole('button', { name: 'Remove the picture' }).click();
 		await expect(avatar.locator('img')).toHaveCount(0);
 		expect(await avatar.boundingBox()).toEqual(before);
+	});
+
+	test('changing the picture never paints the old picture beside the initials (every frame watched)', async ({
+		page,
+	}) => {
+		await open(page);
+		const box = page.getByTestId('changing-picture');
+		await expect(box.locator('img')).toHaveCount(1);
+		const frames = await box.evaluate(async (root) => {
+			const avatar = root.querySelector('[data-slot=avatar]')!;
+			const seen: boolean[] = [];
+			let running = true;
+			const watch = () => {
+				seen.push(avatar.querySelector('img') !== null && avatar.querySelector('[data-slot=avatar-fallback]') !== null);
+				if (running) {
+					requestAnimationFrame(watch);
+				}
+			};
+			watch();
+			root.querySelector('button')!.click();
+			await new Promise((resolve) => setTimeout(resolve, 600));
+			running = false;
+			return seen;
+		});
+		expect(frames.length).toBeGreaterThan(10);
+		expect(frames.filter(Boolean)).toHaveLength(0);
+		await expect(box.locator('img')).toHaveCount(1);
+	});
+
+	test('the initials sit in the middle of the box, trimmed on the text', async ({ page }) => {
+		await open(page);
+		const text = page
+			.locator('section', { hasText: 'Sizes:' })
+			.locator('[data-slot=avatar]')
+			.nth(4)
+			.locator('span span');
+		expect(await text.evaluate((el) => getComputedStyle(el).getPropertyValue('text-box-trim'))).toBe('trim-both');
+	});
+
+	test('an icon tile takes the colour of its className and keeps the whole box', async ({ page }) => {
+		await open(page);
+		const tile = page.locator('section', { hasText: 'Picture, broken picture' }).locator('[data-slot=avatar]').nth(5);
+		const icon = tile.locator('[aria-hidden=true]');
+		expect(await icon.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgb(100, 100, 108)');
+		const [outer, inner] = [await tile.boundingBox(), await icon.boundingBox()];
+		expect(inner!.width).toBe(outer!.width);
 	});
 
 	test('a broken picture leaves the initials in a box of the same size', async ({ page }) => {

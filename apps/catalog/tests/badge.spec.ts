@@ -68,6 +68,25 @@ test.describe('badge', () => {
 		expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 	});
 
+	test('text given as pieces or elements is one label, cut inside the pill, nothing painted outside it', async ({
+		page,
+	}) => {
+		await open(page);
+		const pills = page.getByTestId('joined').locator('[data-slot=badge]');
+		expect(await pills.count()).toBe(3);
+		for (let index = 0; index < 3; index += 1) {
+			const pill = pills.nth(index);
+			const label = pill.locator('> span.truncate');
+			await expect(label).toHaveCount(1);
+			const [pillBox, labelBox] = [await pill.boundingBox(), await label.boundingBox()];
+			expect(labelBox!.x + labelBox!.width).toBeLessThanOrEqual(pillBox!.x + pillBox!.width + 0.5);
+			expect(await label.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+		}
+		expect(await pills.first().locator('> span.truncate').getAttribute('title')).toBe(
+			'12 members of the design team today',
+		);
+	});
+
 	test('100 rows: the badge keeps its full width and the title is cut instead', async ({ page }) => {
 		await open(page);
 		const list = page.getByTestId('list-100');

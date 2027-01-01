@@ -10,7 +10,7 @@ const picture = (hue: number) =>
 	)}`;
 
 // One name for each of the eight colours, in the order of the first app's palette.
-const palette = ['Tiana', 'Mia Dupont', 'Fanja', 'Zo', 'Radan Andria', 'Hugo Simon', 'Soa', 'Mamy'];
+const palette = ['Tiana', 'Mia Dupont', 'Fanja', 'Zo', 'Elsa Moreau', 'Hugo Simon', 'Soa', 'Mamy'];
 
 const texts: [string, string][] = [
 	['One letter', 'Acme'],
@@ -48,6 +48,23 @@ const Robot = () => (
 		<path d="M12 4v4M9 13h.01M15 13h.01M9 17h6" />
 	</svg>
 );
+
+/** The picture changes to another one: the old one must never show beside the initials. */
+const ChangingPicture = () => {
+	const [hue, setHue] = useState(20);
+	return (
+		<div className="flex items-center gap-3 text-sm" data-testid="changing-picture">
+			<Avatar name="Mia Dupont" src={picture(hue)} size="xl" />
+			<button
+				type="button"
+				className="rounded-control border border-border px-3 py-1.5"
+				onClick={() => setHue((now) => (now + 90) % 360)}
+			>
+				Change the picture
+			</button>
+		</div>
+	);
+};
 
 /** The picture arrives late: the initials hold the place, then the picture replaces them, and nothing moves. */
 const SlowPicture = () => {
@@ -131,7 +148,14 @@ const AvatarPage = () => (
 						<Robot />
 					</Avatar.Icon>
 				</Avatar>
+				<Avatar name="Invitation" size="sm">
+					<Avatar.Icon className="bg-primary text-primary-foreground">
+						<Robot />
+					</Avatar.Icon>
+				</Avatar>
+				<Avatar name="Nobody">{null}</Avatar>
 				<SlowPicture />
+				<ChangingPicture />
 			</div>
 		</Section>
 		<Section title="Names">
