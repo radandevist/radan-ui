@@ -115,12 +115,13 @@ const Check = ({ className }: { className?: string }) => (
 const useSurface = (set: (open: boolean) => void) => {
 	// Set by the first press of an opening, cleared when the menu opens again.
 	const spent = useRef(false);
-	const openedAt = useRef(-Infinity);
+	const openedAt = useRef(Infinity);
 	const setOpen = useCallback(
 		(next: boolean) => {
+			// A closed sheet counts as rising: while it leaves, its rows slide under the finger and take no pointer press.
+			openedAt.current = next ? performance.now() : Infinity;
 			if (next) {
 				spent.current = false;
-				openedAt.current = performance.now();
 			}
 			set(next);
 		},

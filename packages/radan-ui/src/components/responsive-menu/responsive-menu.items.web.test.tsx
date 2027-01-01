@@ -535,3 +535,30 @@ test('sheet: type-ahead goes to the first match, repeated letters cycle, and a f
 	fireEvent.keyDown(field, { key: 'o' });
 	expect(document.activeElement).toBe(field);
 });
+
+test('sheet: a pointer press on another option while the sheet leaves picks nothing more', async () => {
+	const onPick = vi.fn<(value: string) => void>();
+	render(
+		<ResponsiveMenu value="a" onChange={onPick}>
+			<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
+			<ResponsiveMenu.Content title="Pick">
+				<ResponsiveMenu.Option value="b">
+					<ResponsiveMenu.Option.Label>Bee</ResponsiveMenu.Option.Label>
+				</ResponsiveMenu.Option>
+				<ResponsiveMenu.Option value="c">
+					<ResponsiveMenu.Option.Label>Cee</ResponsiveMenu.Option.Label>
+				</ResponsiveMenu.Option>
+			</ResponsiveMenu.Content>
+		</ResponsiveMenu>,
+	);
+	await open('sheet');
+	await new Promise((resolve) => setTimeout(resolve, 400));
+	const bee = screen.getByRole('button', { name: /Bee/ });
+	const cee = screen.getByRole('button', { name: /Cee/ });
+	pointerDown(bee);
+	fireEvent.click(bee, { detail: 1 });
+	// The sheet is leaving: the second press lands on another row.
+	pointerDown(cee);
+	fireEvent.click(cee, { detail: 1 });
+	expect(onPick.mock.calls).toEqual([['b']]);
+});

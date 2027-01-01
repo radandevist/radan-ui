@@ -388,6 +388,44 @@ test('computer: a held Enter on the trigger opens once and runs nothing by itsel
 	await expect(surface(page)).toHaveCount(1);
 });
 
+test('phone: a tap on another row while the sheet leaves (the rows slide) picks nothing more, for an option', async ({
+	page,
+}) => {
+	for (const gap of [30, 60, 100]) {
+		await open(page, phone);
+		const trigger = page.getByRole('button', { name: 'Bateau' }).first();
+		await trigger.click();
+		await page.waitForTimeout(600);
+		const rows = page.getByRole('button', { name: /Avion (standard|express)/ });
+		const first = await rows.nth(1).boundingBox();
+		const above = await rows.nth(0).boundingBox();
+		const at = (box: typeof first) =>
+			[(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2] as const;
+		await page.mouse.click(...at(first));
+		await page.waitForTimeout(gap);
+		// The row above has slid under the finger: a press there must not pick it.
+		await page.mouse.click(...at(above));
+		await page.waitForTimeout(700);
+		await expect(page.getByRole('button', { name: /Avion express/ }).first(), `gap ${gap} ms`).toBeVisible();
+		await page.reload();
+	}
+});
+
+test('phone: a tap on a row soon after the backdrop closed the sheet runs nothing', async ({ page }) => {
+	for (const gap of [30, 60, 100]) {
+		await open(page, phone);
+		await page.getByRole('button', { name: 'Actions du bas' }).click();
+		await page.waitForTimeout(600);
+		const row = await page.getByRole('button', { name: /Supprimer/ }).boundingBox();
+		await page.mouse.click(190, 60);
+		await page.waitForTimeout(gap);
+		await page.mouse.click((row?.x ?? 0) + 40, (row?.y ?? 0) + (row?.height ?? 0) / 2);
+		await page.waitForTimeout(700);
+		expect(await log(page), `gap ${gap} ms`).toBe('');
+		await page.reload();
+	}
+});
+
 test('computer: press an item, press the trigger during the fade, then Escape: the action ran at once, once', async ({
 	page,
 }) => {

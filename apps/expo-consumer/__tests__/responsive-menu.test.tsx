@@ -400,5 +400,18 @@ test('RadioGroup: options are radios checked by value, a press on another change
 	expect(screen.getByRole('radio', { name: /English/ }).props.accessibilityState).toMatchObject({ checked: false });
 	await fireEvent.press(screen.getByRole('radio', { name: /English/ }));
 	expect(onLanguage.mock.calls).toEqual([['en']]);
+
+test('Item: a touch on a row while the sheet leaves (the rows slide) runs nothing', async () => {
+	jest.useFakeTimers();
+	const onSelect = jest.fn();
+	await render(<Actions onSelect={onSelect} />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
+	await jest.advanceTimersByTimeAsync(600);
+	// The backdrop closes the sheet; its exit has not played yet, the row is still there under the finger.
+	await fireEvent.press(screen.getByRole('button', { name: 'Close', includeHiddenElements: true }));
+	await fireEvent(screen.getByTestId('item-csv'), 'pressIn');
+	await fireEvent.press(screen.getByTestId('item-csv'));
+	await jest.advanceTimersByTimeAsync(1000);
+	expect(onSelect).not.toHaveBeenCalled();
 	jest.useRealTimers();
 });

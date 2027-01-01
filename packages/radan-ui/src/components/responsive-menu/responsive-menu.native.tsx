@@ -73,12 +73,13 @@ const ResponsiveMenuRoot = ({
 	const [open, setOpen] = useState(false);
 	// Set by the first press of an opening, cleared when the sheet opens again.
 	const spent = useRef(false);
-	const openedAt = useRef(0);
+	const openedAt = useRef(Infinity);
 	const set = (next: boolean) => {
 		if (next) {
 			spent.current = false;
-			openedAt.current = Date.now();
 		}
+		// A closed sheet counts as rising: while it leaves, its rows slide under the finger and take no touch.
+		openedAt.current = next ? Date.now() : Infinity;
 		setOpen(next);
 	};
 	return (
