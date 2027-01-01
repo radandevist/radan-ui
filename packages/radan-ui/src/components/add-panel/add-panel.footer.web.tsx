@@ -96,8 +96,8 @@ export const AddPanelConfirm = ({
 				onOpenChangeComplete={(open) => open || store.finishSave()}
 			>
 				<AlertDialog.Content>
-					<AlertDialog.Title>{title(count)}</AlertDialog.Title>
-					<AlertDialog.Description>{description(count)}</AlertDialog.Description>
+					<AlertDialog.Title>{title(count, choices)}</AlertDialog.Title>
+					<AlertDialog.Description>{description(count, choices)}</AlertDialog.Description>
 					<AlertDialog.Body className={count > 4 ? undefined : 'border-transparent'}>
 						<ul className="grid grid-cols-1 gap-2.5">
 							{choices.map((item) => (
