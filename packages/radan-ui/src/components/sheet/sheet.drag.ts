@@ -79,6 +79,7 @@ export const clearSurface = (popup: HTMLElement | null, backdrop: HTMLElement | 
 		el?.style.removeProperty('transition');
 		el?.style.removeProperty('translate');
 		el?.style.removeProperty('opacity');
+		el?.style.removeProperty('pointer-events');
 	}
 };
 
@@ -118,6 +119,10 @@ export const useSheetDrag = (onDismiss: () => void | boolean, axis: DragAxis = '
 		// Reduced motion: no inline slide or snap, the surface just goes (or stays).
 		const still = reduced();
 		if (!cancelled && shouldDismiss(d.distance, d.size, speedAt(d, t))) {
+			// It is leaving, and its controls slide under the finger: they take no press until it is gone or comes back.
+			if (popupRef.current) {
+				popupRef.current.style.pointerEvents = 'none';
+			}
 			paint(d.size, still ? 'none' : `translate ${EXIT_MS}ms cubic-bezier(0.4,0,1,1)`);
 			// `onDismiss` answering `false` means the surface stays open (a question to ask first): it comes back.
 			after(EXIT_MS, () => {

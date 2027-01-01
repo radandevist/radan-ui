@@ -317,6 +317,53 @@ describe.each([
 	});
 });
 
+const Swiped = ({ refuse, onOpenChange }: { refuse: boolean; onOpenChange: (open: boolean) => void }) => {
+	const [open, setOpen] = useState(true);
+	return (
+		<Sheet
+			open={open}
+			onOpenChange={(next) => {
+				onOpenChange(next);
+				if (refuse) {
+					// A question to ask first: the surface stays.
+					return false;
+				}
+				setOpen(next);
+			}}
+		>
+			<Sheet.Content title="Filters">
+				<button type="button">Apply</button>
+			</Sheet.Content>
+		</Sheet>
+	);
+};
+
+test.each([false, true])(
+	'a swipe that dismisses takes the presses away while it slides; refused: %s',
+	async (refuse) => {
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		render(<Swiped refuse={refuse} onOpenChange={() => {}} />);
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(1000);
+		const popup = await screen.findByRole('dialog');
+		// SAFETY: that first child is a div.
+		const grab = popup.firstElementChild as HTMLElement;
+		grab.setPointerCapture = () => {};
+		const pointer = { pointerId: 1, isPrimary: true, button: 0, clientX: 100 };
+		fireAt(grab, 'pointerDown', { ...pointer, clientY: 0 }, 0);
+		fireAt(grab, 'pointerMove', { ...pointer, clientY: 20 }, 10);
+		fireAt(grab, 'pointerMove', { ...pointer, clientY: 60 }, 30);
+		fireAt(grab, 'pointerUp', { ...pointer, clientY: 60 }, 31);
+		// While it slides out, its controls take no press.
+		expect(popup.style.pointerEvents).toBe('none');
+		await new Promise((resolve) => setTimeout(resolve, 450));
+		// Refused: the owner kept it open, it is back and takes presses again. Accepted: it is leaving for good.
+		expect(popup.style.pointerEvents).toBe(refuse ? '' : 'none');
+		expect(popup.style.translate === '').toBe(refuse);
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	},
+);
+
 test('the speed: none for a move 1 ms after the last, none once stale, the distance still counts after a pause', () => {
 	const d = { last: 0, lastT: 0, velocity: 0 };
 	trackSpeed(d, 40, 1);
