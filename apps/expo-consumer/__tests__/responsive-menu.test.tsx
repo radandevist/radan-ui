@@ -319,3 +319,18 @@ test('Item: a touch that began while the sheet rose (the second tap of a double 
 	expect(onSelect).toHaveBeenCalledTimes(1);
 	jest.useRealTimers();
 });
+
+test('Item: a touch on a row while the sheet leaves (the rows slide) runs nothing', async () => {
+	jest.useFakeTimers();
+	const onSelect = jest.fn();
+	await render(<Actions onSelect={onSelect} />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
+	await jest.advanceTimersByTimeAsync(600);
+	// The backdrop closes the sheet; its exit has not played yet, the row is still there under the finger.
+	await fireEvent.press(screen.getByRole('button', { name: 'Close', includeHiddenElements: true }));
+	await fireEvent(screen.getByTestId('item-csv'), 'pressIn');
+	await fireEvent.press(screen.getByTestId('item-csv'));
+	await jest.advanceTimersByTimeAsync(1000);
+	expect(onSelect).not.toHaveBeenCalled();
+	jest.useRealTimers();
+});
