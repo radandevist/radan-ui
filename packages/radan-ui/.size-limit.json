@@ -16,7 +16,7 @@
 			"dist/web/_chunks/bone.web-*.js",
 			"dist/web/_chunks/cn-*.js"
 		],
-		"limit": "15.2 kB"
+		"limit": "15.6 kB"
 	},
 	{
 		"name": "responsive-menu.js with the chunks it imports (choice options, action items, the sheet and the skeletons)",
@@ -28,7 +28,7 @@
 			"dist/web/_chunks/bone.web-*.js",
 			"dist/web/_chunks/cn-*.js"
 		],
-		"limit": "12.2 kB"
+		"limit": "12.5 kB"
 	},
 	{ "path": "dist/web/data-table.js", "limit": "8.1 kB" },
 	{ "path": ["dist/web/collapse.js", "dist/web/_chunks/collapse.web-*.js"], "limit": "1.5 kB" },

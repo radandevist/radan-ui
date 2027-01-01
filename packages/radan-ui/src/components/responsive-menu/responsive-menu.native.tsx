@@ -13,7 +13,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
 import { Sheet, type SheetTriggerNativeProps } from '../sheet/sheet.native';
-import { MenuContext, useMenu } from './responsive-menu.context';
+import { MenuContext, RISE_MS, useMenu } from './responsive-menu.context';
 import type {
 	ResponsiveMenuContentProps,
 	ResponsiveMenuGroupProps,
@@ -100,7 +100,7 @@ const ResponsiveMenuRoot = ({
 					set(false);
 					setTimeout(() => action?.(), 350);
 				},
-				rising: () => Date.now() - openedAt.current < RISE_MS,
+				rising: (at) => at - openedAt.current < RISE_MS,
 				align,
 			}}
 		>
@@ -116,13 +116,12 @@ const ResponsiveMenuRoot = ({
  * screen: the row that rose under the finger must not take it. One rule for `Item` and `Option` (a press with no touch
  * start, a screen reader's activation, always counts).
  */
-const RISE_MS = 350;
 const useRiseGuard = () => {
 	const menu = useMenu();
 	const early = useRef(false);
 	return {
 		onPressIn: () => {
-			early.current = menu.rising?.() ?? false;
+			early.current = menu.rising?.(Date.now()) ?? false;
 		},
 		ignore: () => {
 			const was = early.current;

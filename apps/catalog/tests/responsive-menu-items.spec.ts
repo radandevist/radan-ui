@@ -326,6 +326,45 @@ test('phone: the second tap of a double tap on a trigger at the bottom never pre
 	}
 });
 
+test('phone, reduced motion: the second tap of a double tap is ignored too, up to 300 ms', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	for (const gap of [150, 220, 300]) {
+		await open(page, phone);
+		const trigger = page.getByRole('button', { name: 'Actions du bas' });
+		const box = await trigger.boundingBox();
+		const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+		const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+		await trigger.click();
+		await page.waitForTimeout(gap);
+		await page.mouse.click(x, y);
+		await page.waitForTimeout(700);
+		expect(await log(page), `gap ${gap} ms`).toBe('');
+		await page.reload();
+	}
+});
+
+test('phone: a tap on a row soon after a short drag of the sheet (it snaps back) is accepted', async ({ page }) => {
+	await open(page, phone);
+	await page.getByRole('button', { name: 'Actions du bas' }).click();
+	await page.waitForTimeout(700);
+	const title = await page
+		.locator('[data-slot=responsive-menu-content]')
+		.getByText('Actions du bas')
+		.last()
+		.boundingBox();
+	const x = (title?.x ?? 0) + 20;
+	const y = (title?.y ?? 0) + 5;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x, y + 20, { steps: 4 });
+	await page.mouse.move(x, y + 40, { steps: 4 });
+	await page.mouse.up();
+	await page.waitForTimeout(150);
+	await page.getByRole('button', { name: /Exporter/ }).click();
+	await page.waitForTimeout(400);
+	expect(await log(page)).toBe('bar-export;');
+});
+
 test('phone: a keyboard or screen reader click on an item works at once, with no pointer', async ({ page }) => {
 	await open(page, phone);
 	await page.getByRole('button', { name: 'Actions du bas' }).click();

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
@@ -459,37 +459,46 @@ test('trigger: a held Enter (key repeat) is swallowed before it can open again',
 	expect(onKey).not.toHaveBeenCalled();
 });
 
-test('sheet: a pointer press that began while the sheet rose is ignored, a keyboard click never is', async () => {
-	const onSelect = vi.fn<() => void>();
+// jsdom stamps events with the wall clock; a browser stamps them on the `performance.now()` clock the menu reads.
+const pointerDown = (target: Element) => {
+	const event = createEvent.pointerDown(target);
+	Object.defineProperty(event, 'timeStamp', { value: performance.now() });
+	fireEvent(target, event);
+};
+
+const Pick = ({ onPick }: { onPick: (value: string) => void }) => (
+	<ResponsiveMenu value="a" onChange={onPick}>
+		<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
+		<ResponsiveMenu.Content title="Pick">
+			<ResponsiveMenu.Option value="b">
+				<ResponsiveMenu.Option.Label>Bee</ResponsiveMenu.Option.Label>
+			</ResponsiveMenu.Option>
+		</ResponsiveMenu.Content>
+	</ResponsiveMenu>
+);
+
+test('sheet: a pointer press that began less than 350 ms after the opening is ignored, a later one counts', async () => {
 	const onPick = vi.fn<(value: string) => void>();
-	render(
-		<ResponsiveMenu value="a" onChange={onPick}>
-			<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
-			<ResponsiveMenu.Content title="Pick">
-				<ResponsiveMenu.Option value="b">
-					<ResponsiveMenu.Option.Label>Bee</ResponsiveMenu.Option.Label>
-				</ResponsiveMenu.Option>
-			</ResponsiveMenu.Content>
-		</ResponsiveMenu>,
-	);
-	const dialog = await open('sheet');
-	let rising = true;
-	Object.defineProperty(dialog, 'getAnimations', {
-		value: () => (rising ? [{ playState: 'running' }] : []),
-		configurable: true,
-	});
+	render(<Pick onPick={onPick} />);
+	await open('sheet');
 	const bee = screen.getByRole('button', { name: /Bee/ });
-	fireEvent.pointerDown(bee);
+	pointerDown(bee);
 	fireEvent.click(bee, { detail: 1 });
 	expect(onPick).not.toHaveBeenCalled();
-	// A keyboard or screen reader click has no pointer: it works at once.
+	await new Promise((resolve) => setTimeout(resolve, 400));
+	pointerDown(bee);
+	fireEvent.click(bee, { detail: 1 });
+	expect(onPick).toHaveBeenCalledTimes(1);
+});
+
+test('sheet: a keyboard or screen reader click works at once, with no pointer', async () => {
+	const onPick = vi.fn<(value: string) => void>();
+	render(<Pick onPick={onPick} />);
+	await open('sheet');
+	const bee = screen.getByRole('button', { name: /Bee/ });
+	pointerDown(bee);
 	fireEvent.click(bee, { detail: 0 });
 	expect(onPick).toHaveBeenCalledTimes(1);
-	rising = false;
-	fireEvent.pointerDown(bee);
-	fireEvent.click(bee, { detail: 1 });
-	expect(onPick).toHaveBeenCalledTimes(2);
-	expect(onSelect).not.toHaveBeenCalled();
 });
 
 const typeAhead = (target: Element, text: string) => {

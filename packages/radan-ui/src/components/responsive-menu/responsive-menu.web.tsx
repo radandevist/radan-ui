@@ -22,7 +22,7 @@ import {
 
 import { cn } from '../../lib/cn';
 import { Sheet } from '../sheet/sheet.web';
-import { MenuContext, useMenu } from './responsive-menu.context';
+import { MenuContext, RISE_MS, useMenu } from './responsive-menu.context';
 import type {
 	ResponsiveMenuContentProps,
 	ResponsiveMenuGroupProps,
@@ -107,10 +107,12 @@ const Check = ({ className }: { className?: string }) => (
 const useSurface = (set: (open: boolean) => void) => {
 	// Set by the first press of an opening, cleared when the menu opens again.
 	const spent = useRef(false);
+	const openedAt = useRef(-Infinity);
 	const setOpen = useCallback(
 		(next: boolean) => {
 			if (next) {
 				spent.current = false;
+				openedAt.current = performance.now();
 			}
 			set(next);
 		},
@@ -124,7 +126,7 @@ const useSurface = (set: (open: boolean) => void) => {
 		setOpen(false);
 		setTimeout(() => action?.(), 0);
 	};
-	return { setOpen, run };
+	return { setOpen, run, rising: (at: number) => at - openedAt.current < RISE_MS };
 };
 
 /**
@@ -220,6 +222,7 @@ const ResponsiveMenuRoot = ({
 						},
 						close: () => sheet.setOpen(false),
 						run: sheet.run,
+						rising: sheet.rising,
 						align,
 					}}
 				>
@@ -473,20 +476,16 @@ const SheetOption = ({ value, disabled, className, children }: ResponsiveMenuOpt
 
 /**
  * The sheet rises under the finger that opened it: the second tap of a double tap on a trigger at the bottom of a phone
- * lands on the row that rose there. A pointer press that began while the sheet was still rising (its transition is
- * running) is therefore not a choice: its click is ignored. A click with no pointer (`detail === 0`: the keyboard, a
+ * lands on the row that rose there. A pointer press that began less than `RISE_MS` after the opening is therefore not a choice: its click is ignored. A click with no pointer (`detail === 0`: the keyboard, a
  * screen reader) is never ignored, and neither is a press that began once the sheet stood still. One rule, used by
  * `Item` and `Option` in the sheet.
  */
 const useRiseGuard = () => {
+	const { rising } = useMenu();
 	const began = useRef(false);
 	return {
 		onPointerDown: (event: PointerEvent<HTMLElement>) => {
-			const popup = event.currentTarget.closest('[data-slot=responsive-menu-content]');
-			began.current =
-				popup !== null &&
-				(popup.hasAttribute('data-starting-style') ||
-					(popup.getAnimations?.().some((animation) => animation.playState === 'running') ?? false));
+			began.current = rising?.(event.timeStamp) ?? false;
 		},
 		ignore: (event: MouseEvent<HTMLElement>) => {
 			const early = began.current && event.detail > 0;

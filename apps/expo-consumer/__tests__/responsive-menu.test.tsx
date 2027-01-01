@@ -288,7 +288,7 @@ test('Item: a reopened sheet that is dismissed never runs the older action, and 
 	expect(onSelect).toHaveBeenCalledTimes(1);
 	// Reopen, dismiss by the backdrop: nothing older runs.
 	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
-	await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+	await fireEvent.press(screen.getByRole('button', { name: 'Close', includeHiddenElements: true }));
 	await jest.advanceTimersByTimeAsync(1000);
 	expect(onSelect).toHaveBeenCalledTimes(1);
 	// Press, then the whole menu goes away at once: the action still runs, once.

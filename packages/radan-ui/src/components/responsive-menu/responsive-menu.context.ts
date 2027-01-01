@@ -12,8 +12,11 @@ export type MenuContextValue = {
 	run: (action?: () => void) => void;
 	align: ResponsiveMenuAlign;
 	/** Native: the sheet opened a moment ago and is still rising (a touch that began now is the second tap of a double tap). */
-	rising?: () => boolean;
+	rising?: (at: number) => boolean;
 };
+
+/** A pointer press that began less than this after the opening is the second tap of a double tap: it is ignored (web and native). */
+export const RISE_MS = 350;
 
 export const MenuContext = createContext<MenuContextValue>({
 	mode: 'dropdown',
