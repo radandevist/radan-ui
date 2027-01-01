@@ -1,8 +1,18 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { HTMLAttributes, ReactElement, ReactNode } from 'react';
 
 export type ResponsiveMenuAlign = 'start' | 'center' | 'end';
 
-type ResponsiveMenuBaseProps = {
+/** One choice among options: a bottom sheet below `md`, a dropdown from `md` (a sheet everywhere on native). */
+export type ResponsiveMenuProps = {
+	/** The checked option's value (`''` checks nothing). For a menu of actions, see `ResponsiveMenuActionsProps`. */
+	value: string;
+	/** Called with the picked value, then the menu closes. */
+	onChange: (value: string) => void;
+	/**
+	 * Picking the checked option still calls `onChange`. By default it only closes the menu.
+	 * @default false
+	 */
+	allowCurrent?: boolean;
 	/**
 	 * The dropdown's alignment against its trigger (from `md`).
 	 * @default 'start'
@@ -12,31 +22,25 @@ type ResponsiveMenuBaseProps = {
 	children: ReactNode;
 };
 
-/** A menu that holds a choice: give `value` and `onChange` together. */
-type ResponsiveMenuChoiceProps = {
-	/** The checked option's value. */
-	value: string;
-	/** Called with the picked value, then the menu closes. */
-	onChange: (value: string) => void;
-	/**
-	 * Picking the checked option still calls `onChange`. By default it only closes the menu.
-	 * @default false
-	 */
-	allowCurrent?: boolean;
-};
-
-/** A menu of actions: nothing is checked, so it has neither `value` nor `onChange` (each `Item` has its `onSelect`). */
-type ResponsiveMenuActionsProps = {
-	value?: undefined;
-	onChange?: undefined;
-	allowCurrent?: undefined;
-};
-
 /**
- * A bottom sheet below `md`, a dropdown from `md` (a sheet everywhere on native). Either one choice among `Option`s
- * (`value` and `onChange`, together) or a menu of actions made of `Item`s (neither).
+ * A menu of actions, made of `Item`s: each has its own `onSelect`, so the menu takes neither `value` nor `onChange`
+ * (giving only one of them is a type error).
  */
-export type ResponsiveMenuProps = ResponsiveMenuBaseProps & (ResponsiveMenuChoiceProps | ResponsiveMenuActionsProps);
+export type ResponsiveMenuActionsProps = {
+	/** A menu of actions checks nothing: leave it out. */
+	value?: undefined;
+	/** A menu of actions has no choice to report: leave it out, each `Item` has `onSelect`. */
+	onChange?: undefined;
+	/** A menu of actions has no option to pick again: leave it out. */
+	allowCurrent?: undefined;
+	/**
+	 * The dropdown's alignment against its trigger (from `md`).
+	 * @default 'start'
+	 */
+	align?: ResponsiveMenuAlign;
+	/** `ResponsiveMenu.Trigger`, then `ResponsiveMenu.Content`. */
+	children: ReactNode;
+};
 
 /** The button that opens the menu. */
 export type ResponsiveMenuTriggerSharedProps = {
@@ -142,7 +146,7 @@ export type ResponsiveMenuItemProps = ResponsiveMenuPartProps & {
  * What only the web `ResponsiveMenu.Item` takes.
  * @platform web
  */
-export type ResponsiveMenuItemWebOnlyProps = {
+export type ResponsiveMenuItemWebOnlyProps = Omit<HTMLAttributes<HTMLElement>, keyof ResponsiveMenuItemProps> & {
 	/** The element to draw instead of the button, for a link: `render={<a href="/users" />}` or your router's `<Link />`. It keeps middle click, ctrl click and the address in the status bar. */
 	render?: ReactElement;
 };
@@ -218,4 +222,15 @@ export type ResponsiveMenuMetaSkeletonNativeOnlyProps = {
 	 * @default 'w-8'
 	 */
 	width?: string;
+};
+
+/**
+ * What only the native `ResponsiveMenu.Item` takes.
+ * @platform native
+ */
+export type ResponsiveMenuItemNativeOnlyProps = {
+	/** An id for tests. */
+	testID?: string;
+	/** The name a screen reader says, when it should differ from the label. */
+	accessibilityLabel?: string;
 };

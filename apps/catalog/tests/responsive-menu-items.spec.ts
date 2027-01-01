@@ -10,6 +10,24 @@ const open = async (page: Page, size: typeof desktop, search = '') => {
 	await page.goto(`/?page=responsive-menu&fixtures${search}`);
 	await page.evaluate(() => document.fonts.ready);
 };
+// How many distinct colours a picture has (decoded in the page: no image library needed).
+const distinctColours = (page: Page, png: Buffer) =>
+	page.evaluate(async (base64) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${base64}`;
+		await image.decode();
+		const canvas = document.createElement('canvas');
+		canvas.width = image.width;
+		canvas.height = image.height;
+		const context = canvas.getContext('2d');
+		context?.drawImage(image, 0, 0);
+		const data = context?.getImageData(0, 0, image.width, image.height).data ?? [];
+		const seen = new Set<string>();
+		for (let i = 0; i < data.length; i += 4) {
+			seen.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+		}
+		return seen.size;
+	}, png.toString('base64'));
 const log = (page: Page) => page.getByTestId('log').innerText();
 // The surface that is drawn: the dropdown on a computer, the sheet on a phone.
 const surface = (page: Page) => page.locator('[data-slot=responsive-menu-content]');
@@ -129,6 +147,74 @@ for (const [name, size] of [
 			expect(await log(page)).toContain('n70;');
 		});
 
+		test('type-ahead goes to the first match, like the dropdown', async ({ page }) => {
+			await open(page, size);
+			await page.getByRole('button', { name: '100 items', exact: true }).click();
+			await page.waitForTimeout(500);
+			await page.keyboard.type('per', { delay: 20 });
+			const current = await page.evaluate(
+				() => (document.querySelector('[data-highlighted]') ?? document.activeElement)?.textContent ?? '',
+			);
+			expect(current).toBe('Personne 001');
+		});
+
+		// Only the sheet can hold a field: Base UI's menu takes the letters for its own type-ahead.
+		test('a search box in the sheet keeps its own letters', async ({ page }) => {
+			test.skip(size === desktop, 'the dropdown is a Base UI menu, which owns the keyboard');
+			await open(page, size);
+			await page.getByRole('button', { name: 'Avec un champ' }).click();
+			await page.waitForTimeout(500);
+			const field = page.getByTestId('filter');
+			await field.click();
+			await page.keyboard.type('ok option', { delay: 20 });
+			await expect(field).toHaveValue('ok option');
+			await expect(field).toBeFocused();
+		});
+
+		test('a choice menu still lets its presses reach the document (nothing is stopped)', async ({ page }) => {
+			await open(page, size);
+			await page.evaluate(() => {
+				document.body.dataset.seen = '0';
+				document.addEventListener('click', () => {
+					document.body.dataset.seen = String(Number(document.body.dataset.seen) + 1);
+				});
+			});
+			await page.getByRole('button', { name: 'Bateau' }).first().click();
+			await page.getByRole(size === desktop ? 'menuitemradio' : 'button', { name: /Avion standard/ }).click();
+			expect(await page.evaluate(() => Number(document.body.dataset.seen))).toBeGreaterThanOrEqual(2);
+		});
+
+		test('a link item press still reaches the document, so a drawer can close on it', async ({ page }) => {
+			await open(page, size);
+			await page.evaluate(() => {
+				document.body.dataset.seen = '0';
+				document.addEventListener('click', () => {
+					document.body.dataset.seen = String(Number(document.body.dataset.seen) + 1);
+				});
+			});
+			await page.getByRole('button', { name: 'Every kind of item' }).click();
+			await page.waitForTimeout(500);
+			await page.locator('a[data-slot=responsive-menu-item]').click();
+			// The trigger's press is stopped (action menu), the link's is not.
+			expect(await page.evaluate(() => Number(document.body.dataset.seen))).toBe(1);
+		});
+
+		test('data-* and aria-* props reach the item', async ({ page }) => {
+			await open(page, size);
+			await page.getByRole('button', { name: 'Every kind of item' }).click();
+			await expect(page.getByTestId('item-edit')).toHaveAttribute('aria-label', 'Modifier Mia');
+		});
+
+		test('a group is drawn with its heading and named by it, on both surfaces', async ({ page }) => {
+			await open(page, size);
+			await page.getByRole('button', { name: 'Every kind of item' }).click();
+			await page.waitForTimeout(500);
+			await expect(page.getByRole('group', { name: 'Compte' })).toBeVisible();
+			await expect(
+				page.locator('[data-slot=responsive-menu-content]').getByText('Compte', { exact: true }),
+			).toBeVisible();
+		});
+
 		test('100 rows with a menu each: only the opened one draws its items, and it works on any row', async ({
 			page,
 		}) => {
@@ -209,4 +295,68 @@ test('reduced motion: the menu still opens and acts', async ({ page }) => {
 	await expect(surface(page)).toHaveCount(0);
 	await page.waitForTimeout(300);
 	expect(await log(page)).toBe('delete;');
+});
+
+test('phone: a double tap runs the action once, and dismissing a reopened menu runs nothing more', async ({ page }) => {
+	await open(page, phone);
+	await page.getByRole('button', { name: 'Every kind of item' }).click();
+	await page.waitForTimeout(500);
+	const row = page.getByRole('button', { name: 'Supprimer' });
+	// The second tap lands while the sheet is leaving.
+	await row.dispatchEvent('click');
+	await page.waitForTimeout(30);
+	await row.dispatchEvent('click').catch(() => undefined);
+	await page.waitForTimeout(600);
+	expect(await log(page)).toBe('delete;');
+	await page.getByRole('button', { name: 'Every kind of item' }).click();
+	await page.waitForTimeout(500);
+	await page.keyboard.press('Escape');
+	await page.waitForTimeout(600);
+	expect(await log(page)).toBe('delete;');
+});
+
+test('computer: press an item, press the trigger during the fade, then Escape: the action ran at once, once', async ({
+	page,
+}) => {
+	await open(page, desktop);
+	const trigger = page.getByRole('button', { name: 'Every kind of item' });
+	await trigger.click();
+	await page.getByRole('menuitem', { name: /Supprimer/ }).click();
+	await trigger.click();
+	await page.waitForTimeout(250);
+	// Before the Escape: the press was the action's only cause.
+	expect(await log(page)).toBe('delete;');
+	await expect(surface(page)).toHaveCount(1);
+	await page.keyboard.press('Escape');
+	await page.waitForTimeout(400);
+	expect(await log(page)).toBe('delete;');
+});
+
+test('forced colours: the highlighted row keeps its text visible (a computer), the focused item shows a ring (a phone)', async ({
+	page,
+}) => {
+	await page.emulateMedia({ forcedColors: 'active' });
+	await open(page, desktop);
+	await page.getByRole('button', { name: 'Every kind of item' }).click();
+	await page.keyboard.press('ArrowDown');
+	await page.waitForTimeout(300);
+	const label = page.locator('[data-highlighted]').getByText('Modifier');
+	const picture = await label.screenshot();
+	// Text drawn on the row: more than one colour inside the label's own box (an empty backplate has one).
+	expect(await distinctColours(page, picture)).toBeGreaterThan(1);
+
+	await open(page, phone);
+	await page.getByRole('button', { name: 'Every kind of item' }).click();
+	await page.waitForTimeout(500);
+	await page.keyboard.press('Tab');
+	const [focused, other] = await page.evaluate(() => {
+		const rows = [...document.querySelectorAll<HTMLElement>('[data-slot=responsive-menu-item]')];
+		const on = rows.find((r) => r === document.activeElement);
+		const off = rows.find((r) => r !== document.activeElement);
+		const look = (el?: HTMLElement) =>
+			el ? `${getComputedStyle(el).outlineStyle} ${getComputedStyle(el).outlineWidth}` : '';
+		return [look(on), look(off)];
+	});
+	expect(focused).toBe('solid 2px');
+	expect(other).not.toBe(focused);
 });

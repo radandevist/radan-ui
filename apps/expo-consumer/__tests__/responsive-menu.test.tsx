@@ -233,3 +233,46 @@ test('Trigger `render={<Button />}` with children: the Button shows "Trier", kee
 	expect(own).toHaveBeenCalledTimes(1);
 	expect(option('A')).toBeTruthy();
 });
+
+const Actions = ({ onSelect }: { onSelect: () => void }) => (
+	<ResponsiveMenu>
+		<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
+		<ResponsiveMenu.Content title="Actions">
+			<ResponsiveMenu.Title />
+			<ResponsiveMenu.Group>
+				<ResponsiveMenu.Heading>Export list</ResponsiveMenu.Heading>
+				<ResponsiveMenu.Item onSelect={onSelect} testID="item-csv">
+					<ResponsiveMenu.Item.Icon>
+						<View testID="item-glyph" />
+					</ResponsiveMenu.Item.Icon>
+					<ResponsiveMenu.Item.Label>CSV</ResponsiveMenu.Item.Label>
+					<ResponsiveMenu.Item.Description>Semicolon</ResponsiveMenu.Item.Description>
+					<ResponsiveMenu.Item.Meta>Ctrl S</ResponsiveMenu.Item.Meta>
+				</ResponsiveMenu.Item>
+				<ResponsiveMenu.Item disabled onSelect={onSelect}>
+					<ResponsiveMenu.Item.Label>PDF</ResponsiveMenu.Item.Label>
+					<ResponsiveMenu.Item.Description>Owner only</ResponsiveMenu.Item.Description>
+				</ResponsiveMenu.Item>
+			</ResponsiveMenu.Group>
+		</ResponsiveMenu.Content>
+	</ResponsiveMenu>
+);
+
+test('Item: the description is 12 px on a 16 px line, the group heading is drawn, a press runs onSelect once after the sheet leaves, a disabled one does nothing', async () => {
+	jest.useFakeTimers();
+	const onSelect = jest.fn();
+	await render(<Actions onSelect={onSelect} />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
+	// Without a px line height, `leading-4` would be 4 × 12 px.
+	expect(styleOf(screen.getByText('Semicolon'))).toMatchObject({ fontSize: 12, lineHeight: 16 });
+	expect(screen.getByRole('header', { name: 'Export list' })).toBeTruthy();
+	await fireEvent.press(screen.getByRole('menuitem', { name: /PDF/ }));
+	await jest.advanceTimersByTimeAsync(500);
+	expect(onSelect).not.toHaveBeenCalled();
+	const csv = screen.getByTestId('item-csv');
+	await fireEvent.press(csv);
+	await fireEvent.press(csv);
+	await jest.advanceTimersByTimeAsync(500);
+	expect(onSelect).toHaveBeenCalledTimes(1);
+	jest.useRealTimers();
+});

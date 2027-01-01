@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { AlertDialog } from '../alert-dialog/alert-dialog.web';
+import type { ResponsiveMenuProps } from './responsive-menu.contract';
 import { ResponsiveMenu } from './responsive-menu.web';
 
 afterEach(cleanup);
@@ -258,4 +259,193 @@ test('100 rows with a menu each: closed menus mount no item and stay cheap', () 
 	// Two buttons per menu (one per surface) and nothing else.
 	expect(document.querySelectorAll('li *').length).toBeLessThanOrEqual(100 * 4);
 	expect(elapsed).toBeLessThan(3000);
+});
+
+test('types: plain props stay extendable, and only a choice takes value with onChange', () => {
+	// Before the actions form these compiled, and must still: extend, Omit and spread the choice props.
+	interface Wrapped extends ResponsiveMenuProps {
+		extra?: string;
+	}
+	const picked: Omit<ResponsiveMenuProps, 'children'> = { value: 'a', onChange: () => {} };
+	const wrapped: Wrapped = { value: 'a', onChange: (value) => value.length, children: null };
+	expect(wrapped.onChange('x')).toBe(1);
+	expect(
+		<ResponsiveMenu {...picked}>
+			<ResponsiveMenu.Trigger>x</ResponsiveMenu.Trigger>
+		</ResponsiveMenu>,
+	).toBeTruthy();
+});
+
+test.each(modes)(
+	'%s: a double press runs the action once, and a reopened menu never runs an older one',
+	async (mode) => {
+		const onSelect = vi.fn<() => void>();
+		render(
+			<Menu>
+				<ResponsiveMenu.Item onSelect={onSelect}>
+					<ResponsiveMenu.Item.Label>Delete</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			</Menu>,
+		);
+		await open(mode);
+		const row = screen.getByRole(mode === 'sheet' ? 'button' : 'menuitem', { name: /Delete/, hidden: true });
+		// Two presses in the same tick, then a third while the menu leaves.
+		fireEvent.click(row);
+		fireEvent.click(row);
+		fireEvent.click(row);
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		expect(onSelect).toHaveBeenCalledTimes(1);
+		// Reopen at once and dismiss: nothing runs.
+		fireEvent.click(trigger(mode));
+		await screen.findByRole(mode === 'sheet' ? 'dialog' : 'menu', { hidden: true });
+		fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+		await new Promise((resolve) => setTimeout(resolve, 150));
+		expect(onSelect).toHaveBeenCalledTimes(1);
+	},
+);
+
+test.each(modes)('%s: the action still runs when the menu unmounts on the press', async (mode) => {
+	const onSelect = vi.fn<() => void>();
+	const Host = () => {
+		const [shown, setShown] = useState(true);
+		if (!shown) {
+			return null;
+		}
+		return (
+			<Menu>
+				<ResponsiveMenu.Item
+					onSelect={() => {
+						onSelect();
+					}}
+					onClick={() => setShown(false)}
+				>
+					<ResponsiveMenu.Item.Label>Remove row</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			</Menu>
+		);
+	};
+	render(<Host />);
+	await open(mode);
+	press(mode, /Remove row/);
+	await vi.waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
+});
+
+test.each(modes)(
+	'%s: data-*, aria-* and handlers land on the item; aria-describedby only with a description',
+	async (mode) => {
+		render(
+			<Menu>
+				<ResponsiveMenu.Item data-testid="item-edit" aria-label="Edit Mia">
+					<ResponsiveMenu.Item.Label>Edit</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+				<ResponsiveMenu.Item data-testid="item-del">
+					<ResponsiveMenu.Item.Label>Delete</ResponsiveMenu.Item.Label>
+					<ResponsiveMenu.Item.Description>Owner only</ResponsiveMenu.Item.Description>
+				</ResponsiveMenu.Item>
+			</Menu>,
+		);
+		await open(mode);
+		const edit = screen.getByTestId('item-edit');
+		expect(edit.getAttribute('aria-label')).toBe('Edit Mia');
+		expect(edit.hasAttribute('aria-describedby')).toBe(false);
+		await vi.waitFor(() => expect(screen.getByTestId('item-del').hasAttribute('aria-describedby')).toBe(true));
+	},
+);
+
+test('sheet: groups are drawn with their heading and named by it', async () => {
+	render(
+		<Menu>
+			<ResponsiveMenu.Group>
+				<ResponsiveMenu.Heading>Export list</ResponsiveMenu.Heading>
+				<ResponsiveMenu.Item>
+					<ResponsiveMenu.Item.Label>CSV</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			</ResponsiveMenu.Group>
+			<ResponsiveMenu.Group>
+				<ResponsiveMenu.Heading>Export stats</ResponsiveMenu.Heading>
+				<ResponsiveMenu.Item>
+					<ResponsiveMenu.Item.Label>CSV</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			</ResponsiveMenu.Group>
+		</Menu>,
+	);
+	const dialog = await open('sheet');
+	expect(within(dialog).getByRole('group', { name: 'Export list' })).toBeTruthy();
+	expect(within(dialog).getByRole('group', { name: 'Export stats' })).toBeTruthy();
+});
+
+test('a choice menu stops nothing: the row and the document still see its presses', async () => {
+	const onRow = vi.fn<() => void>();
+	const onDocument = vi.fn<() => void>();
+	document.addEventListener('click', onDocument);
+	render(
+		// eslint-disable-next-line -- a test row
+		<div onClick={onRow}>
+			<ResponsiveMenu value="a" onChange={() => {}}>
+				<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
+				<ResponsiveMenu.Content title="Pick">
+					<ResponsiveMenu.Option value="b">
+						<ResponsiveMenu.Option.Label>Bee</ResponsiveMenu.Option.Label>
+					</ResponsiveMenu.Option>
+				</ResponsiveMenu.Content>
+			</ResponsiveMenu>
+		</div>,
+	);
+	fireEvent.click(trigger('sheet'));
+	fireEvent.click(await screen.findByRole('button', { name: /Bee/ }));
+	document.removeEventListener('click', onDocument);
+	expect(onRow).toHaveBeenCalled();
+	expect(onDocument).toHaveBeenCalled();
+});
+
+test('a link item press still reaches its parents (a drawer closes on a link click)', async () => {
+	const onParent = vi.fn<() => void>();
+	render(
+		// eslint-disable-next-line -- a test parent
+		<div onClick={onParent}>
+			<Menu>
+				<ResponsiveMenu.Item render={<a href="#mia" />}>
+					<ResponsiveMenu.Item.Label>Open</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			</Menu>
+		</div>,
+	);
+	await open('sheet');
+	fireEvent.click(document.querySelector('a[data-slot=responsive-menu-item]') ?? document.body);
+	expect(onParent).toHaveBeenCalled();
+});
+
+const typeAhead = (target: Element, text: string) => {
+	for (const key of text) {
+		fireEvent.keyDown(target, { key });
+	}
+};
+
+test('sheet: type-ahead goes to the first match, repeated letters cycle, and a field keeps its letters', async () => {
+	render(
+		<Menu>
+			<input aria-label="Filter" />
+			{['Per 1', 'Per 2', 'Per 3', 'Pop'].map((name) => (
+				<ResponsiveMenu.Item key={name}>
+					<ResponsiveMenu.Item.Label>{name}</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			))}
+		</Menu>,
+	);
+	const dialog = await open('sheet');
+	typeAhead(dialog, 'per');
+	expect(document.activeElement?.textContent).toBe('Per 1');
+	// A new word: the first letter again goes on to the next row that starts with it.
+	await new Promise((resolve) => setTimeout(resolve, 1100));
+	typeAhead(dialog, 'p');
+	expect(document.activeElement?.textContent).toBe('Per 2');
+	await new Promise((resolve) => setTimeout(resolve, 1100));
+	// The same letter twice cycles, one row per press, as in the dropdown.
+	typeAhead(dialog, 'pp');
+	expect(document.activeElement?.textContent).toBe('Pop');
+	// In a field, the letters are the field's.
+	const field = screen.getByRole('textbox', { name: 'Filter' });
+	field.focus();
+	fireEvent.keyDown(field, { key: 'o' });
+	expect(document.activeElement).toBe(field);
 });

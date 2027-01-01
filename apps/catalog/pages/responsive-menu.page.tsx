@@ -119,7 +119,7 @@ const EveryKind = () => (
 			<ResponsiveMenu.Title />
 			<ResponsiveMenu.Group>
 				<ResponsiveMenu.Heading>Compte</ResponsiveMenu.Heading>
-				<ResponsiveMenu.Item onSelect={log('edit')}>
+				<ResponsiveMenu.Item onSelect={log('edit')} data-testid="item-edit" aria-label="Modifier Mia">
 					<ResponsiveMenu.Item.Icon>
 						<Pencil />
 					</ResponsiveMenu.Item.Icon>
@@ -224,6 +224,22 @@ const WithDialog = () => {
 	);
 };
 
+// A search box inside the menu: its letters are the box's, never a jump to a row.
+const WithField = () => (
+	<ResponsiveMenu>
+		<ResponsiveMenu.Trigger render={<Button variant="outline" />}>Avec un champ</ResponsiveMenu.Trigger>
+		<ResponsiveMenu.Content title="Chercher">
+			<ResponsiveMenu.Title />
+			<input aria-label="Filtrer" data-testid="filter" className="mx-4 mb-2 rounded-control border border-border p-2" />
+			{['Per 1', 'Per 2', 'Per 3', 'Pop'].map((name) => (
+				<ResponsiveMenu.Item key={name}>
+					<ResponsiveMenu.Item.Label>{name}</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			))}
+		</ResponsiveMenu.Content>
+	</ResponsiveMenu>
+);
+
 const Bulk = () => (
 	<div className="flex items-center gap-3 rounded-control border border-border bg-background p-3">
 		<span>3 sélectionnées</span>
@@ -263,6 +279,9 @@ const ResponsiveMenuPage = () => (
 							<Counted key={count} count={count} />
 						))}
 					</div>
+				</Section>
+				<Section title="A search box in a menu">
+					<WithField />
 				</Section>
 				<Section title="Pressable row">
 					<PressableRow />
