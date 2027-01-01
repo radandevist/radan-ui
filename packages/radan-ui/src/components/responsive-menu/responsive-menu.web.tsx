@@ -101,21 +101,25 @@ const Check = ({ className }: { className?: string }) => (
  * One surface's open state, and its `run`: close, then run the action once in the next tick (after the close has
  * rendered, so the focus is back on the trigger). Nothing is stored: an action belongs to the press that asked for it, so
  * it cannot run later, on another press or another row, and it still runs if the menu unmounts in between. The ref
- * tells a second press of the same menu (a double tap while it leaves) that the first one already closed it.
+ * tells a second press of the same opening (a double tap while the menu leaves) that the first one was the press.
  */
 const useSurface = (set: (open: boolean) => void) => {
-	const live = useRef(false);
+	// Set by the first press of an opening, cleared when the menu opens again.
+	const spent = useRef(false);
 	const setOpen = useCallback(
 		(next: boolean) => {
-			live.current = next;
+			if (next) {
+				spent.current = false;
+			}
 			set(next);
 		},
 		[set],
 	);
 	const run = (action?: () => void) => {
-		if (!live.current) {
+		if (spent.current) {
 			return;
 		}
+		spent.current = true;
 		setOpen(false);
 		setTimeout(() => action?.(), 0);
 	};
@@ -490,12 +494,12 @@ const ResponsiveMenuItem = ({
 		children: <ItemContext value={itemContext}>{children}</ItemContext>,
 	};
 	if (menu.mode === 'dropdown') {
+		// A disabled item must not close the menu.
 		return (
 			<Menu.Item
 				{...common}
 				render={render}
-				// Our `run` closes the menu, so the action and the close are one press.
-				closeOnClick={false}
+				closeOnClick={!disabled}
 				className={cn(dropdownItemBox, dropdownOptionState, className)}
 			/>
 		);

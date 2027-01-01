@@ -67,9 +67,12 @@ const ResponsiveMenuRoot = ({
 	children,
 }: ResponsiveMenuProps | ResponsiveMenuActionsProps) => {
 	const [open, setOpen] = useState(false);
-	const live = useRef(false);
+	// Set by the first press of an opening, cleared when the sheet opens again.
+	const spent = useRef(false);
 	const set = (next: boolean) => {
-		live.current = next;
+		if (next) {
+			spent.current = false;
+		}
 		setOpen(next);
 	};
 	return (
@@ -88,9 +91,10 @@ const ResponsiveMenuRoot = ({
 				// Close, then run the action once, after the sheet has left: a second modal cannot rise while the first one
 				// leaves. Nothing is stored, so a second press (or a reopened menu) never runs an older action.
 				run: (action) => {
-					if (!live.current) {
+					if (spent.current) {
 						return;
 					}
+					spent.current = true;
 					set(false);
 					setTimeout(() => action?.(), 350);
 				},

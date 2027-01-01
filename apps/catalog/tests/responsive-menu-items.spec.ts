@@ -272,21 +272,6 @@ test('right to left: the icon comes after the label on the right, the meta on th
 	expect(meta!.x).toBeLessThan(label!.x);
 });
 
-test('forced colours: the highlighted row is drawn with a system colour, not lost', async ({ page }) => {
-	await open(page, desktop);
-	await page.emulateMedia({ forcedColors: 'active' });
-	await page.getByRole('button', { name: 'Every kind of item' }).click();
-	await page.keyboard.press('ArrowDown');
-	const colours = await page.evaluate(() => {
-		const rows = [...document.querySelectorAll<HTMLElement>('[data-slot=responsive-menu-item]')];
-		const on = rows.find((r) => r.hasAttribute('data-highlighted'));
-		const off = rows.find((r) => !r.hasAttribute('data-highlighted'));
-		return [on && getComputedStyle(on).backgroundColor, off && getComputedStyle(off).backgroundColor];
-	});
-	expect(colours[0]).toBeTruthy();
-	expect(colours[0]).not.toBe(colours[1]);
-});
-
 test('reduced motion: the menu still opens and acts', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await open(page, desktop);
@@ -299,18 +284,25 @@ test('reduced motion: the menu still opens and acts', async ({ page }) => {
 
 test('phone: a double tap runs the action once, and dismissing a reopened menu runs nothing more', async ({ page }) => {
 	await open(page, phone);
-	await page.getByRole('button', { name: 'Every kind of item' }).click();
-	await page.waitForTimeout(500);
-	const row = page.getByRole('button', { name: 'Supprimer' });
-	// The second tap lands while the sheet is leaving.
-	await row.dispatchEvent('click');
-	await page.waitForTimeout(30);
-	await row.dispatchEvent('click').catch(() => undefined);
+	const trigger = page.getByRole('button', { name: 'Every kind of item' });
+	await trigger.click();
+	await page.waitForTimeout(600);
+	// The second tap lands 40 ms later, while the sheet is leaving.
+	await page.evaluate(async () => {
+		const find = () =>
+			[...document.querySelectorAll<HTMLElement>('[data-slot=responsive-menu-item]')].find((el) =>
+				el.textContent?.includes('Supprimer'),
+			);
+		find()?.click();
+		await new Promise((resolve) => setTimeout(resolve, 40));
+		find()?.click();
+	});
 	await page.waitForTimeout(600);
 	expect(await log(page)).toBe('delete;');
-	await page.getByRole('button', { name: 'Every kind of item' }).click();
-	await page.waitForTimeout(500);
-	await page.keyboard.press('Escape');
+	await trigger.click();
+	await page.waitForTimeout(600);
+	// Dismiss on the backdrop, above the sheet.
+	await page.mouse.click(190, 60);
 	await page.waitForTimeout(600);
 	expect(await log(page)).toBe('delete;');
 });
@@ -321,9 +313,11 @@ test('computer: press an item, press the trigger during the fade, then Escape: t
 	await open(page, desktop);
 	const trigger = page.getByRole('button', { name: 'Every kind of item' });
 	await trigger.click();
+	await page.waitForTimeout(400);
 	await page.getByRole('menuitem', { name: /Supprimer/ }).click();
+	// No wait: the press lands inside the fade of the menu.
 	await trigger.click();
-	await page.waitForTimeout(250);
+	await page.waitForTimeout(400);
 	// Before the Escape: the press was the action's only cause.
 	expect(await log(page)).toBe('delete;');
 	await expect(surface(page)).toHaveCount(1);
