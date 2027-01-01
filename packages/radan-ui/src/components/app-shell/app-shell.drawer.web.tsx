@@ -6,9 +6,13 @@ import type { AppShellDrawerProps } from './app-shell.contract';
 import { useCloseAtMd, useCloseWatcher, useEdgeSwipe } from './app-shell.drawer';
 import { shellDrawer } from './app-shell.variants';
 
-/** A tap on a link of the drawer follows it and closes the drawer; a button (a rail entry that previews a panel) leaves it open. */
+/**
+ * A tap on a link of the drawer follows it and closes the drawer; a button (a rail entry that previews a panel) leaves
+ * it open. A disabled link (`aria-disabled`) does neither. It is heard in the capture phase: a menu of actions in the
+ * drawer stops the presses that bubble (so a clickable row never sees them), and its link items must still close it.
+ */
 const closeOnLink = (close: () => void) => (e: MouseEvent<HTMLElement>) => {
-	if (e.target instanceof Element && e.target.closest('a[href]')) {
+	if (e.target instanceof Element && e.target.closest('a[href]:not([aria-disabled=true])')) {
 		close();
 	}
 };
@@ -36,7 +40,7 @@ export const Drawer = ({
 				title={label}
 				closeLabel={closeLabel}
 				className={shellDrawer}
-				onClick={closeOnLink(() => onOpenChange(false))}
+				onClickCapture={closeOnLink(() => onOpenChange(false))}
 			>
 				<DrawerContext value>{children}</DrawerContext>
 			</Sheet.Content>

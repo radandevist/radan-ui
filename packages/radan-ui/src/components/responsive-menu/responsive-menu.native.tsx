@@ -69,9 +69,11 @@ const ResponsiveMenuRoot = ({
 	const [open, setOpen] = useState(false);
 	// Set by the first press of an opening, cleared when the sheet opens again.
 	const spent = useRef(false);
+	const openedAt = useRef(0);
 	const set = (next: boolean) => {
 		if (next) {
 			spent.current = false;
+			openedAt.current = Date.now();
 		}
 		setOpen(next);
 	};
@@ -98,6 +100,7 @@ const ResponsiveMenuRoot = ({
 					set(false);
 					setTimeout(() => action?.(), 350);
 				},
+				rising: () => Date.now() - openedAt.current < RISE_MS,
 				align,
 			}}
 		>
@@ -106,6 +109,27 @@ const ResponsiveMenuRoot = ({
 			</Sheet>
 		</MenuContext>
 	);
+};
+
+/**
+ * A touch that began while the sheet was still rising is the second tap of a double tap on a trigger at the bottom of the
+ * screen: the row that rose under the finger must not take it. One rule for `Item` and `Option` (a press with no touch
+ * start, a screen reader's activation, always counts).
+ */
+const RISE_MS = 350;
+const useRiseGuard = () => {
+	const menu = useMenu();
+	const early = useRef(false);
+	return {
+		onPressIn: () => {
+			early.current = menu.rising?.() ?? false;
+		},
+		ignore: () => {
+			const was = early.current;
+			early.current = false;
+			return was;
+		},
+	};
 };
 
 /** Opens the menu. `render={<Button … />}` is the button (the web's `render`); without it a plain Pressable. */
@@ -176,12 +200,18 @@ const Check = () => (
 const ResponsiveMenuOption = ({ value, disabled = false, className, children }: ResponsiveMenuOptionProps) => {
 	const menu = useMenu();
 	const checked = value === menu.value;
+	const rise = useRiseGuard();
 	return (
 		<Pressable
 			accessibilityRole="menuitem"
 			accessibilityState={{ selected: checked, disabled }}
 			disabled={disabled}
-			onPress={() => menu.pick(value)}
+			onPressIn={rise.onPressIn}
+			onPress={() => {
+				if (!rise.ignore()) {
+					menu.pick(value);
+				}
+			}}
 			className={cn(
 				sheetOptionBox,
 				'flex-row active:bg-secondary',
@@ -259,6 +289,7 @@ const ResponsiveMenuItem = ({
 	accessibilityLabel,
 }: ResponsiveMenuItemProps & ResponsiveMenuItemNativeOnlyProps) => {
 	const menu = useMenu();
+	const rise = useRiseGuard();
 	const itemState = useMemo(() => ({ tone, disabled }), [tone, disabled]);
 	const parts = Children.toArray(children);
 	const of = (...types: unknown[]) => {
@@ -272,8 +303,9 @@ const ResponsiveMenuItem = ({
 			accessibilityLabel={accessibilityLabel}
 			accessibilityRole="menuitem"
 			accessibilityState={{ disabled }}
+			onPressIn={rise.onPressIn}
 			onPress={() => {
-				if (!disabled) {
+				if (!disabled && !rise.ignore()) {
 					menu.run(onSelect);
 				}
 			}}

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { ResponsiveMenu } from '../responsive-menu/responsive-menu.web';
 import { edgeMayStart, EDGE_ZONE, shouldOpen } from './app-shell.drawer';
 import { AppShell } from './app-shell.web';
 
@@ -188,4 +189,51 @@ test.each([
 	await new Promise((resolve) => setTimeout(resolve, 400));
 	expect(screen.queryByRole('dialog') !== null).toBe(opens);
 	vi.restoreAllMocks();
+});
+
+const Actions = ({ children }: { children: ReactNode }) => (
+	<ResponsiveMenu>
+		<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
+		<ResponsiveMenu.Content title="Actions of Mia">{children}</ResponsiveMenu.Content>
+	</ResponsiveMenu>
+);
+
+test('the drawer closes on a link item of a menu inside it, and not on a disabled link or a plain action', async () => {
+	const Host = () => {
+		const [shown, setShown] = useState(true);
+		return (
+			<AppShell.Drawer open={shown} onOpenChange={setShown} aria-label="Navigation">
+				<Actions>
+					<ResponsiveMenu.Item render={<a href="#mia" />}>
+						<ResponsiveMenu.Item.Label>Open</ResponsiveMenu.Item.Label>
+					</ResponsiveMenu.Item>
+					<ResponsiveMenu.Item render={<a href="#no" />} disabled>
+						<ResponsiveMenu.Item.Label>Closed</ResponsiveMenu.Item.Label>
+					</ResponsiveMenu.Item>
+					<ResponsiveMenu.Item>
+						<ResponsiveMenu.Item.Label>Plain</ResponsiveMenu.Item.Label>
+					</ResponsiveMenu.Item>
+				</Actions>
+			</AppShell.Drawer>
+		);
+	};
+	render(<Host />);
+	await screen.findByRole('dialog', { name: 'Navigation' });
+	const drawer = () => document.querySelector('[role=dialog][aria-label=Navigation]');
+	const openMenu = async () => {
+		fireEvent.click(screen.getAllByRole('button', { name: 'Actions' }).at(-1) ?? document.body);
+		await screen.findByRole('dialog', { name: 'Actions of Mia', hidden: true });
+	};
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+	await openMenu();
+	fireEvent.click(screen.getByRole('button', { name: /Plain/ }));
+	await settle();
+	expect(drawer()).not.toBeNull();
+	await openMenu();
+	fireEvent.click(document.querySelector('a[href="#no"]') ?? document.body);
+	await settle();
+	expect(drawer()).not.toBeNull();
+	// The disabled link left the menu open: the next link is in it.
+	fireEvent.click(document.querySelector('a[href="#mia"]') ?? document.body);
+	await vi.waitFor(() => expect(drawer()).toBeNull());
 });

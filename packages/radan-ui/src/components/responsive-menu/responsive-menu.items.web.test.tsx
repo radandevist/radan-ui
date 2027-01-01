@@ -312,16 +312,18 @@ test.each(modes)('%s: the action still runs when the menu unmounts on the press'
 			return null;
 		}
 		return (
-			<Menu>
-				<ResponsiveMenu.Item
-					onSelect={() => {
-						onSelect();
-					}}
-					onClick={() => setShown(false)}
-				>
-					<ResponsiveMenu.Item.Label>Remove row</ResponsiveMenu.Item.Label>
-				</ResponsiveMenu.Item>
-			</Menu>
+			// eslint-disable-next-line -- the press removes the whole menu (a list refreshed)
+			<div
+				onClickCapture={(event) =>
+					event.target instanceof Element && event.target.closest('[data-slot=responsive-menu-item]') && setShown(false)
+				}
+			>
+				<Menu>
+					<ResponsiveMenu.Item onSelect={onSelect}>
+						<ResponsiveMenu.Item.Label>Remove row</ResponsiveMenu.Item.Label>
+					</ResponsiveMenu.Item>
+				</Menu>
+			</div>
 		);
 	};
 	render(<Host />);
@@ -374,31 +376,26 @@ test('sheet: groups are drawn with their heading and named by it', async () => {
 	expect(within(dialog).getByRole('group', { name: 'Export stats' })).toBeTruthy();
 });
 
-test('a choice menu stops nothing: the row and the document still see its presses', async () => {
-	const onRow = vi.fn<() => void>();
+test('a choice menu keeps its presses inside only for its trigger: the pressable row is not pressed by a pick', async () => {
 	const onDocument = vi.fn<() => void>();
 	document.addEventListener('click', onDocument);
 	render(
-		// eslint-disable-next-line -- a test row
-		<div onClick={onRow}>
-			<ResponsiveMenu value="a" onChange={() => {}}>
-				<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
-				<ResponsiveMenu.Content title="Pick">
-					<ResponsiveMenu.Option value="b">
-						<ResponsiveMenu.Option.Label>Bee</ResponsiveMenu.Option.Label>
-					</ResponsiveMenu.Option>
-				</ResponsiveMenu.Content>
-			</ResponsiveMenu>
-		</div>,
+		<ResponsiveMenu value="a" onChange={() => {}}>
+			<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
+			<ResponsiveMenu.Content title="Pick">
+				<ResponsiveMenu.Option value="b">
+					<ResponsiveMenu.Option.Label>Bee</ResponsiveMenu.Option.Label>
+				</ResponsiveMenu.Option>
+			</ResponsiveMenu.Content>
+		</ResponsiveMenu>,
 	);
 	fireEvent.click(trigger('sheet'));
 	fireEvent.click(await screen.findByRole('button', { name: /Bee/ }));
 	document.removeEventListener('click', onDocument);
-	expect(onRow).toHaveBeenCalled();
 	expect(onDocument).toHaveBeenCalled();
 });
 
-test('a link item press still reaches its parents (a drawer closes on a link click)', async () => {
+test.each(modes)('%s: a link item press stays inside a menu of actions, disabled or not', async (mode) => {
 	const onParent = vi.fn<() => void>();
 	render(
 		// eslint-disable-next-line -- a test parent
@@ -407,12 +404,92 @@ test('a link item press still reaches its parents (a drawer closes on a link cli
 				<ResponsiveMenu.Item render={<a href="#mia" />}>
 					<ResponsiveMenu.Item.Label>Open</ResponsiveMenu.Item.Label>
 				</ResponsiveMenu.Item>
+				<ResponsiveMenu.Item render={<a href="#no" />} disabled>
+					<ResponsiveMenu.Item.Label>Closed</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
 			</Menu>
 		</div>,
 	);
+	await open(mode);
+	for (const link of document.querySelectorAll('a[data-slot=responsive-menu-item]')) {
+		fireEvent.click(link);
+	}
+	expect(onParent).not.toHaveBeenCalled();
+});
+
+test('a handler on the item is not taken: onSelect is the only way, and a disabled item runs nothing', async () => {
+	const onSelect = vi.fn<() => void>();
+	render(
+		<Menu>
+			<ResponsiveMenu.Item
+				disabled
+				onSelect={onSelect}
+				// @ts-expect-error handlers other than onSelect are not typed
+				onClick={onSelect}
+			>
+				<ResponsiveMenu.Item.Label>Locked</ResponsiveMenu.Item.Label>
+			</ResponsiveMenu.Item>
+			{/* @ts-expect-error nor is title */}
+			<ResponsiveMenu.Item title="x">
+				<ResponsiveMenu.Item.Label>Titled</ResponsiveMenu.Item.Label>
+			</ResponsiveMenu.Item>
+		</Menu>,
+	);
 	await open('sheet');
-	fireEvent.click(document.querySelector('a[data-slot=responsive-menu-item]') ?? document.body);
-	expect(onParent).toHaveBeenCalled();
+	fireEvent.click(screen.getByRole('button', { name: /Locked/ }));
+	await new Promise((resolve) => setTimeout(resolve, 30));
+	expect(onSelect).not.toHaveBeenCalled();
+});
+
+test('trigger: a held Enter (key repeat) is swallowed before it can open again', () => {
+	render(
+		<Menu>
+			<ResponsiveMenu.Item>
+				<ResponsiveMenu.Item.Label>Delete</ResponsiveMenu.Item.Label>
+			</ResponsiveMenu.Item>
+		</Menu>,
+	);
+	const onKey = vi.fn<() => void>();
+	const wrapper = trigger('sheet').parentElement ?? document.body;
+	wrapper.addEventListener('keydown', onKey);
+	const allowed = fireEvent.keyDown(trigger('sheet'), { key: 'Enter', repeat: true });
+	wrapper.removeEventListener('keydown', onKey);
+	// A repeat is swallowed before it can act again.
+	expect(allowed).toBe(false);
+	expect(onKey).not.toHaveBeenCalled();
+});
+
+test('sheet: a pointer press that began while the sheet rose is ignored, a keyboard click never is', async () => {
+	const onSelect = vi.fn<() => void>();
+	const onPick = vi.fn<(value: string) => void>();
+	render(
+		<ResponsiveMenu value="a" onChange={onPick}>
+			<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
+			<ResponsiveMenu.Content title="Pick">
+				<ResponsiveMenu.Option value="b">
+					<ResponsiveMenu.Option.Label>Bee</ResponsiveMenu.Option.Label>
+				</ResponsiveMenu.Option>
+			</ResponsiveMenu.Content>
+		</ResponsiveMenu>,
+	);
+	const dialog = await open('sheet');
+	let rising = true;
+	Object.defineProperty(dialog, 'getAnimations', {
+		value: () => (rising ? [{ playState: 'running' }] : []),
+		configurable: true,
+	});
+	const bee = screen.getByRole('button', { name: /Bee/ });
+	fireEvent.pointerDown(bee);
+	fireEvent.click(bee, { detail: 1 });
+	expect(onPick).not.toHaveBeenCalled();
+	// A keyboard or screen reader click has no pointer: it works at once.
+	fireEvent.click(bee, { detail: 0 });
+	expect(onPick).toHaveBeenCalledTimes(1);
+	rising = false;
+	fireEvent.pointerDown(bee);
+	fireEvent.click(bee, { detail: 1 });
+	expect(onPick).toHaveBeenCalledTimes(2);
+	expect(onSelect).not.toHaveBeenCalled();
 });
 
 const typeAhead = (target: Element, text: string) => {

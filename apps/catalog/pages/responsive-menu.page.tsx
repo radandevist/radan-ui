@@ -258,6 +258,26 @@ const Bulk = () => (
 	</div>
 );
 
+/** A bar fixed at the bottom of the screen: the sheet rises under the finger that opened it. */
+const BottomBar = () => (
+	<div className="fixed inset-x-0 bottom-0 flex items-center gap-3 border-t border-border bg-background p-3">
+		<ResponsiveMenu>
+			<ResponsiveMenu.Trigger render={<Button variant="outline" className="h-14 w-full" />}>
+				Actions du bas
+			</ResponsiveMenu.Trigger>
+			<ResponsiveMenu.Content title="Actions du bas">
+				<ResponsiveMenu.Title />
+				<ResponsiveMenu.Item onSelect={log('bar-export')}>
+					<ResponsiveMenu.Item.Label>Exporter</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+				<ResponsiveMenu.Item tone="danger" onSelect={log('bar-delete')}>
+					<ResponsiveMenu.Item.Label>Supprimer</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			</ResponsiveMenu.Content>
+		</ResponsiveMenu>
+	</div>
+);
+
 const ResponsiveMenuPage = () => (
 	<main className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
 		<Section title="Choice menu (tap: sheet below md, dropdown from md)">
@@ -316,6 +336,7 @@ const ResponsiveMenuPage = () => (
 				<Section title="Bulk bar (the dropdown opens upward)">
 					<Bulk />
 				</Section>
+				<BottomBar />
 			</>
 		)}
 		<Section title="Option skeleton">

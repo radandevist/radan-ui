@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactElement, ReactNode } from 'react';
+import type { AriaAttributes, ReactElement, ReactNode } from 'react';
 
 export type ResponsiveMenuAlign = 'start' | 'center' | 'end';
 
@@ -146,7 +146,9 @@ export type ResponsiveMenuItemProps = ResponsiveMenuPartProps & {
  * What only the web `ResponsiveMenu.Item` takes.
  * @platform web
  */
-export type ResponsiveMenuItemWebOnlyProps = Omit<HTMLAttributes<HTMLElement>, keyof ResponsiveMenuItemProps> & {
+export type ResponsiveMenuItemWebOnlyProps = AriaAttributes & {
+	/** An id, for a test or a label. `data-*` attributes pass too. Handlers and `title` are not taken: use `onSelect`, and `Item.Description` for a reason. */
+	id?: string;
 	/** The element to draw instead of the button, for a link: `render={<a href="/users" />}` or your router's `<Link />`. It keeps middle click, ctrl click and the address in the status bar. */
 	render?: ReactElement;
 };

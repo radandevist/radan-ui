@@ -15,6 +15,7 @@ import {
 	type HTMLAttributes,
 	type KeyboardEvent,
 	type MouseEvent,
+	type PointerEvent,
 	type ReactElement,
 	type ReactNode,
 } from 'react';
@@ -165,17 +166,26 @@ const ResponsiveMenuRoot = ({
 			onChange(next);
 		}
 	};
-	// A menu of actions may sit in a pressable row: React events cross the portals, so a press on its trigger, an item or
-	// the backdrop would run the row's own click. Only those menus stop the press (a choice menu never did), and a link
-	// item is let through (a drawer closes on a bubbled link click). Only Enter and Space are stopped on the keyboard side.
+	// A menu of actions may sit in a pressable row: React events cross the portals, so a press on its trigger, an item
+	// (a link too) or the backdrop would run the row's own click. Only those menus stop the press (a choice menu never
+	// did). Only Enter and Space are stopped on the keyboard side. `AppShell.Drawer` hears link presses in the capture
+	// phase, and an app's own listener above a menu of actions must do the same.
 	const protect = onChange === undefined;
 	const keepInside = (event: MouseEvent | KeyboardEvent) => {
-		const isLink = event.target instanceof Element && event.target.closest('a[href]') !== null;
-		if (!isLink && (!('key' in event) || event.key === 'Enter' || event.key === ' ')) {
+		if (!('key' in event) || event.key === 'Enter' || event.key === ' ') {
 			event.stopPropagation();
 		}
 	};
-	const guard = protect ? { onClick: keepInside, onKeyDown: keepInside } : {};
+	// A held Enter repeats: it would open, act, reopen, act... Only the first key press counts (in any menu).
+	const ignoreRepeat = (event: KeyboardEvent) => {
+		if (event.repeat && event.key === 'Enter') {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	};
+	const guard = protect
+		? { onClick: keepInside, onKeyDown: keepInside, onKeyDownCapture: ignoreRepeat }
+		: { onKeyDownCapture: ignoreRepeat };
 	return (
 		<>
 			{/* react-doctor-disable-next-line react-doctor/no-static-element-interactions -- not a control: it only keeps the menu's events out of the row that holds it */}
@@ -424,6 +434,16 @@ const ResponsiveMenuOption = ({ value, disabled, className, children }: Responsi
 			</Menu.RadioItem>
 		);
 	}
+	return (
+		<SheetOption value={value} disabled={disabled} className={className}>
+			{children}
+		</SheetOption>
+	);
+};
+
+const SheetOption = ({ value, disabled, className, children }: ResponsiveMenuOptionProps) => {
+	const menu = useMenu();
+	const rise = useRiseGuard();
 	const checked = value === menu.value;
 	return (
 		<button
@@ -431,7 +451,12 @@ const ResponsiveMenuOption = ({ value, disabled, className, children }: Responsi
 			data-slot="responsive-menu-option"
 			aria-pressed={checked}
 			disabled={disabled}
-			onClick={() => menu.pick(value)}
+			onPointerDown={rise.onPointerDown}
+			onClick={(event) => {
+				if (!rise.ignore(event)) {
+					menu.pick(value);
+				}
+			}}
 			className={cn(
 				sheetOptionBox,
 				sheetOptionState,
@@ -444,6 +469,31 @@ const ResponsiveMenuOption = ({ value, disabled, className, children }: Responsi
 			{checked && <Check className="size-[18px] shrink-0 text-foreground dark:text-primary" />}
 		</button>
 	);
+};
+
+/**
+ * The sheet rises under the finger that opened it: the second tap of a double tap on a trigger at the bottom of a phone
+ * lands on the row that rose there. A pointer press that began while the sheet was still rising (its transition is
+ * running) is therefore not a choice: its click is ignored. A click with no pointer (`detail === 0`: the keyboard, a
+ * screen reader) is never ignored, and neither is a press that began once the sheet stood still. One rule, used by
+ * `Item` and `Option` in the sheet.
+ */
+const useRiseGuard = () => {
+	const began = useRef(false);
+	return {
+		onPointerDown: (event: PointerEvent<HTMLElement>) => {
+			const popup = event.currentTarget.closest('[data-slot=responsive-menu-content]');
+			began.current =
+				popup !== null &&
+				(popup.hasAttribute('data-starting-style') ||
+					(popup.getAnimations?.().some((animation) => animation.playState === 'running') ?? false));
+		},
+		ignore: (event: MouseEvent<HTMLElement>) => {
+			const early = began.current && event.detail > 0;
+			began.current = false;
+			return early;
+		},
+	};
 };
 
 const ItemContext = createContext({ id: '', describe: (_has: boolean) => {} });
@@ -461,36 +511,36 @@ const ResponsiveMenuItem = ({
 	render,
 	className,
 	children,
-	onClick,
-	onAuxClick,
 	...rest
 }: ResponsiveMenuItemProps & ResponsiveMenuItemWebOnlyProps) => {
 	const menu = useMenu();
 	const descriptionId = useId();
 	const [described, setDescribed] = useState(false);
 	const itemContext = useMemo(() => ({ id: descriptionId, describe: setDescribed }), [descriptionId]);
+	const rise = useRiseGuard();
 	const common = {
+		// `data-*` and `aria-*` only (the type allows nothing else): no handler of the app can run before `disabled`.
 		...rest,
 		'data-slot': 'responsive-menu-item',
 		'data-tone': tone,
 		'aria-disabled': disabled || undefined,
 		'aria-describedby': described ? descriptionId : rest['aria-describedby'],
+		onPointerDown: menu.mode === 'sheet' ? rise.onPointerDown : undefined,
 		onClick: (event: MouseEvent<HTMLElement>) => {
-			onClick?.(event);
 			if (disabled) {
 				// A disabled link must not navigate, a disabled button must not submit.
+				event.preventDefault();
+				return;
+			}
+			if (menu.mode === 'sheet' && rise.ignore(event)) {
+				// The second tap of a double tap on the trigger, landing on the item that rose under the finger.
 				event.preventDefault();
 				return;
 			}
 			menu.run(onSelect);
 		},
 		// A link opens in a new tab on middle click without a click event: keep a disabled one shut too.
-		onAuxClick: (event: MouseEvent<HTMLElement>) => {
-			onAuxClick?.(event);
-			if (disabled) {
-				event.preventDefault();
-			}
-		},
+		onAuxClick: disabled ? (event: MouseEvent<HTMLElement>) => event.preventDefault() : undefined,
 		children: <ItemContext value={itemContext}>{children}</ItemContext>,
 	};
 	if (menu.mode === 'dropdown') {

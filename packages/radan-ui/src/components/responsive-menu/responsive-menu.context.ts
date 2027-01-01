@@ -11,6 +11,8 @@ export type MenuContextValue = {
 	/** Closes the menu, then runs `action` once it is closed (focus already back on the trigger). */
 	run: (action?: () => void) => void;
 	align: ResponsiveMenuAlign;
+	/** Native: the sheet opened a moment ago and is still rising (a touch that began now is the second tap of a double tap). */
+	rising?: () => boolean;
 };
 
 export const MenuContext = createContext<MenuContextValue>({

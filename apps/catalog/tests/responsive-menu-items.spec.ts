@@ -184,7 +184,7 @@ for (const [name, size] of [
 			expect(await page.evaluate(() => Number(document.body.dataset.seen))).toBeGreaterThanOrEqual(2);
 		});
 
-		test('a link item press still reaches the document, so a drawer can close on it', async ({ page }) => {
+		test('a link item press stays inside the menu: nothing above it (or the document) sees it', async ({ page }) => {
 			await open(page, size);
 			await page.evaluate(() => {
 				document.body.dataset.seen = '0';
@@ -195,8 +195,8 @@ for (const [name, size] of [
 			await page.getByRole('button', { name: 'Every kind of item' }).click();
 			await page.waitForTimeout(500);
 			await page.locator('a[data-slot=responsive-menu-item]').click();
-			// The trigger's press is stopped (action menu), the link's is not.
-			expect(await page.evaluate(() => Number(document.body.dataset.seen))).toBe(1);
+			// Bubbling listeners see neither the trigger's press nor the link's (the drawer listens in the capture phase).
+			expect(await page.evaluate(() => Number(document.body.dataset.seen))).toBe(0);
 		});
 
 		test('data-* and aria-* props reach the item', async ({ page }) => {
@@ -305,6 +305,48 @@ test('phone: a double tap runs the action once, and dismissing a reopened menu r
 	await page.mouse.click(190, 60);
 	await page.waitForTimeout(600);
 	expect(await log(page)).toBe('delete;');
+});
+
+test('phone: the second tap of a double tap on a trigger at the bottom never presses the row that rose under it', async ({
+	page,
+}) => {
+	for (const gap of [90, 150, 220, 300]) {
+		await open(page, phone);
+		const trigger = page.getByRole('button', { name: 'Actions du bas' });
+		const box = await trigger.boundingBox();
+		const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+		const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+		await trigger.click();
+		await page.waitForTimeout(gap);
+		// The same spot, a real pointer press (it has a click count).
+		await page.mouse.click(x, y);
+		await page.waitForTimeout(700);
+		expect(await log(page), `gap ${gap} ms`).toBe('');
+		await page.reload();
+	}
+});
+
+test('phone: a keyboard or screen reader click on an item works at once, with no pointer', async ({ page }) => {
+	await open(page, phone);
+	await page.getByRole('button', { name: 'Actions du bas' }).click();
+	await page.getByRole('button', { name: /Supprimer/ }).dispatchEvent('click', { detail: 0 });
+	await page.waitForTimeout(500);
+	expect(await log(page)).toBe('bar-delete;');
+});
+
+test('computer: a held Enter on the trigger opens once and runs nothing by itself', async ({ page }) => {
+	await open(page, desktop);
+	const trigger = page.getByRole('button', { name: 'Every kind of item' });
+	await trigger.focus();
+	await page.keyboard.down('Enter');
+	for (let i = 0; i < 10; i += 1) {
+		await page.keyboard.down('Enter');
+		await page.waitForTimeout(60);
+	}
+	await page.keyboard.up('Enter');
+	await page.waitForTimeout(400);
+	expect(await log(page)).toBe('');
+	await expect(surface(page)).toHaveCount(1);
 });
 
 test('computer: press an item, press the trigger during the fade, then Escape: the action ran at once, once', async ({
