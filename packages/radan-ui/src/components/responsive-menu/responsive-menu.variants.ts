@@ -19,7 +19,7 @@ export const sheetOptionBox =
 	'flex h-13 w-full shrink-0 items-center gap-3.5 rounded-control px-4 text-left text-[15px]';
 export const sheetOptionChecked = 'ring-2 ring-primary ring-inset';
 export const dropdownOptionBox =
-	'relative flex h-8 cursor-default items-center gap-2 rounded-md py-0 pr-2 pl-8 text-sm outline-hidden select-none';
+	'relative flex h-8 cursor-default items-center gap-2 rounded-md py-0 pr-2 pl-8 text-sm outline-none select-none';
 export const optionDisabled = 'opacity-40';
 
 export const optionIconSheet = 'flex shrink-0 text-muted-foreground [&>svg]:size-5';
