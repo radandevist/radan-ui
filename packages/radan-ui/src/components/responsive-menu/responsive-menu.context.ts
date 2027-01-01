@@ -11,7 +11,7 @@ export type MenuContextValue = {
 	/** Closes the menu, then runs `action` once it is closed (focus already back on the trigger). */
 	run: (action?: () => void) => void;
 	align: ResponsiveMenuAlign;
-	/** Native: the sheet opened a moment ago and is still rising (a touch that began now is the second tap of a double tap). */
+	/** Sheet, web and native: a press that began at `at` (the event's time stamp) came less than `RISE_MS` after the opening. Absent in the dropdown. */
 	rising?: (at: number) => boolean;
 };
 

@@ -3,7 +3,7 @@ import { BoneRegion } from '@radandevist/radan-ui/bone-region';
 import { Button } from '@radandevist/radan-ui/button';
 import { ResponsiveMenu } from '@radandevist/radan-ui/responsive-menu';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 // A catalog page: the transport menu of the estimation sheet (icons, muted codes, a disabled option, separators), an
 // action menu, and the option skeleton. Below md a sheet, from md a dropdown.
@@ -171,6 +171,102 @@ const Counted = ({ count }: { count: number }) => (
 	</ResponsiveMenu>
 );
 
+// A filter menu of boxes: the exclusive « All », one box per status, a « Clear » action and a language radio group.
+// The parent is slow on purpose (a URL update takes 60 ms) and keeps its choice in the address (`?status=sent,paid`).
+const statuses = ['draft', 'sent', 'paid'];
+const Filters = () => {
+	const [picked, setPicked] = useState<string[]>(
+		() => new URLSearchParams(location.search).get('status')?.split(',').filter(Boolean) ?? [],
+	);
+	const latest = useRef(picked);
+	const [language, setLanguage] = useState('fr');
+	const [changes, setChanges] = useState(0);
+	const change = (update: (now: string[]) => string[]) => {
+		setTimeout(() => {
+			latest.current = update(latest.current);
+			const url = new URL(location.href);
+			url.searchParams.set('status', latest.current.join(','));
+			history.replaceState(null, '', url);
+			setChanges((n) => n + 1);
+			setPicked(latest.current);
+		}, 60);
+	};
+	const toggle = (status: string) => () =>
+		change((now) => (now.includes(status) ? now.filter((s) => s !== status) : [...now, status]));
+	return (
+		<div className="flex items-center gap-3">
+			<ResponsiveMenu>
+				<ResponsiveMenu.Trigger render={<Button variant="outline" />}>Statuts</ResponsiveMenu.Trigger>
+				<ResponsiveMenu.Content title="Statuts">
+					<ResponsiveMenu.Title />
+					<ResponsiveMenu.Group>
+						<ResponsiveMenu.Heading>Par statut</ResponsiveMenu.Heading>
+						<ResponsiveMenu.CheckboxItem checked={picked.length === 0} onCheckedChange={() => change(() => [])}>
+							<ResponsiveMenu.Item.Label>Tous les statuts</ResponsiveMenu.Item.Label>
+						</ResponsiveMenu.CheckboxItem>
+						{statuses.map((status) => (
+							<ResponsiveMenu.CheckboxItem
+								key={status}
+								checked={picked.includes(status)}
+								onCheckedChange={toggle(status)}
+								data-testid={`status-${status}`}
+							>
+								<ResponsiveMenu.Item.Label>{status}</ResponsiveMenu.Item.Label>
+							</ResponsiveMenu.CheckboxItem>
+						))}
+						<ResponsiveMenu.CheckboxItem checked={false} onCheckedChange={() => {}} disabled>
+							<ResponsiveMenu.Item.Label>archived</ResponsiveMenu.Item.Label>
+							<ResponsiveMenu.Item.Description>Réservé aux administrateurs</ResponsiveMenu.Item.Description>
+						</ResponsiveMenu.CheckboxItem>
+					</ResponsiveMenu.Group>
+					<ResponsiveMenu.Separator />
+					<ResponsiveMenu.Item onSelect={() => change(() => [])}>
+						<ResponsiveMenu.Item.Label>Effacer</ResponsiveMenu.Item.Label>
+					</ResponsiveMenu.Item>
+					<ResponsiveMenu.Separator />
+					<ResponsiveMenu.RadioGroup value={language} onValueChange={setLanguage} aria-label="Langue">
+						<ResponsiveMenu.Option value="fr">
+							<ResponsiveMenu.Option.Label>Français</ResponsiveMenu.Option.Label>
+						</ResponsiveMenu.Option>
+						<ResponsiveMenu.Option value="en">
+							<ResponsiveMenu.Option.Label>English</ResponsiveMenu.Option.Label>
+						</ResponsiveMenu.Option>
+					</ResponsiveMenu.RadioGroup>
+				</ResponsiveMenu.Content>
+			</ResponsiveMenu>
+			<span data-testid="picked" className="text-sm">
+				{picked.join(',') || 'aucun'} / {language}
+			</span>
+			<span data-testid="changes" className="text-sm">
+				{changes}
+			</span>
+		</div>
+	);
+};
+
+// 0, 1, 3 or 100 boxes.
+const CountedBoxes = ({ count }: { count: number }) => {
+	const [picked, setPicked] = useState<number[]>([]);
+	return (
+		<ResponsiveMenu>
+			<ResponsiveMenu.Trigger render={<Button variant="outline" />}>{count} boxes</ResponsiveMenu.Trigger>
+			<ResponsiveMenu.Content title={`${count} cases`}>
+				<ResponsiveMenu.Title />
+				{count === 0 && <ResponsiveMenu.Subtitle>Rien à cocher</ResponsiveMenu.Subtitle>}
+				{Array.from({ length: count }, (_, i) => (
+					<ResponsiveMenu.CheckboxItem
+						key={i}
+						checked={picked.includes(i)}
+						onCheckedChange={() => setPicked((now) => (now.includes(i) ? now.filter((n) => n !== i) : [...now, i]))}
+					>
+						<ResponsiveMenu.Item.Label>Case {String(i + 1).padStart(3, '0')}</ResponsiveMenu.Item.Label>
+					</ResponsiveMenu.CheckboxItem>
+				))}
+			</ResponsiveMenu.Content>
+		</ResponsiveMenu>
+	);
+};
+
 // A row that is pressable: its own press must never run when the menu is used.
 const PressableRow = () => {
 	const [rowPresses, setRowPresses] = useState(0);
@@ -292,6 +388,16 @@ const ResponsiveMenuPage = () => (
 				<Section title="Every kind of item">
 					<p data-testid="log" className="mb-2 text-xs text-muted-foreground" />
 					<EveryKind />
+				</Section>
+				<Section title="Boxes: a filter (slow parent, address, exclusive All, radio group)">
+					<Filters />
+				</Section>
+				<Section title="0, 1, 3 and 100 boxes">
+					<div className="flex flex-wrap gap-2">
+						{[0, 1, 3, 100].map((count) => (
+							<CountedBoxes key={count} count={count} />
+						))}
+					</div>
 				</Section>
 				<Section title="0, 1, 3 and 100 items">
 					<div className="flex flex-wrap gap-2">

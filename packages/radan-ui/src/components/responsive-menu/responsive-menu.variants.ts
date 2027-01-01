@@ -58,3 +58,12 @@ export const itemMeta =
 export const itemNativeDescription = 'text-xs leading-[16px] text-muted-foreground';
 /** Native: a group's head line, 12 px on a 16 px line (in px, see above). */
 export const sheetNativeHeading = 'px-4 pt-3 pb-1 text-xs leading-[16px] text-muted-foreground';
+
+/** The row of a checkbox item: an item's grid with one more column at the end for the box. */
+export const checkboxItemGrid = 'grid-cols-[auto_minmax(0,1fr)_auto_auto]';
+/** The box of a checkbox item, in the last column, level with the label; it dims with a disabled row. */
+export const checkboxItemBox =
+	'col-start-4 row-span-2 row-start-1 ms-3 group-aria-disabled/item:opacity-50 group-data-highlighted/item:forced-colors:border-[HighlightText]';
+/** Native: the drawn tick of the box (two strokes of a turned L) in the primary's foreground. */
+export const checkboxNativeStroke =
+	'mb-[2px] h-[9px] w-[5px] rotate-45 border-r-2 border-b-2 border-primary-foreground';

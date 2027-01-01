@@ -153,6 +153,40 @@ export type ResponsiveMenuItemWebOnlyProps = AriaAttributes & {
 	render?: ReactElement;
 };
 
+/** A choice that stays open when pressed: a row with its box, ticked or not. It takes `Item.Icon`, `Item.Label`, `Item.Description` and `Item.Meta` like an `Item`. */
+export type ResponsiveMenuCheckboxItemProps = ResponsiveMenuPartProps & {
+	/** Whether the box is ticked. The box shows this and nothing else: the menu holds no state of its own, so a parent that refuses a change keeps the old box. */
+	checked: boolean;
+	/** Called once per press with the opposite of `checked` (the value the row had when it was pressed). The menu stays open. */
+	onCheckedChange: (checked: boolean) => void;
+	/**
+	 * Dimmed, and it does nothing when pressed. It still takes the keyboard focus, so a screen reader reads it with its `Item.Description` (the reason).
+	 * @default false
+	 */
+	disabled?: boolean;
+};
+
+/**
+ * What only the web `ResponsiveMenu.CheckboxItem` takes.
+ * @platform web
+ */
+export type ResponsiveMenuCheckboxItemWebOnlyProps = AriaAttributes & {
+	/** An id, for a test or a label. `data-*` attributes pass too. Handlers and `title` are not taken: use `onCheckedChange`. */
+	id?: string;
+};
+
+/** Options that make one choice inside a menu of actions: the `Option`s in it are radio rows, checked by `value`. */
+export type ResponsiveMenuRadioGroupProps = {
+	/** The `value` of the checked `Option`. */
+	value: string;
+	/** Called with the `value` of the option pressed (not when the checked one is pressed again). The menu closes. */
+	onValueChange: (value: string) => void;
+	/** Names the group for a screen reader, when no `Group` `Heading` does. */
+	'aria-label'?: string;
+	/** The `Option`s. */
+	children: ReactNode;
+};
+
 /** The icon of an item, in its 20 px slot (16 px in the dropdown). It takes the item's colour when the tone is `danger`. */
 export type ResponsiveMenuItemIconProps = ResponsiveMenuPartProps;
 

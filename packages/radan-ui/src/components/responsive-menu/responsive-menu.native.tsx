@@ -12,9 +12,12 @@ import {
 import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
+import { checkbox } from '../checkbox/checkbox.variants';
 import { Sheet, type SheetTriggerNativeProps } from '../sheet/sheet.native';
 import { MenuContext, RISE_MS, useMenu } from './responsive-menu.context';
 import type {
+	ResponsiveMenuCheckboxItemProps,
+	ResponsiveMenuRadioGroupProps,
 	ResponsiveMenuContentProps,
 	ResponsiveMenuGroupProps,
 	ResponsiveMenuHeadingProps,
@@ -41,6 +44,7 @@ import {
 	OptionSkeleton,
 } from './responsive-menu.skeleton.native';
 import {
+	checkboxNativeStroke,
 	itemNativeDescription,
 	optionDisabled,
 	optionNativeCheck,
@@ -198,18 +202,28 @@ const Check = () => (
  */
 const ResponsiveMenuOption = ({ value, disabled = false, className, children }: ResponsiveMenuOptionProps) => {
 	const menu = useMenu();
-	const checked = value === menu.value;
+	const radio = use(RadioContext);
+	const checked = value === (radio ? radio.value : menu.value);
 	const rise = useRiseGuard();
 	return (
 		<Pressable
-			accessibilityRole="menuitem"
-			accessibilityState={{ selected: checked, disabled }}
+			accessibilityRole={radio ? 'radio' : 'menuitem'}
+			accessibilityState={radio ? { checked, disabled } : { selected: checked, disabled }}
 			disabled={disabled}
 			onPressIn={rise.onPressIn}
 			onPress={() => {
-				if (!rise.ignore()) {
-					menu.pick(value);
+				if (rise.ignore()) {
+					return;
 				}
+				if (radio) {
+					// A radio row in a menu of actions: the group takes the value, the sheet closes.
+					if (!checked) {
+						radio.onValueChange(value);
+					}
+					menu.close();
+					return;
+				}
+				menu.pick(value);
 			}}
 			className={cn(
 				sheetOptionBox,
@@ -222,6 +236,25 @@ const ResponsiveMenuOption = ({ value, disabled = false, className, children }: 
 			{children}
 			{checked && <Check />}
 		</Pressable>
+	);
+};
+
+const RadioContext = createContext<{ value: string; onValueChange: (value: string) => void } | null>(null);
+
+/** Options that make one choice inside a menu of actions: its `Option`s are radio rows; pressing one calls `onValueChange` and closes the sheet. */
+const ResponsiveMenuRadioGroup = ({
+	value,
+	onValueChange,
+	'aria-label': label,
+	children,
+}: ResponsiveMenuRadioGroupProps) => {
+	const group = useMemo(() => ({ value, onValueChange }), [value, onValueChange]);
+	return (
+		<RadioContext value={group}>
+			<View accessibilityRole="radiogroup" accessibilityLabel={label}>
+				{children}
+			</View>
+		</RadioContext>
 	);
 };
 
@@ -320,6 +353,64 @@ const ResponsiveMenuItem = ({
 	);
 };
 
+/** The box of a checkbox item: the library's `Checkbox` edge and fill, and a drawn tick. */
+const ItemBox = ({ checked, disabled }: { checked: boolean; disabled: boolean }) => (
+	<View
+		accessibilityElementsHidden
+		importantForAccessibility="no-hide-descendants"
+		className={cn(checkbox, 'ms-3', checked && 'border-primary bg-primary', disabled && optionDisabled)}
+	>
+		{checked && <View className={checkboxNativeStroke} />}
+	</View>
+);
+
+/**
+ * A choice that stays open: a 52 px row announced as a checkbox with its state, its box at the end (always drawn). A
+ * press calls `onCheckedChange` with the opposite of `checked`; the sheet stays open. A `disabled` one is dimmed, read
+ * with its description and does nothing. Parts: `Item.Icon`, `Item.Label`, `Item.Description`, `Item.Meta`.
+ */
+const ResponsiveMenuCheckboxItem = ({
+	checked,
+	onCheckedChange,
+	disabled = false,
+	className,
+	children,
+	testID,
+	accessibilityLabel,
+}: ResponsiveMenuCheckboxItemProps & ResponsiveMenuItemNativeOnlyProps) => {
+	const rise = useRiseGuard();
+	const itemState = useMemo(() => ({ tone: 'default' as const, disabled }), [disabled]);
+	const parts = Children.toArray(children);
+	const of = (...types: unknown[]) => {
+		const wanted = new Set(types);
+		return parts.filter((part) => isValidElement(part) && wanted.has(part.type));
+	};
+	const known = new Set<unknown>([ItemIcon, ItemLabel, ItemDescription, ItemMeta]);
+	return (
+		<Pressable
+			testID={testID}
+			accessibilityLabel={accessibilityLabel}
+			accessibilityRole="checkbox"
+			accessibilityState={{ checked, disabled }}
+			onPressIn={rise.onPressIn}
+			onPress={() => {
+				if (!disabled && !rise.ignore()) {
+					onCheckedChange(!checked);
+				}
+			}}
+			className={cn(sheetOptionBox, 'h-auto min-h-13 flex-row py-2', !disabled && 'active:bg-secondary', className)}
+		>
+			<ItemToneContext value={itemState}>
+				{of(ItemIcon)}
+				<View className="min-w-0 flex-1">{of(ItemLabel, ItemDescription)}</View>
+				{of(ItemMeta)}
+				{parts.filter((part) => !isValidElement(part) || !known.has(part.type))}
+				<ItemBox checked={checked} disabled={disabled} />
+			</ItemToneContext>
+		</Pressable>
+	);
+};
+
 /** The 20 px leading icon; the glyph gets `size-full` and the muted colour (see docs/rules/mobile-native.md « Icons on native »). */
 const OptionIcon = ({ className, children }: ResponsiveMenuOptionIconProps) => (
 	<View
@@ -359,6 +450,8 @@ export const ResponsiveMenu = Object.assign(ResponsiveMenuRoot, {
 	Heading: ResponsiveMenuHeading,
 	Group: ResponsiveMenuGroup,
 	Separator: ResponsiveMenuSeparator,
+	RadioGroup: ResponsiveMenuRadioGroup,
+	CheckboxItem: ResponsiveMenuCheckboxItem,
 	Item: Object.assign(ResponsiveMenuItem, {
 		Icon: ItemIcon,
 		Label: ItemLabel,
@@ -376,6 +469,8 @@ export const ResponsiveMenu = Object.assign(ResponsiveMenuRoot, {
 export type { SheetTriggerNativeProps as ResponsiveMenuTriggerProps } from '../sheet/sheet.native';
 export type {
 	ResponsiveMenuAlign,
+	ResponsiveMenuCheckboxItemProps,
+	ResponsiveMenuRadioGroupProps,
 	ResponsiveMenuContentProps,
 	ResponsiveMenuOptionProps,
 	ResponsiveMenuActionsProps,

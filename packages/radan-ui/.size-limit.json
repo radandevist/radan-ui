@@ -28,7 +28,7 @@
 			"dist/web/_chunks/bone.web-*.js",
 			"dist/web/_chunks/cn-*.js"
 		],
-		"limit": "12.5 kB"
+		"limit": "13.3 kB"
 	},
 	{ "path": "dist/web/data-table.js", "limit": "8.1 kB" },
 	{ "path": ["dist/web/collapse.js", "dist/web/_chunks/collapse.web-*.js"], "limit": "1.5 kB" },

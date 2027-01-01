@@ -21,6 +21,9 @@ declare module 'react-native' {
 			| 'tablist'
 			| 'menu'
 			| 'menuitem'
+			| 'checkbox'
+			| 'radio'
+			| 'radiogroup'
 			| 'alert';
 		accessibilityState?: {
 			disabled?: boolean;
