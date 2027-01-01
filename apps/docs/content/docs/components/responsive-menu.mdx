@@ -1,10 +1,10 @@
 ---
 title: ResponsiveMenu
-description: A list of choices, as a bottom sheet on a phone and a dropdown on a wide screen.
-types: ResponsiveMenuProps, ResponsiveMenuTriggerSharedProps as ResponsiveMenu.Trigger, ResponsiveMenuTriggerNativeOnlyProps as ResponsiveMenu.Trigger, ResponsiveMenuContentProps as ResponsiveMenu.Content, ResponsiveMenuTitleProps as ResponsiveMenu.Title, ResponsiveMenuSubtitleProps as ResponsiveMenu.Subtitle, ResponsiveMenuHeadingProps as ResponsiveMenu.Heading, ResponsiveMenuSeparatorProps as ResponsiveMenu.Separator, ResponsiveMenuOptionProps as ResponsiveMenu.Option, ResponsiveMenuOptionIconProps as ResponsiveMenu.Option.Icon, ResponsiveMenuOptionLabelProps as ResponsiveMenu.Option.Label, ResponsiveMenuOptionMetaProps as ResponsiveMenu.Option.Meta, ResponsiveMenuOptionSkeletonProps as ResponsiveMenu.Option.Skeleton, ResponsiveMenuIconSkeletonProps as ResponsiveMenu.Option.Icon.Skeleton, ResponsiveMenuSkeletonPartProps as ResponsiveMenu.Option.Label.Skeleton, ResponsiveMenuMetaSkeletonProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonWebOnlyProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonNativeOnlyProps as ResponsiveMenu.Option.Meta.Skeleton
+description: One choice among options, or a menu of actions, as a bottom sheet on a phone and a dropdown on a wide screen.
+types: ResponsiveMenuProps, ResponsiveMenuActionsProps as ResponsiveMenu of actions, ResponsiveMenuItemNativeOnlyProps as ResponsiveMenu.Item, ResponsiveMenuGroupProps as ResponsiveMenu.Group, ResponsiveMenuItemProps as ResponsiveMenu.Item, ResponsiveMenuItemWebOnlyProps as ResponsiveMenu.Item, ResponsiveMenuItemIconProps as ResponsiveMenu.Item.Icon, ResponsiveMenuItemLabelProps as ResponsiveMenu.Item.Label, ResponsiveMenuItemDescriptionProps as ResponsiveMenu.Item.Description, ResponsiveMenuItemMetaProps as ResponsiveMenu.Item.Meta, ResponsiveMenuTriggerSharedProps as ResponsiveMenu.Trigger, ResponsiveMenuTriggerNativeOnlyProps as ResponsiveMenu.Trigger, ResponsiveMenuContentProps as ResponsiveMenu.Content, ResponsiveMenuTitleProps as ResponsiveMenu.Title, ResponsiveMenuSubtitleProps as ResponsiveMenu.Subtitle, ResponsiveMenuHeadingProps as ResponsiveMenu.Heading, ResponsiveMenuSeparatorProps as ResponsiveMenu.Separator, ResponsiveMenuOptionProps as ResponsiveMenu.Option, ResponsiveMenuOptionIconProps as ResponsiveMenu.Option.Icon, ResponsiveMenuOptionLabelProps as ResponsiveMenu.Option.Label, ResponsiveMenuOptionMetaProps as ResponsiveMenu.Option.Meta, ResponsiveMenuOptionSkeletonProps as ResponsiveMenu.Option.Skeleton, ResponsiveMenuIconSkeletonProps as ResponsiveMenu.Option.Icon.Skeleton, ResponsiveMenuSkeletonPartProps as ResponsiveMenu.Option.Label.Skeleton, ResponsiveMenuMetaSkeletonProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonWebOnlyProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonNativeOnlyProps as ResponsiveMenu.Option.Meta.Skeleton
 ---
 
-Use it to pick one value from a short list, or to open a menu of actions (set `value` to `''`: nothing is checked). For a field in a form, use a choice field.
+Use it to pick one value from a short list (`Option`, with `value` and `onChange`), or to open a menu of actions (`Item`, with neither: each item has its own `onSelect`). For a field in a form, use a choice field.
 
 <Notice level="note" title="Name both surfaces">
 	`title` of `ResponsiveMenu.Content` is required, so the sheet and the dropdown always have a name. Draw it with
@@ -24,3 +24,49 @@ There is no `md` on a phone: the menu is always a bottom sheet. `ResponsiveMenu.
 </Platform>
 
 <Playground of="responsive-menu" />
+
+## A menu of actions
+
+Leave out `value` and `onChange` (a menu of actions takes neither, giving only one is a type error) and fill the menu with `ResponsiveMenu.Item`. Pressing an item closes the menu, then runs `onSelect` once, with the focus back on the trigger. If the action opens a dialog or a drawer, the focus goes there instead.
+
+```tsx
+<ResponsiveMenu align="end">
+	<ResponsiveMenu.Trigger render={<Button variant="ghost" size="icon-sm" accessibilityLabel="Actions of Mia" />}>
+		…
+	</ResponsiveMenu.Trigger>
+	<ResponsiveMenu.Content title="Actions of Mia">
+		<ResponsiveMenu.Title />
+		<ResponsiveMenu.Item onSelect={edit}>
+			<ResponsiveMenu.Item.Icon>
+				<Pencil />
+			</ResponsiveMenu.Item.Icon>
+			<ResponsiveMenu.Item.Label>Edit</ResponsiveMenu.Item.Label>
+		</ResponsiveMenu.Item>
+		<ResponsiveMenu.Item render={<a href="/users/mia" />}>
+			<ResponsiveMenu.Item.Label>Open the profile</ResponsiveMenu.Item.Label>
+		</ResponsiveMenu.Item>
+		<ResponsiveMenu.Separator />
+		<ResponsiveMenu.Item disabled>
+			<ResponsiveMenu.Item.Label>Remove from the role</ResponsiveMenu.Item.Label>
+			<ResponsiveMenu.Item.Description>Default role</ResponsiveMenu.Item.Description>
+		</ResponsiveMenu.Item>
+		<ResponsiveMenu.Item tone="danger" onSelect={askToDelete}>
+			<ResponsiveMenu.Item.Label>Delete</ResponsiveMenu.Item.Label>
+		</ResponsiveMenu.Item>
+	</ResponsiveMenu.Content>
+</ResponsiveMenu>
+```
+
+- **A reason, not a tooltip.** A `disabled` item stays reachable by the keyboard and does nothing. Say why in `Item.Description`, a grey line under the label of two or three words (never coloured): a screen reader reads it with the item, and a finger can see it. A hover hint is invisible on a phone.
+- **Only `onSelect`.** An item takes no `onClick` or other handler (and no `title`: say the reason in `Item.Description`). `data-*` and `aria-*` attributes pass through. A disabled item runs nothing.
+- **A double tap.** On a phone, a pointer press that began less than 350 ms after the sheet opened, or while it leaves (the second tap of a double tap on a trigger at the bottom of the screen, a tap just after the backdrop), never presses the row that moves under the finger, for an item or an option. A keyboard or screen reader press always works at once. A held Enter (key repeat) opens once and acts once.
+- **A link is a real link.** `render={<a href />}` (or your router's `<Link />`) keeps middle click, ctrl click and the address in the status bar.
+- **A menu in a pressable row.** In a menu of actions, a press on the trigger, on an item or on the backdrop never reaches the row's own click, and Enter or Space in the menu never reaches its key handler. A link item is stopped too: a parent's `onClick` (or a `document` listener) never sees a press inside the menu, so a listener above a menu of actions that must still hear it has to use the capture phase (`onClickCapture`), as `AppShell.Drawer` does to close on a link item. A choice menu stops nothing. Never put a menu inside a card that is itself a link: that is invalid HTML, and the trigger press would follow the link.
+- **Groups.** A `Group` draws its `Heading` above its items, in the sheet as well as in the dropdown, and is named by it. A `Heading` outside a `Group` is only the dropdown's head line.
+- **A field in the menu.** Only the phone sheet can hold a search box (its letters stay in the box); the dropdown is a Base UI menu, which keeps the keyboard for itself.
+- **After the action.** The action runs once in the tick after the menu closed and is never stored: it cannot run later, and it still runs if the menu unmounts on the press. If it deletes its own row, put the focus where you want it yourself.
+- **A long list.** The dropdown scrolls inside the screen and both surfaces type ahead (type the start of a label to reach it). Past a few dozen items, ask whether a search field would serve better.
+- **Many menus.** A closed menu draws two buttons and no item: a table of 100 rows with a menu each costs next to nothing. Items exist only in the menu that is open.
+- **Below the screen.** `side="top"` on `Content` opens the dropdown upward, for a trigger in a bar at the bottom.
+- **Long labels** wrap instead of being cut; the row grows.
+- **Nothing to offer.** A menu with no item is an empty box: hide its trigger instead.

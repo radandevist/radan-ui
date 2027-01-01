@@ -233,3 +233,109 @@ test('Trigger `render={<Button />}` with children: the Button shows "Trier", kee
 	expect(own).toHaveBeenCalledTimes(1);
 	expect(option('A')).toBeTruthy();
 });
+
+const Actions = ({ onSelect }: { onSelect: () => void }) => (
+	<ResponsiveMenu>
+		<ResponsiveMenu.Trigger>Actions</ResponsiveMenu.Trigger>
+		<ResponsiveMenu.Content title="Actions">
+			<ResponsiveMenu.Title />
+			<ResponsiveMenu.Group>
+				<ResponsiveMenu.Heading>Export list</ResponsiveMenu.Heading>
+				<ResponsiveMenu.Item onSelect={onSelect} testID="item-csv">
+					<ResponsiveMenu.Item.Icon>
+						<View testID="item-glyph" />
+					</ResponsiveMenu.Item.Icon>
+					<ResponsiveMenu.Item.Label>CSV</ResponsiveMenu.Item.Label>
+					<ResponsiveMenu.Item.Description>Semicolon</ResponsiveMenu.Item.Description>
+					<ResponsiveMenu.Item.Meta>Ctrl S</ResponsiveMenu.Item.Meta>
+				</ResponsiveMenu.Item>
+				<ResponsiveMenu.Item disabled onSelect={onSelect}>
+					<ResponsiveMenu.Item.Label>PDF</ResponsiveMenu.Item.Label>
+					<ResponsiveMenu.Item.Description>Owner only</ResponsiveMenu.Item.Description>
+				</ResponsiveMenu.Item>
+			</ResponsiveMenu.Group>
+		</ResponsiveMenu.Content>
+	</ResponsiveMenu>
+);
+
+test('Item: the description is 12 px on a 16 px line, the group heading is drawn, a press runs onSelect once after the sheet leaves, a disabled one does nothing', async () => {
+	jest.useFakeTimers();
+	const onSelect = jest.fn();
+	await render(<Actions onSelect={onSelect} />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
+	// Without a px line height, `leading-4` would be 4 × 12 px.
+	expect(styleOf(screen.getByText('Semicolon'))).toMatchObject({ fontSize: 12, lineHeight: 16 });
+	expect(screen.getByRole('header', { name: 'Export list' })).toBeTruthy();
+	await fireEvent.press(screen.getByRole('menuitem', { name: /PDF/ }));
+	await jest.advanceTimersByTimeAsync(500);
+	expect(onSelect).not.toHaveBeenCalled();
+	const csv = screen.getByTestId('item-csv');
+	await fireEvent.press(csv);
+	await fireEvent.press(csv);
+	await jest.advanceTimersByTimeAsync(500);
+	expect(onSelect).toHaveBeenCalledTimes(1);
+	jest.useRealTimers();
+});
+
+test('Item: a reopened sheet that is dismissed never runs the older action, and an unmount on the press still runs it once', async () => {
+	jest.useFakeTimers();
+	const onSelect = jest.fn();
+	const view = await render(<Actions onSelect={onSelect} />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
+	await fireEvent.press(screen.getByTestId('item-csv'));
+	expect(onSelect).not.toHaveBeenCalled();
+	await jest.advanceTimersByTimeAsync(500);
+	expect(onSelect).toHaveBeenCalledTimes(1);
+	// Reopen, dismiss by the backdrop: nothing older runs.
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
+	await fireEvent.press(screen.getByRole('button', { name: 'Close', includeHiddenElements: true }));
+	await jest.advanceTimersByTimeAsync(1000);
+	expect(onSelect).toHaveBeenCalledTimes(1);
+	// Press, then the whole menu goes away at once: the action still runs, once.
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
+	await fireEvent.press(screen.getByTestId('item-csv'));
+	await view.unmount();
+	await jest.advanceTimersByTimeAsync(1000);
+	expect(onSelect).toHaveBeenCalledTimes(2);
+	jest.useRealTimers();
+});
+
+test('Item: a touch that began while the sheet rose (the second tap of a double tap) is ignored, a later one counts', async () => {
+	jest.useFakeTimers();
+	const onSelect = jest.fn();
+	await render(<Actions onSelect={onSelect} />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
+	const csv = screen.getByTestId('item-csv');
+	// The touch starts 100 ms after the opening, inside the rise.
+	await jest.advanceTimersByTimeAsync(100);
+	// Still drawn: the exit has not played out.
+	expect(screen.queryByTestId('item-csv')).not.toBeNull();
+	await fireEvent(csv, 'pressIn');
+	await fireEvent.press(csv);
+	await jest.advanceTimersByTimeAsync(1000);
+	expect(onSelect).not.toHaveBeenCalled();
+	// One that starts once the sheet stands still.
+	await fireEvent(csv, 'pressIn');
+	await fireEvent.press(csv);
+	await jest.advanceTimersByTimeAsync(1000);
+	expect(onSelect).toHaveBeenCalledTimes(1);
+	jest.useRealTimers();
+});
+
+test('Item: a touch on a row while the sheet leaves (the rows slide) runs nothing', async () => {
+	jest.useFakeTimers();
+	const onSelect = jest.fn();
+	await render(<Actions onSelect={onSelect} />);
+	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
+	await jest.advanceTimersByTimeAsync(600);
+	// The sheet has been laid out, so closing it plays the exit (without a layout it goes at once): the row stays under
+	// the finger while the sheet leaves.
+	const csv = screen.getByTestId('item-csv');
+	await fireEvent(csv, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } } });
+	await fireEvent.press(screen.getByRole('button', { name: 'Close', includeHiddenElements: true }));
+	await fireEvent(csv, 'pressIn');
+	await fireEvent.press(csv);
+	await jest.advanceTimersByTimeAsync(1000);
+	expect(onSelect).not.toHaveBeenCalled();
+	jest.useRealTimers();
+});

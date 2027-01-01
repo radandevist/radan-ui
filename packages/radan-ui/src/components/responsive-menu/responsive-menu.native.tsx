@@ -1,16 +1,34 @@
-import { Children, cloneElement, isValidElement, useState, type ReactNode } from 'react';
+import {
+	Children,
+	cloneElement,
+	createContext,
+	isValidElement,
+	use,
+	useMemo,
+	useRef,
+	useState,
+	type ReactNode,
+} from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
 import { Sheet, type SheetTriggerNativeProps } from '../sheet/sheet.native';
-import { MenuContext, useMenu } from './responsive-menu.context';
+import { MenuContext, RISE_MS, useMenu } from './responsive-menu.context';
 import type {
 	ResponsiveMenuContentProps,
+	ResponsiveMenuGroupProps,
 	ResponsiveMenuHeadingProps,
+	ResponsiveMenuItemDescriptionProps,
+	ResponsiveMenuItemIconProps,
+	ResponsiveMenuItemLabelProps,
+	ResponsiveMenuItemMetaProps,
+	ResponsiveMenuItemNativeOnlyProps,
+	ResponsiveMenuItemProps,
 	ResponsiveMenuOptionIconProps,
 	ResponsiveMenuOptionLabelProps,
 	ResponsiveMenuOptionMetaProps,
 	ResponsiveMenuOptionProps,
+	ResponsiveMenuActionsProps,
 	ResponsiveMenuProps,
 	ResponsiveMenuSeparatorProps,
 	ResponsiveMenuSubtitleProps,
@@ -23,12 +41,14 @@ import {
 	OptionSkeleton,
 } from './responsive-menu.skeleton.native';
 import {
+	itemNativeDescription,
 	optionDisabled,
 	optionNativeCheck,
 	optionNativeCheckStroke,
 	optionNativeIcon,
 	optionNativeLabel,
 	optionNativeMeta,
+	sheetNativeHeading,
 	sheetOptionBox,
 	sheetOptionChecked,
 	sheetSeparator,
@@ -40,13 +60,24 @@ import {
  * `Subtitle`, `Heading`, `Option`, `Separator`). `align` places the web's dropdown and does nothing here.
  */
 const ResponsiveMenuRoot = ({
-	value,
+	value = '',
 	onChange,
 	allowCurrent = false,
 	align = 'start',
 	children,
-}: ResponsiveMenuProps) => {
+}: ResponsiveMenuProps | ResponsiveMenuActionsProps) => {
 	const [open, setOpen] = useState(false);
+	// Set by the first press of an opening, cleared when the sheet opens again.
+	const spent = useRef(false);
+	const openedAt = useRef(Infinity);
+	const set = (next: boolean) => {
+		if (next) {
+			spent.current = false;
+		}
+		// A closed sheet counts as rising: while it leaves, its rows slide under the finger and take no touch.
+		openedAt.current = next ? Date.now() : Infinity;
+		setOpen(next);
+	};
 	return (
 		<MenuContext
 			value={{
@@ -54,20 +85,51 @@ const ResponsiveMenuRoot = ({
 				value,
 				// Choosing the option already chosen changes nothing, unless `allowCurrent`: it only closes the menu.
 				pick: (next) => {
-					if (allowCurrent || next !== value) {
+					if (onChange && (allowCurrent || next !== value)) {
 						onChange(next);
 					}
-					setOpen(false);
+					set(false);
 				},
-				close: () => setOpen(false),
+				close: () => set(false),
+				// Close, then run the action once, after the sheet has left: a second modal cannot rise while the first one
+				// leaves. Nothing is stored, so a second press (or a reopened menu) never runs an older action.
+				run: (action) => {
+					if (spent.current) {
+						return;
+					}
+					spent.current = true;
+					set(false);
+					setTimeout(() => action?.(), 350);
+				},
+				rising: (at) => at - openedAt.current < RISE_MS,
 				align,
 			}}
 		>
-			<Sheet open={open} onOpenChange={setOpen}>
+			<Sheet open={open} onOpenChange={set}>
 				{children}
 			</Sheet>
 		</MenuContext>
 	);
+};
+
+/**
+ * A touch that began while the sheet was still rising is the second tap of a double tap on a trigger at the bottom of the
+ * screen: the row that rose under the finger must not take it. One rule for `Item` and `Option` (a press with no touch
+ * start, a screen reader's activation, always counts).
+ */
+const useRiseGuard = () => {
+	const menu = useMenu();
+	const early = useRef(false);
+	return {
+		onPressIn: () => {
+			early.current = menu.rising?.(Date.now()) ?? false;
+		},
+		ignore: () => {
+			const was = early.current;
+			early.current = false;
+			return was;
+		},
+	};
 };
 
 /** Opens the menu. `render={<Button … />}` is the button (the web's `render`); without it a plain Pressable. */
@@ -102,8 +164,22 @@ const ResponsiveMenuContent = ({ title, className, maxHeight, closeLabel, childr
 	);
 };
 
-/** The dropdown's head line: the sheet has its `Title` instead, so nothing is drawn on native (as in the web's sheet). */
-const ResponsiveMenuHeading = (_props: ResponsiveMenuHeadingProps) => null;
+const GroupContext = createContext(false);
+
+/** A group's head line; outside a `Group` the sheet has its `Title` instead and nothing is drawn (as in the web's sheet). */
+const ResponsiveMenuHeading = ({ className, children }: ResponsiveMenuHeadingProps) =>
+	use(GroupContext) ? (
+		<Text accessibilityRole="header" className={cn(sheetNativeHeading, className)}>
+			{children}
+		</Text>
+	) : null;
+
+/** Items that belong together, under their `Heading`. */
+const ResponsiveMenuGroup = ({ className, children }: ResponsiveMenuGroupProps) => (
+	<GroupContext value>
+		<View className={className}>{children}</View>
+	</GroupContext>
+);
 
 const ResponsiveMenuSeparator = ({ className }: ResponsiveMenuSeparatorProps) => (
 	<View accessibilityElementsHidden importantForAccessibility="no" className={cn(sheetSeparator, className)} />
@@ -124,12 +200,18 @@ const Check = () => (
 const ResponsiveMenuOption = ({ value, disabled = false, className, children }: ResponsiveMenuOptionProps) => {
 	const menu = useMenu();
 	const checked = value === menu.value;
+	const rise = useRiseGuard();
 	return (
 		<Pressable
 			accessibilityRole="menuitem"
 			accessibilityState={{ selected: checked, disabled }}
 			disabled={disabled}
-			onPress={() => menu.pick(value)}
+			onPressIn={rise.onPressIn}
+			onPress={() => {
+				if (!rise.ignore()) {
+					menu.pick(value);
+				}
+			}}
 			className={cn(
 				sheetOptionBox,
 				'flex-row active:bg-secondary',
@@ -140,6 +222,101 @@ const ResponsiveMenuOption = ({ value, disabled = false, className, children }: 
 		>
 			{children}
 			{checked && <Check />}
+		</Pressable>
+	);
+};
+
+const ItemToneContext = createContext<{ tone: 'default' | 'danger'; disabled: boolean }>({
+	tone: 'default',
+	disabled: false,
+});
+
+/** The 20 px leading icon of an item: muted, destructive in a `danger` item. */
+const ItemIcon = ({ className, children }: ResponsiveMenuItemIconProps) => {
+	const { tone, disabled } = use(ItemToneContext);
+	const danger = tone === 'danger';
+	return (
+		<View
+			accessibilityElementsHidden
+			importantForAccessibility="no-hide-descendants"
+			className={cn(optionNativeIcon, disabled && optionDisabled, className)}
+		>
+			{isValidElement<{ className?: string }>(children)
+				? cloneElement(children, {
+						className: cn('size-full', danger ? 'text-destructive' : 'text-muted-foreground', children.props.className),
+					})
+				: children}
+		</View>
+	);
+};
+
+/** The label of an item: it wraps, as on the web; destructive in a `danger` item. */
+const ItemLabel = ({ className, children }: ResponsiveMenuItemLabelProps) => {
+	const { tone, disabled } = use(ItemToneContext);
+	return (
+		<Text
+			className={cn(optionNativeLabel, tone === 'danger' && 'text-destructive', disabled && optionDisabled, className)}
+		>
+			{children}
+		</Text>
+	);
+};
+
+/** A muted line under the label. */
+const ItemDescription = ({ className, children }: ResponsiveMenuItemDescriptionProps) => (
+	<Text className={cn(itemNativeDescription, className)}>{children}</Text>
+);
+
+/** The muted note on the right of an item. */
+const ItemMeta = ({ className, children }: ResponsiveMenuItemMetaProps) => (
+	<Text numberOfLines={1} className={cn(optionNativeMeta, use(ItemToneContext).disabled && optionDisabled, className)}>
+		{children}
+	</Text>
+);
+
+/**
+ * One action, a 52 px row announced as a `menuitem`. Pressing it closes the sheet, then runs `onSelect` once. A
+ * `disabled` one is not removed from the tree (a screen reader still finds it, with its description), is dimmed and does
+ * nothing. Its parts: `Item.Icon`, `Item.Label`, `Item.Description` (under the label) and `Item.Meta`.
+ */
+const ResponsiveMenuItem = ({
+	onSelect,
+	tone = 'default',
+	disabled = false,
+	className,
+	children,
+	testID,
+	accessibilityLabel,
+}: ResponsiveMenuItemProps & ResponsiveMenuItemNativeOnlyProps) => {
+	const menu = useMenu();
+	const rise = useRiseGuard();
+	const itemState = useMemo(() => ({ tone, disabled }), [tone, disabled]);
+	const parts = Children.toArray(children);
+	const of = (...types: unknown[]) => {
+		const wanted = new Set(types);
+		return parts.filter((part) => isValidElement(part) && wanted.has(part.type));
+	};
+	const known = new Set<unknown>([ItemIcon, ItemLabel, ItemDescription, ItemMeta]);
+	return (
+		<Pressable
+			testID={testID}
+			accessibilityLabel={accessibilityLabel}
+			accessibilityRole="menuitem"
+			accessibilityState={{ disabled }}
+			onPressIn={rise.onPressIn}
+			onPress={() => {
+				if (!disabled && !rise.ignore()) {
+					menu.run(onSelect);
+				}
+			}}
+			className={cn(sheetOptionBox, 'h-auto min-h-13 flex-row py-2', !disabled && 'active:bg-secondary', className)}
+		>
+			<ItemToneContext value={itemState}>
+				{of(ItemIcon)}
+				<View className="min-w-0 flex-1">{of(ItemLabel, ItemDescription)}</View>
+				{of(ItemMeta)}
+				{parts.filter((part) => !isValidElement(part) || !known.has(part.type))}
+			</ItemToneContext>
 		</Pressable>
 	);
 };
@@ -181,7 +358,14 @@ export const ResponsiveMenu = Object.assign(ResponsiveMenuRoot, {
 	Title: ResponsiveMenuTitle,
 	Subtitle: ResponsiveMenuSubtitle,
 	Heading: ResponsiveMenuHeading,
+	Group: ResponsiveMenuGroup,
 	Separator: ResponsiveMenuSeparator,
+	Item: Object.assign(ResponsiveMenuItem, {
+		Icon: ItemIcon,
+		Label: ItemLabel,
+		Description: ItemDescription,
+		Meta: ItemMeta,
+	}),
 	Option: Object.assign(ResponsiveMenuOption, {
 		Skeleton: OptionSkeleton,
 		Icon: Object.assign(OptionIcon, { Skeleton: OptionIconSkeleton }),
@@ -195,8 +379,16 @@ export type {
 	ResponsiveMenuAlign,
 	ResponsiveMenuContentProps,
 	ResponsiveMenuOptionProps,
+	ResponsiveMenuActionsProps,
+	ResponsiveMenuGroupProps,
 	ResponsiveMenuHeadingProps,
 	ResponsiveMenuIconSkeletonProps,
+	ResponsiveMenuItemDescriptionProps,
+	ResponsiveMenuItemIconProps,
+	ResponsiveMenuItemLabelProps,
+	ResponsiveMenuItemMetaProps,
+	ResponsiveMenuItemNativeOnlyProps,
+	ResponsiveMenuItemProps,
 	ResponsiveMenuMetaSkeletonNativeOnlyProps,
 	ResponsiveMenuMetaSkeletonProps,
 	ResponsiveMenuOptionIconProps,
