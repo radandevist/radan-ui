@@ -18,6 +18,18 @@
 		],
 		"limit": "15.1 kB"
 	},
+	{
+		"name": "responsive-menu.js with the chunks it imports (choice options, action items, the sheet and the skeletons)",
+		"path": [
+			"dist/web/responsive-menu.js",
+			"dist/web/_chunks/sheet.web-*.js",
+			"dist/web/_chunks/sheet.variants-*.js",
+			"dist/web/_chunks/bone-text-line.web-*.js",
+			"dist/web/_chunks/bone.web-*.js",
+			"dist/web/_chunks/cn-*.js"
+		],
+		"limit": "11 kB"
+	},
 	{ "path": "dist/web/data-table.js", "limit": "8.1 kB" },
 	{ "path": ["dist/web/collapse.js", "dist/web/_chunks/collapse.web-*.js"], "limit": "1.5 kB" },
 	{ "path": "dist/web/toast.js", "limit": "4 kB" },

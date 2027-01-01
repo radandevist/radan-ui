@@ -1,10 +1,10 @@
 ---
 title: ResponsiveMenu
-description: A list of choices, as a bottom sheet on a phone and a dropdown on a wide screen.
-types: ResponsiveMenuProps, ResponsiveMenuTriggerSharedProps as ResponsiveMenu.Trigger, ResponsiveMenuTriggerNativeOnlyProps as ResponsiveMenu.Trigger, ResponsiveMenuContentProps as ResponsiveMenu.Content, ResponsiveMenuTitleProps as ResponsiveMenu.Title, ResponsiveMenuSubtitleProps as ResponsiveMenu.Subtitle, ResponsiveMenuHeadingProps as ResponsiveMenu.Heading, ResponsiveMenuSeparatorProps as ResponsiveMenu.Separator, ResponsiveMenuOptionProps as ResponsiveMenu.Option, ResponsiveMenuOptionIconProps as ResponsiveMenu.Option.Icon, ResponsiveMenuOptionLabelProps as ResponsiveMenu.Option.Label, ResponsiveMenuOptionMetaProps as ResponsiveMenu.Option.Meta, ResponsiveMenuOptionSkeletonProps as ResponsiveMenu.Option.Skeleton, ResponsiveMenuIconSkeletonProps as ResponsiveMenu.Option.Icon.Skeleton, ResponsiveMenuSkeletonPartProps as ResponsiveMenu.Option.Label.Skeleton, ResponsiveMenuMetaSkeletonProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonWebOnlyProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonNativeOnlyProps as ResponsiveMenu.Option.Meta.Skeleton
+description: One choice among options, or a menu of actions, as a bottom sheet on a phone and a dropdown on a wide screen.
+types: ResponsiveMenuProps, ResponsiveMenuGroupProps as ResponsiveMenu.Group, ResponsiveMenuItemProps as ResponsiveMenu.Item, ResponsiveMenuItemWebOnlyProps as ResponsiveMenu.Item, ResponsiveMenuItemIconProps as ResponsiveMenu.Item.Icon, ResponsiveMenuItemLabelProps as ResponsiveMenu.Item.Label, ResponsiveMenuItemDescriptionProps as ResponsiveMenu.Item.Description, ResponsiveMenuItemMetaProps as ResponsiveMenu.Item.Meta, ResponsiveMenuTriggerSharedProps as ResponsiveMenu.Trigger, ResponsiveMenuTriggerNativeOnlyProps as ResponsiveMenu.Trigger, ResponsiveMenuContentProps as ResponsiveMenu.Content, ResponsiveMenuTitleProps as ResponsiveMenu.Title, ResponsiveMenuSubtitleProps as ResponsiveMenu.Subtitle, ResponsiveMenuHeadingProps as ResponsiveMenu.Heading, ResponsiveMenuSeparatorProps as ResponsiveMenu.Separator, ResponsiveMenuOptionProps as ResponsiveMenu.Option, ResponsiveMenuOptionIconProps as ResponsiveMenu.Option.Icon, ResponsiveMenuOptionLabelProps as ResponsiveMenu.Option.Label, ResponsiveMenuOptionMetaProps as ResponsiveMenu.Option.Meta, ResponsiveMenuOptionSkeletonProps as ResponsiveMenu.Option.Skeleton, ResponsiveMenuIconSkeletonProps as ResponsiveMenu.Option.Icon.Skeleton, ResponsiveMenuSkeletonPartProps as ResponsiveMenu.Option.Label.Skeleton, ResponsiveMenuMetaSkeletonProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonWebOnlyProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonNativeOnlyProps as ResponsiveMenu.Option.Meta.Skeleton
 ---
 
-Use it to pick one value from a short list, or to open a menu of actions (set `value` to `''`: nothing is checked). For a field in a form, use a choice field.
+Use it to pick one value from a short list (`Option`, with `value` and `onChange`), or to open a menu of actions (`Item`, with neither: each item has its own `onSelect`). For a field in a form, use a choice field.
 
 <Notice level="note" title="Name both surfaces">
 	`title` of `ResponsiveMenu.Content` is required, so the sheet and the dropdown always have a name. Draw it with
@@ -24,3 +24,44 @@ There is no `md` on a phone: the menu is always a bottom sheet. `ResponsiveMenu.
 </Platform>
 
 <Playground of="responsive-menu" />
+
+## A menu of actions
+
+Leave out `value` and `onChange` (giving one without the other is a type error) and fill the menu with `ResponsiveMenu.Item`. Pressing an item closes the menu, then runs `onSelect` once, with the focus back on the trigger. If the action opens a dialog or a drawer, the focus goes there instead.
+
+```tsx
+<ResponsiveMenu align="end">
+	<ResponsiveMenu.Trigger render={<Button variant="ghost" size="icon-sm" accessibilityLabel="Actions of Mia" />}>
+		…
+	</ResponsiveMenu.Trigger>
+	<ResponsiveMenu.Content title="Actions of Mia">
+		<ResponsiveMenu.Title />
+		<ResponsiveMenu.Item onSelect={edit}>
+			<ResponsiveMenu.Item.Icon>
+				<Pencil />
+			</ResponsiveMenu.Item.Icon>
+			<ResponsiveMenu.Item.Label>Edit</ResponsiveMenu.Item.Label>
+		</ResponsiveMenu.Item>
+		<ResponsiveMenu.Item render={<a href="/users/mia" />}>
+			<ResponsiveMenu.Item.Label>Open the profile</ResponsiveMenu.Item.Label>
+		</ResponsiveMenu.Item>
+		<ResponsiveMenu.Separator />
+		<ResponsiveMenu.Item disabled>
+			<ResponsiveMenu.Item.Label>Remove from the role</ResponsiveMenu.Item.Label>
+			<ResponsiveMenu.Item.Description>Default role</ResponsiveMenu.Item.Description>
+		</ResponsiveMenu.Item>
+		<ResponsiveMenu.Item tone="danger" onSelect={askToDelete}>
+			<ResponsiveMenu.Item.Label>Delete</ResponsiveMenu.Item.Label>
+		</ResponsiveMenu.Item>
+	</ResponsiveMenu.Content>
+</ResponsiveMenu>
+```
+
+- **A reason, not a tooltip.** A `disabled` item stays reachable by the keyboard and does nothing. Say why in `Item.Description`, a grey line under the label of two or three words (never coloured): a screen reader reads it with the item, and a finger can see it. A hover hint is invisible on a phone.
+- **A link is a real link.** `render={<a href />}` (or your router's `<Link />`) keeps middle click, ctrl click and the address in the status bar.
+- **A menu in a pressable row.** The press on the trigger, on an item and on the backdrop never reaches the row's own click, and Enter or Space in the menu never reaches its key handler.
+- **A long list.** The dropdown scrolls inside the screen and both surfaces type ahead (type the start of a label to reach it). Past a few dozen items, ask whether a search field would serve better.
+- **Many menus.** A closed menu draws two buttons and no item: a table of 100 rows with a menu each costs next to nothing. Items exist only in the menu that is open.
+- **Below the screen.** `side="top"` on `Content` opens the dropdown upward, for a trigger in a bar at the bottom.
+- **Long labels** wrap instead of being cut; the row grows.
+- **Nothing to offer.** A menu with no item is an empty box: hide its trigger instead.

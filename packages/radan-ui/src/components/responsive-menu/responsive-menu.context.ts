@@ -8,6 +8,8 @@ export type MenuContextValue = {
 	value: string;
 	pick: (value: string) => void;
 	close: () => void;
+	/** Closes the menu, then runs `action` once it is closed (focus already back on the trigger). */
+	run: (action?: () => void) => void;
 	align: ResponsiveMenuAlign;
 };
 
@@ -16,6 +18,7 @@ export const MenuContext = createContext<MenuContextValue>({
 	value: '',
 	pick: () => {},
 	close: () => {},
+	run: (action) => action?.(),
 	align: 'start',
 });
 export const useMenu = () => use(MenuContext);

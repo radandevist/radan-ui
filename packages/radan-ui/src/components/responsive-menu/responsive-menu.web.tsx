@@ -1,13 +1,36 @@
 import type { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
-import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react';
+import { useRender } from '@base-ui/react/use-render';
+import {
+	Children,
+	useCallback,
+	createContext,
+	isValidElement,
+	use,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+	type ComponentProps,
+	type KeyboardEvent,
+	type MouseEvent,
+	type ReactElement,
+	type ReactNode,
+} from 'react';
 
 import { cn } from '../../lib/cn';
 import { Sheet } from '../sheet/sheet.web';
 import { MenuContext, useMenu } from './responsive-menu.context';
 import type {
 	ResponsiveMenuContentProps,
+	ResponsiveMenuGroupProps,
 	ResponsiveMenuHeadingProps,
+	ResponsiveMenuItemDescriptionProps,
+	ResponsiveMenuItemIconProps,
+	ResponsiveMenuItemLabelProps,
+	ResponsiveMenuItemMetaProps,
+	ResponsiveMenuItemProps,
+	ResponsiveMenuItemWebOnlyProps,
 	ResponsiveMenuOptionIconProps,
 	ResponsiveMenuOptionLabelProps,
 	ResponsiveMenuOptionMetaProps,
@@ -29,6 +52,9 @@ import {
 	dropdownPopup,
 	dropdownSeparator,
 	dropdownSubtitle,
+	itemDescription,
+	itemLabel,
+	itemMeta,
 	optionDisabled,
 	optionIconDropdown,
 	optionIconSheet,
@@ -42,7 +68,14 @@ import {
 // Platform states live here (hover:, focus-visible:), the shared geometry is in responsive-menu.variants.
 const sheetOptionState =
 	'enabled:cursor-pointer enabled:hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none outline-none';
-const dropdownOptionState = 'data-highlighted:bg-secondary data-disabled:pointer-events-none';
+// Items: a grid (icon, label over description, meta) that grows with a wrapped label or a description.
+const itemBox = 'grid grid-cols-[auto_minmax(0,1fr)_auto] content-center items-center text-start';
+const dropdownItemBox = `${itemBox} group/item relative min-h-8 cursor-default rounded-md px-2 py-1 text-sm outline-hidden select-none data-[tone=danger]:text-destructive`;
+const sheetItemBox = `${itemBox} group/item min-h-13 w-full shrink-0 rounded-control px-4 py-2 text-[15px] data-[tone=danger]:text-destructive`;
+const sheetItemState =
+	'cursor-pointer not-aria-disabled:hover:bg-secondary aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-ring outline-hidden';
+const dropdownOptionState =
+	'data-highlighted:bg-secondary forced-colors:data-highlighted:bg-[Highlight] forced-colors:data-highlighted:text-[HighlightText] data-disabled:pointer-events-none';
 
 const Check = ({ className }: { className?: string }) => (
 	<svg
@@ -65,7 +98,7 @@ const Check = ({ className }: { className?: string }) => (
  * Compose `ResponsiveMenu.Trigger` and `ResponsiveMenu.Content` (`Title`, `Subtitle`, `Heading`, `Option`, `Separator`).
  */
 const ResponsiveMenuRoot = ({
-	value,
+	value = '',
 	onChange,
 	allowCurrent = false,
 	align = 'start',
@@ -74,6 +107,21 @@ const ResponsiveMenuRoot = ({
 	// One open state per surface: the hidden one's popup is portaled out of its hidden span and would show too.
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [dropdownOpen, setDropdownOpen] = useState(false);
+	// What an `Item` asked to run once its menu is closed.
+	const pending = useRef<(() => void) | null>(null);
+	const flush = useCallback(() => {
+		const action = pending.current;
+		pending.current = null;
+		action?.();
+	}, []);
+	// The sheet has no "closed" callback: its state is the closed signal, one tick later so the focus is back on the trigger.
+	useEffect(() => {
+		if (sheetOpen || !pending.current) {
+			return;
+		}
+		const timer = setTimeout(flush, 0);
+		return () => clearTimeout(timer);
+	}, [sheetOpen, flush]);
 	// Crossing `md` swaps the surface: close both, so a sheet never stays open under a dropdown layout (or the reverse).
 	useEffect(() => {
 		// jsdom has no matchMedia.
@@ -90,13 +138,21 @@ const ResponsiveMenuRoot = ({
 	}, []);
 	// Choosing the option already chosen changes nothing, unless `allowCurrent`: it only closes the menu.
 	const pick = (next: string) => {
-		if (allowCurrent || next !== value) {
+		if (onChange && (allowCurrent || next !== value)) {
 			onChange(next);
+		}
+	};
+	// The menu sits in a row that may be pressable: React events cross the portals, so a press on the trigger, an item
+	// or the backdrop would run the row's own click. Only Enter and Space are stopped on the keyboard side.
+	const keepInside = (event: MouseEvent | KeyboardEvent) => {
+		if (!('key' in event) || event.key === 'Enter' || event.key === ' ') {
+			event.stopPropagation();
 		}
 	};
 	return (
 		<>
-			<span className="contents max-md:hidden">
+			{/* react-doctor-disable-next-line react-doctor/no-static-element-interactions -- not a control: it only keeps the menu's events out of the row that holds it */}
+			<span className="contents max-md:hidden" onClick={keepInside} onKeyDown={keepInside}>
 				<MenuContext
 					value={{
 						mode: 'dropdown',
@@ -106,15 +162,28 @@ const ResponsiveMenuRoot = ({
 							setDropdownOpen(false);
 						},
 						close: () => setDropdownOpen(false),
+						run: (action) => {
+							pending.current = action ?? null;
+							setDropdownOpen(false);
+						},
 						align,
 					}}
 				>
-					<Menu.Root open={dropdownOpen} onOpenChange={setDropdownOpen}>
+					<Menu.Root
+						open={dropdownOpen}
+						onOpenChange={setDropdownOpen}
+						onOpenChangeComplete={(open) => {
+							if (!open) {
+								flush();
+							}
+						}}
+					>
 						{children}
 					</Menu.Root>
 				</MenuContext>
 			</span>
-			<span className="contents md:hidden">
+			{/* react-doctor-disable-next-line react-doctor/no-static-element-interactions -- same as above */}
+			<span className="contents md:hidden" onClick={keepInside} onKeyDown={keepInside}>
 				<MenuContext
 					value={{
 						mode: 'sheet',
@@ -124,6 +193,10 @@ const ResponsiveMenuRoot = ({
 							setSheetOpen(false);
 						},
 						close: () => setSheetOpen(false),
+						run: (action) => {
+							pending.current = action ?? null;
+							setSheetOpen(false);
+						},
 						align,
 					}}
 				>
@@ -150,9 +223,47 @@ const ResponsiveMenuTrigger = (props: ResponsiveMenuTriggerProps) => {
 const isHead = (part: ReactNode) =>
 	isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
 
+const rowSelector = '[data-slot=responsive-menu-option],[data-slot=responsive-menu-item]';
+
+/**
+ * Type-ahead for the sheet (the dropdown has Base UI's): typing letters moves the focus to the next row whose text starts
+ * with them, so a list of 100 is reachable from a keyboard. The typed letters are forgotten after a second.
+ */
+const useTypeahead = () => {
+	const typed = useRef({ text: '', at: 0 });
+	// A space inside a word being typed is a letter, not the press of the focused row.
+	const inWord = () => typed.current.text !== '' && Date.now() - typed.current.at <= 1000;
+	return {
+		onKeyUp: (event: KeyboardEvent<HTMLElement>) => {
+			if (event.key === ' ' && inWord()) {
+				event.preventDefault();
+			}
+		},
+		onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+			const space = event.key === ' ' && inWord();
+			if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey || (event.key === ' ' && !space)) {
+				return;
+			}
+			if (space) {
+				event.preventDefault();
+			}
+			const now = Date.now();
+			typed.current = {
+				text: (now - typed.current.at > 1000 ? '' : typed.current.text) + event.key.toLowerCase(),
+				at: now,
+			};
+			const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(rowSelector)];
+			const from = rows.findIndex((row) => row === document.activeElement);
+			const ordered = [...rows.slice(from + 1), ...rows.slice(0, from + 1)];
+			ordered.find((row) => row.textContent?.trim().toLowerCase().startsWith(typed.current.text))?.focus();
+		},
+	};
+};
+
 // The title and the subtitle go in the sheet's header (held on top, a swipe zone), as on native.
 const SheetContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => {
 	const parts = Children.toArray(children);
+	const typeahead = useTypeahead();
 	return (
 		<Sheet.Content
 			data-slot="responsive-menu-content"
@@ -161,6 +272,7 @@ const SheetContent = ({ title, className, maxHeight, closeLabel, children }: Res
 			className={className}
 			maxHeight={maxHeight}
 			closeLabel={closeLabel}
+			{...typeahead}
 		>
 			<Sheet.Header>{parts.filter(isHead)}</Sheet.Header>
 			{parts.filter((part) => !isHead(part))}
@@ -168,13 +280,14 @@ const SheetContent = ({ title, className, maxHeight, closeLabel, children }: Res
 	);
 };
 
-const DropdownContent = ({ title, className, children }: ResponsiveMenuContentProps) => {
+const DropdownContent = ({ title, className, side = 'bottom', children }: ResponsiveMenuContentProps) => {
 	const { value, pick, align } = useMenu();
 	return (
 		<Menu.Portal>
 			<Menu.Positioner
 				className="isolate z-(--menu-layer,var(--sheet-layer,50)) outline-none"
 				align={align}
+				side={side}
 				sideOffset={4}
 				collisionPadding={16}
 			>
@@ -221,6 +334,16 @@ const ResponsiveMenuHeading = ({ className, children }: ResponsiveMenuHeadingPro
 	}
 	return <Menu.GroupLabel className={cn(dropdownHeading, className)}>{children}</Menu.GroupLabel>;
 };
+
+/** Items that belong together; its `Heading` names them (dropdown). */
+const ResponsiveMenuGroup = ({ className, children }: ResponsiveMenuGroupProps) =>
+	useMenu().mode === 'dropdown' ? (
+		<Menu.Group className={className}>{children}</Menu.Group>
+	) : (
+		<div role="group" className={className}>
+			{children}
+		</div>
+	);
 
 const ResponsiveMenuSeparator = ({ className }: ResponsiveMenuSeparatorProps) => {
 	if (useMenu().mode === 'dropdown') {
@@ -276,6 +399,82 @@ const ResponsiveMenuOption = ({ value, disabled, className, children }: Responsi
 	);
 };
 
+const ItemContext = createContext('');
+
+/**
+ * One action (a web `Item` is a menuitem in the dropdown, a button in the sheet). Pressing it closes the menu and then
+ * runs `onSelect` once. A `disabled` one stays reachable by the keyboard (`aria-disabled`), is read with its
+ * `Item.Description` and does nothing. `render={<a href />}` makes it a real link.
+ */
+const ResponsiveMenuItem = ({
+	onSelect,
+	tone = 'default',
+	disabled = false,
+	render,
+	className,
+	children,
+}: ResponsiveMenuItemProps & ResponsiveMenuItemWebOnlyProps) => {
+	const menu = useMenu();
+	const descriptionId = useId();
+	const common = {
+		'data-slot': 'responsive-menu-item',
+		'data-tone': tone,
+		'aria-disabled': disabled || undefined,
+		'aria-describedby': descriptionId,
+		onClick: (event: MouseEvent) => {
+			if (disabled) {
+				// A disabled link must not navigate, a disabled button must not submit.
+				event.preventDefault();
+				return;
+			}
+			menu.run(onSelect);
+		},
+		// A link opens in a new tab on middle click without a click event: keep a disabled one shut too.
+		onAuxClick: disabled ? (event: MouseEvent) => event.preventDefault() : undefined,
+		children: <ItemContext value={descriptionId}>{children}</ItemContext>,
+	};
+	if (menu.mode === 'dropdown') {
+		return (
+			<Menu.Item
+				{...common}
+				render={render}
+				closeOnClick={!disabled}
+				className={cn(dropdownItemBox, dropdownOptionState, className)}
+			/>
+		);
+	}
+	return <SheetItem {...common} render={render} className={cn(sheetItemBox, sheetItemState, className)} />;
+};
+
+const SheetItem = ({ render, ...props }: { render?: ReactElement } & ComponentProps<'button'>) =>
+	useRender({ defaultTagName: 'button', render, props: { ...props, type: render ? undefined : 'button' } });
+
+const ItemIcon = ({ className, children }: ResponsiveMenuItemIconProps) => (
+	<span
+		className={cn(
+			'col-start-1 row-span-2 flex shrink-0 text-muted-foreground group-aria-disabled/item:opacity-40 group-data-[tone=danger]/item:text-destructive',
+			useMenu().mode === 'sheet' ? 'me-3.5 [&>svg]:size-5' : 'me-2 [&>svg]:size-4',
+			className,
+		)}
+	>
+		{children}
+	</span>
+);
+
+const ItemLabel = ({ className, children }: ResponsiveMenuItemLabelProps) => (
+	<span className={cn(itemLabel, className)}>{children}</span>
+);
+
+const ItemDescription = ({ className, children }: ResponsiveMenuItemDescriptionProps) => (
+	<span id={use(ItemContext)} className={cn(itemDescription, className)}>
+		{children}
+	</span>
+);
+
+const ItemMeta = ({ className, children }: ResponsiveMenuItemMetaProps) => (
+	<span className={cn(itemMeta, className)}>{children}</span>
+);
+
 const OptionIcon = ({ className, children }: ResponsiveMenuOptionIconProps) => (
 	<span className={cn(useMenu().mode === 'sheet' ? optionIconSheet : optionIconDropdown, className)}>{children}</span>
 );
@@ -298,7 +497,14 @@ export const ResponsiveMenu = Object.assign(ResponsiveMenuRoot, {
 	Title: ResponsiveMenuTitle,
 	Subtitle: ResponsiveMenuSubtitle,
 	Heading: ResponsiveMenuHeading,
+	Group: ResponsiveMenuGroup,
 	Separator: ResponsiveMenuSeparator,
+	Item: Object.assign(ResponsiveMenuItem, {
+		Icon: ItemIcon,
+		Label: ItemLabel,
+		Description: ItemDescription,
+		Meta: ItemMeta,
+	}),
 	Option: Object.assign(ResponsiveMenuOption, {
 		Skeleton: OptionSkeleton,
 		Icon: Object.assign(OptionIcon, { Skeleton: OptionIconSkeleton }),
@@ -311,7 +517,14 @@ export type {
 	ResponsiveMenuAlign,
 	ResponsiveMenuContentProps,
 	ResponsiveMenuOptionProps,
+	ResponsiveMenuGroupProps,
 	ResponsiveMenuHeadingProps,
+	ResponsiveMenuItemDescriptionProps,
+	ResponsiveMenuItemIconProps,
+	ResponsiveMenuItemLabelProps,
+	ResponsiveMenuItemMetaProps,
+	ResponsiveMenuItemProps,
+	ResponsiveMenuItemWebOnlyProps,
 	ResponsiveMenuMetaSkeletonProps,
 	ResponsiveMenuMetaSkeletonWebOnlyProps,
 	ResponsiveMenuOptionIconProps,

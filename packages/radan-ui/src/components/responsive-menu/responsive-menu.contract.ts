@@ -2,17 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 export type ResponsiveMenuAlign = 'start' | 'center' | 'end';
 
-/** One choice among options: a bottom sheet below `md`, a dropdown from `md` (a sheet everywhere on native). */
-export type ResponsiveMenuProps = {
-	/** The checked option's value (`''` for a menu of actions: nothing is checked). */
-	value: string;
-	/** Called with the picked value, then the menu closes. */
-	onChange: (value: string) => void;
-	/**
-	 * Picking the checked option still calls `onChange`. By default it only closes the menu.
-	 * @default false
-	 */
-	allowCurrent?: boolean;
+type ResponsiveMenuBaseProps = {
 	/**
 	 * The dropdown's alignment against its trigger (from `md`).
 	 * @default 'start'
@@ -21,6 +11,32 @@ export type ResponsiveMenuProps = {
 	/** `ResponsiveMenu.Trigger`, then `ResponsiveMenu.Content`. */
 	children: ReactNode;
 };
+
+/** A menu that holds a choice: give `value` and `onChange` together. */
+type ResponsiveMenuChoiceProps = {
+	/** The checked option's value. */
+	value: string;
+	/** Called with the picked value, then the menu closes. */
+	onChange: (value: string) => void;
+	/**
+	 * Picking the checked option still calls `onChange`. By default it only closes the menu.
+	 * @default false
+	 */
+	allowCurrent?: boolean;
+};
+
+/** A menu of actions: nothing is checked, so it has neither `value` nor `onChange` (each `Item` has its `onSelect`). */
+type ResponsiveMenuActionsProps = {
+	value?: undefined;
+	onChange?: undefined;
+	allowCurrent?: undefined;
+};
+
+/**
+ * A bottom sheet below `md`, a dropdown from `md` (a sheet everywhere on native). Either one choice among `Option`s
+ * (`value` and `onChange`, together) or a menu of actions made of `Item`s (neither).
+ */
+export type ResponsiveMenuProps = ResponsiveMenuBaseProps & (ResponsiveMenuChoiceProps | ResponsiveMenuActionsProps);
 
 /** The button that opens the menu. */
 export type ResponsiveMenuTriggerSharedProps = {
@@ -57,11 +73,16 @@ export type ResponsiveMenuContentProps = {
 	 */
 	maxHeight?: string;
 	/**
+	 * Which side of the trigger the dropdown opens on (from `md`; it flips if there is no room). Use `top` for a trigger at the bottom of the screen, such as a selection bar. Does nothing in the sheet.
+	 * @default 'bottom'
+	 */
+	side?: 'bottom' | 'top';
+	/**
 	 * The accessible name of the sheet's close button, shown only to a keyboard user. Translate it in the app.
 	 * @default 'Close'
 	 */
 	closeLabel?: string;
-	/** `Title`, `Subtitle`, `Heading`, then the `Option`s and `Separator`s. */
+	/** `Title`, `Subtitle`, `Heading`, then the `Option`s or `Item`s and `Separator`s. */
 	children: ReactNode;
 };
 
@@ -81,6 +102,9 @@ export type ResponsiveMenuSubtitleProps = ResponsiveMenuPartProps;
 /** The muted head line of the dropdown, which also names its group for a screen reader. Not drawn in the sheet, nor on native: use `Title`. */
 export type ResponsiveMenuHeadingProps = ResponsiveMenuPartProps;
 
+/** Items that belong together. In the dropdown, its `Heading` names the group for a screen reader. */
+export type ResponsiveMenuGroupProps = ResponsiveMenuPartProps;
+
 /** A thin line between two groups of options. */
 export type ResponsiveMenuSeparatorProps = {
 	/** Extra classes. */
@@ -97,6 +121,43 @@ export type ResponsiveMenuOptionProps = ResponsiveMenuPartProps & {
 	 */
 	disabled?: boolean;
 };
+
+/** One action. Pressing it closes the menu, then runs `onSelect` once; it takes `Item.Icon`, `Item.Label`, `Item.Description` and `Item.Meta`. */
+export type ResponsiveMenuItemProps = ResponsiveMenuPartProps & {
+	/** What runs once the menu has closed, with the focus back on the trigger (unless it opens a dialog or a drawer). */
+	onSelect?: () => void;
+	/**
+	 * `danger` paints a destructive action in the destructive colour.
+	 * @default 'default'
+	 */
+	tone?: 'default' | 'danger';
+	/**
+	 * Dimmed, and it does nothing when pressed. It still takes the keyboard focus, so a screen reader reads it with its `Item.Description` (the reason).
+	 * @default false
+	 */
+	disabled?: boolean;
+};
+
+/**
+ * What only the web `ResponsiveMenu.Item` takes.
+ * @platform web
+ */
+export type ResponsiveMenuItemWebOnlyProps = {
+	/** The element to draw instead of the button, for a link: `render={<a href="/users" />}` or your router's `<Link />`. It keeps middle click, ctrl click and the address in the status bar. */
+	render?: ReactElement;
+};
+
+/** The icon of an item, in its 20 px slot (16 px in the dropdown). It takes the item's colour when the tone is `danger`. */
+export type ResponsiveMenuItemIconProps = ResponsiveMenuPartProps;
+
+/** The label of an item: it takes the room the other parts leave, and wraps on a narrow screen. */
+export type ResponsiveMenuItemLabelProps = ResponsiveMenuPartProps;
+
+/** A muted line under the label, never coloured: two or three words, such as why the item is disabled ("Owner only"). A screen reader reads it with the item. */
+export type ResponsiveMenuItemDescriptionProps = ResponsiveMenuPartProps;
+
+/** A muted note on the right of an item ("Ctrl K"). */
+export type ResponsiveMenuItemMetaProps = ResponsiveMenuPartProps;
 
 /** The icon of an option, in its 20 px slot. The svg fills it. */
 export type ResponsiveMenuOptionIconProps = ResponsiveMenuPartProps;

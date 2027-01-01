@@ -1,3 +1,4 @@
+import { AlertDialog } from '@radandevist/radan-ui/alert-dialog';
 import { BoneRegion } from '@radandevist/radan-ui/bone-region';
 import { Button } from '@radandevist/radan-ui/button';
 import { ResponsiveMenu } from '@radandevist/radan-ui/responsive-menu';
@@ -85,6 +86,162 @@ const Actions = () => (
 	</ResponsiveMenu>
 );
 
+const Pencil = () => (
+	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+		<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
+	</svg>
+);
+
+const Bin = () => (
+	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+		<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+	</svg>
+);
+
+const Dots = ({ label }: { label: string }) => (
+	<ResponsiveMenu.Trigger render={<Button variant="ghost" size="icon-sm" accessibilityLabel={label} />}>
+		…
+	</ResponsiveMenu.Trigger>
+);
+
+const log = (what: string) => () => {
+	const out = document.querySelector('[data-testid=log]');
+	if (out) {
+		out.textContent = `${out.textContent ?? ''}${what};`;
+	}
+};
+
+// Every kind of item: action, icon, description, meta, danger, link, disabled with a reason, a group, a separator.
+const EveryKind = () => (
+	<ResponsiveMenu align="start">
+		<ResponsiveMenu.Trigger render={<Button variant="outline" />}>Every kind of item</ResponsiveMenu.Trigger>
+		<ResponsiveMenu.Content title="Actions de Mia" className="min-w-64">
+			<ResponsiveMenu.Title />
+			<ResponsiveMenu.Group>
+				<ResponsiveMenu.Heading>Compte</ResponsiveMenu.Heading>
+				<ResponsiveMenu.Item onSelect={log('edit')}>
+					<ResponsiveMenu.Item.Icon>
+						<Pencil />
+					</ResponsiveMenu.Item.Icon>
+					<ResponsiveMenu.Item.Label>Modifier</ResponsiveMenu.Item.Label>
+					<ResponsiveMenu.Item.Meta>Ctrl E</ResponsiveMenu.Item.Meta>
+				</ResponsiveMenu.Item>
+				<ResponsiveMenu.Item render={<a href="#profil" />} onSelect={log('link')}>
+					<ResponsiveMenu.Item.Icon>
+						<Glyph />
+					</ResponsiveMenu.Item.Icon>
+					<ResponsiveMenu.Item.Label>Ouvrir le profil</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+				<ResponsiveMenu.Item>
+					<ResponsiveMenu.Item.Label>
+						Sans icône, une étiquette très longue qui passe à la ligne au lieu d’être coupée
+					</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			</ResponsiveMenu.Group>
+			<ResponsiveMenu.Separator />
+			<ResponsiveMenu.Item disabled onSelect={log('nope')}>
+				<ResponsiveMenu.Item.Icon>
+					<Bin />
+				</ResponsiveMenu.Item.Icon>
+				<ResponsiveMenu.Item.Label>Retirer du rôle</ResponsiveMenu.Item.Label>
+				<ResponsiveMenu.Item.Description>Rôle par défaut</ResponsiveMenu.Item.Description>
+			</ResponsiveMenu.Item>
+			<ResponsiveMenu.Item tone="danger" onSelect={log('delete')}>
+				<ResponsiveMenu.Item.Icon>
+					<Bin />
+				</ResponsiveMenu.Item.Icon>
+				<ResponsiveMenu.Item.Label>Supprimer</ResponsiveMenu.Item.Label>
+			</ResponsiveMenu.Item>
+		</ResponsiveMenu.Content>
+	</ResponsiveMenu>
+);
+
+const Counted = ({ count }: { count: number }) => (
+	<ResponsiveMenu>
+		<ResponsiveMenu.Trigger render={<Button variant="outline" />}>{count} items</ResponsiveMenu.Trigger>
+		<ResponsiveMenu.Content title={`${count} actions`}>
+			<ResponsiveMenu.Title />
+			{count === 0 && <ResponsiveMenu.Subtitle>Aucune action possible</ResponsiveMenu.Subtitle>}
+			{Array.from({ length: count }, (_, i) => (
+				<ResponsiveMenu.Item key={i} onSelect={log(`n${i + 1}`)}>
+					<ResponsiveMenu.Item.Label>Personne {String(i + 1).padStart(3, '0')}</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			))}
+		</ResponsiveMenu.Content>
+	</ResponsiveMenu>
+);
+
+// A row that is pressable: its own press must never run when the menu is used.
+const PressableRow = () => {
+	const [rowPresses, setRowPresses] = useState(0);
+	return (
+		// biome-ignore lint: a demo row
+		<div
+			data-testid="pressable-row"
+			onClick={() => setRowPresses((n) => n + 1)}
+			className="flex items-center justify-between rounded-control border border-border p-3"
+		>
+			<span>Ligne cliquable : {rowPresses} appui(s) sur la ligne</span>
+			<ResponsiveMenu align="end">
+				<Dots label="Actions de la ligne" />
+				<ResponsiveMenu.Content title="Actions de la ligne">
+					<ResponsiveMenu.Title />
+					<ResponsiveMenu.Item onSelect={log('row-edit')}>
+						<ResponsiveMenu.Item.Label>Modifier</ResponsiveMenu.Item.Label>
+					</ResponsiveMenu.Item>
+				</ResponsiveMenu.Content>
+			</ResponsiveMenu>
+		</div>
+	);
+};
+
+const WithDialog = () => {
+	const [asking, setAsking] = useState(false);
+	return (
+		<>
+			<ResponsiveMenu>
+				<ResponsiveMenu.Trigger render={<Button variant="outline" />}>Supprimer ou modifier</ResponsiveMenu.Trigger>
+				<ResponsiveMenu.Content title="Mia">
+					<ResponsiveMenu.Title />
+					<ResponsiveMenu.Item onSelect={log('plain')}>
+						<ResponsiveMenu.Item.Label>Une action simple</ResponsiveMenu.Item.Label>
+					</ResponsiveMenu.Item>
+					<ResponsiveMenu.Item tone="danger" onSelect={() => setAsking(true)}>
+						<ResponsiveMenu.Item.Label>Supprimer Mia…</ResponsiveMenu.Item.Label>
+					</ResponsiveMenu.Item>
+				</ResponsiveMenu.Content>
+			</ResponsiveMenu>
+			<AlertDialog open={asking} onOpenChange={setAsking}>
+				<AlertDialog.Content>
+					<AlertDialog.Title>Supprimer Mia ?</AlertDialog.Title>
+					<AlertDialog.Description>Cette action est définitive.</AlertDialog.Description>
+					<AlertDialog.Actions>
+						<AlertDialog.Close>Retour</AlertDialog.Close>
+					</AlertDialog.Actions>
+				</AlertDialog.Content>
+			</AlertDialog>
+		</>
+	);
+};
+
+const Bulk = () => (
+	<div className="flex items-center gap-3 rounded-control border border-border bg-background p-3">
+		<span>3 sélectionnées</span>
+		<ResponsiveMenu>
+			<ResponsiveMenu.Trigger render={<Button variant="outline" />}>Actions groupées</ResponsiveMenu.Trigger>
+			<ResponsiveMenu.Content title="Actions groupées" side="top">
+				<ResponsiveMenu.Title />
+				<ResponsiveMenu.Item onSelect={log('export')}>
+					<ResponsiveMenu.Item.Label>Exporter</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+				<ResponsiveMenu.Item tone="danger" onSelect={log('bulk-delete')}>
+					<ResponsiveMenu.Item.Label>Supprimer</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			</ResponsiveMenu.Content>
+		</ResponsiveMenu>
+	</div>
+);
+
 const ResponsiveMenuPage = () => (
 	<main className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
 		<Section title="Choice menu (tap: sheet below md, dropdown from md)">
@@ -93,6 +250,55 @@ const ResponsiveMenuPage = () => (
 		<Section title="Action menu (nothing checked)">
 			<Actions />
 		</Section>
+		{/* Only with ?fixtures: the visual baselines of this page stay as they are. */}
+		{new URLSearchParams(location.search).has('fixtures') && (
+			<>
+				<Section title="Every kind of item">
+					<p data-testid="log" className="mb-2 text-xs text-muted-foreground" />
+					<EveryKind />
+				</Section>
+				<Section title="0, 1, 3 and 100 items">
+					<div className="flex flex-wrap gap-2">
+						{[0, 1, 3, 100].map((count) => (
+							<Counted key={count} count={count} />
+						))}
+					</div>
+				</Section>
+				<Section title="Pressable row">
+					<PressableRow />
+				</Section>
+				<Section title="An action that opens a dialog">
+					<WithDialog />
+				</Section>
+				<Section title="100 rows, a menu each">
+					<ul data-testid="hundred-rows" className="max-h-64 overflow-auto rounded-control border border-border">
+						{Array.from({ length: 100 }, (_, i) => (
+							<li
+								key={i}
+								className="flex items-center justify-between border-b border-border px-3 py-1 last:border-b-0"
+							>
+								Ligne {i + 1}
+								<ResponsiveMenu align="end">
+									<Dots label={`Actions de la ligne ${i + 1}`} />
+									<ResponsiveMenu.Content title={`Actions de la ligne ${i + 1}`}>
+										<ResponsiveMenu.Title />
+										<ResponsiveMenu.Item onSelect={log(`r${i + 1}`)}>
+											<ResponsiveMenu.Item.Label>Modifier</ResponsiveMenu.Item.Label>
+										</ResponsiveMenu.Item>
+										<ResponsiveMenu.Item tone="danger">
+											<ResponsiveMenu.Item.Label>Supprimer</ResponsiveMenu.Item.Label>
+										</ResponsiveMenu.Item>
+									</ResponsiveMenu.Content>
+								</ResponsiveMenu>
+							</li>
+						))}
+					</ul>
+				</Section>
+				<Section title="Bulk bar (the dropdown opens upward)">
+					<Bulk />
+				</Section>
+			</>
+		)}
 		<Section title="Option skeleton">
 			<BoneRegion>
 				{[0, 1, 2].map((i) => (

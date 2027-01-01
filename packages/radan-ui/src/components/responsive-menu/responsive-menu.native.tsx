@@ -1,4 +1,15 @@
-import { Children, cloneElement, isValidElement, useState, type ReactNode } from 'react';
+import {
+	Children,
+	cloneElement,
+	createContext,
+	isValidElement,
+	use,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type ReactNode,
+} from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { cn } from '../../lib/cn';
@@ -6,7 +17,13 @@ import { Sheet, type SheetTriggerNativeProps } from '../sheet/sheet.native';
 import { MenuContext, useMenu } from './responsive-menu.context';
 import type {
 	ResponsiveMenuContentProps,
+	ResponsiveMenuGroupProps,
 	ResponsiveMenuHeadingProps,
+	ResponsiveMenuItemDescriptionProps,
+	ResponsiveMenuItemIconProps,
+	ResponsiveMenuItemLabelProps,
+	ResponsiveMenuItemMetaProps,
+	ResponsiveMenuItemProps,
 	ResponsiveMenuOptionIconProps,
 	ResponsiveMenuOptionLabelProps,
 	ResponsiveMenuOptionMetaProps,
@@ -23,6 +40,7 @@ import {
 	OptionSkeleton,
 } from './responsive-menu.skeleton.native';
 import {
+	itemNativeDescription,
 	optionDisabled,
 	optionNativeCheck,
 	optionNativeCheckStroke,
@@ -40,13 +58,26 @@ import {
  * `Subtitle`, `Heading`, `Option`, `Separator`). `align` places the web's dropdown and does nothing here.
  */
 const ResponsiveMenuRoot = ({
-	value,
+	value = '',
 	onChange,
 	allowCurrent = false,
 	align = 'start',
 	children,
 }: ResponsiveMenuProps) => {
 	const [open, setOpen] = useState(false);
+	// What an `Item` asked to run once the sheet is closed: a second modal cannot rise while the first one leaves.
+	const pending = useRef<(() => void) | null>(null);
+	useEffect(() => {
+		if (open || !pending.current) {
+			return;
+		}
+		const timer = setTimeout(() => {
+			const action = pending.current;
+			pending.current = null;
+			action?.();
+		}, 350);
+		return () => clearTimeout(timer);
+	}, [open]);
 	return (
 		<MenuContext
 			value={{
@@ -54,12 +85,16 @@ const ResponsiveMenuRoot = ({
 				value,
 				// Choosing the option already chosen changes nothing, unless `allowCurrent`: it only closes the menu.
 				pick: (next) => {
-					if (allowCurrent || next !== value) {
+					if (onChange && (allowCurrent || next !== value)) {
 						onChange(next);
 					}
 					setOpen(false);
 				},
 				close: () => setOpen(false),
+				run: (action) => {
+					pending.current = action ?? null;
+					setOpen(false);
+				},
 				align,
 			}}
 		>
@@ -105,6 +140,11 @@ const ResponsiveMenuContent = ({ title, className, maxHeight, closeLabel, childr
 /** The dropdown's head line: the sheet has its `Title` instead, so nothing is drawn on native (as in the web's sheet). */
 const ResponsiveMenuHeading = (_props: ResponsiveMenuHeadingProps) => null;
 
+/** Items that belong together: a plain wrapper, the sheet names nothing (the web's group is for its dropdown `Heading`). */
+const ResponsiveMenuGroup = ({ className, children }: ResponsiveMenuGroupProps) => (
+	<View className={className}>{children}</View>
+);
+
 const ResponsiveMenuSeparator = ({ className }: ResponsiveMenuSeparatorProps) => (
 	<View accessibilityElementsHidden importantForAccessibility="no" className={cn(sheetSeparator, className)} />
 );
@@ -140,6 +180,94 @@ const ResponsiveMenuOption = ({ value, disabled = false, className, children }: 
 		>
 			{children}
 			{checked && <Check />}
+		</Pressable>
+	);
+};
+
+const ItemToneContext = createContext<{ tone: 'default' | 'danger'; disabled: boolean }>({
+	tone: 'default',
+	disabled: false,
+});
+
+/** The 20 px leading icon of an item: muted, destructive in a `danger` item. */
+const ItemIcon = ({ className, children }: ResponsiveMenuItemIconProps) => {
+	const { tone, disabled } = use(ItemToneContext);
+	const danger = tone === 'danger';
+	return (
+		<View
+			accessibilityElementsHidden
+			importantForAccessibility="no-hide-descendants"
+			className={cn(optionNativeIcon, 'me-3.5', disabled && optionDisabled, className)}
+		>
+			{isValidElement<{ className?: string }>(children)
+				? cloneElement(children, {
+						className: cn('size-full', danger ? 'text-destructive' : 'text-muted-foreground', children.props.className),
+					})
+				: children}
+		</View>
+	);
+};
+
+/** The label of an item: one line, cut with an ellipsis; destructive in a `danger` item. */
+const ItemLabel = ({ className, children }: ResponsiveMenuItemLabelProps) => {
+	const { tone, disabled } = use(ItemToneContext);
+	return (
+		<Text
+			numberOfLines={1}
+			className={cn(optionNativeLabel, tone === 'danger' && 'text-destructive', disabled && optionDisabled, className)}
+		>
+			{children}
+		</Text>
+	);
+};
+
+/** A muted line under the label. */
+const ItemDescription = ({ className, children }: ResponsiveMenuItemDescriptionProps) => (
+	<Text className={cn(itemNativeDescription, className)}>{children}</Text>
+);
+
+/** The muted note on the right of an item. */
+const ItemMeta = ({ className, children }: ResponsiveMenuItemMetaProps) => (
+	<Text numberOfLines={1} className={cn(optionNativeMeta, use(ItemToneContext).disabled && optionDisabled, className)}>
+		{children}
+	</Text>
+);
+
+/**
+ * One action, a 52 px row announced as a `menuitem`. Pressing it closes the sheet, then runs `onSelect` once. A
+ * `disabled` one is not removed from the tree (a screen reader still finds it, with its description), is dimmed and does
+ * nothing. Its parts: `Item.Icon`, `Item.Label`, `Item.Description` (under the label) and `Item.Meta`.
+ */
+const ResponsiveMenuItem = ({
+	onSelect,
+	tone = 'default',
+	disabled = false,
+	className,
+	children,
+}: ResponsiveMenuItemProps) => {
+	const menu = useMenu();
+	const itemState = useMemo(() => ({ tone, disabled }), [tone, disabled]);
+	const parts = Children.toArray(children);
+	const of = (...types: unknown[]) => {
+		const wanted = new Set(types);
+		return parts.filter((part) => isValidElement(part) && wanted.has(part.type));
+	};
+	return (
+		<Pressable
+			accessibilityRole="menuitem"
+			accessibilityState={{ disabled }}
+			onPress={() => {
+				if (!disabled) {
+					menu.run(onSelect);
+				}
+			}}
+			className={cn(sheetOptionBox, 'h-auto min-h-13 flex-row py-2 active:bg-secondary', className)}
+		>
+			<ItemToneContext value={itemState}>
+				{of(ItemIcon)}
+				<View className="min-w-0 flex-1">{of(ItemLabel, ItemDescription)}</View>
+				{of(ItemMeta)}
+			</ItemToneContext>
 		</Pressable>
 	);
 };
@@ -181,7 +309,14 @@ export const ResponsiveMenu = Object.assign(ResponsiveMenuRoot, {
 	Title: ResponsiveMenuTitle,
 	Subtitle: ResponsiveMenuSubtitle,
 	Heading: ResponsiveMenuHeading,
+	Group: ResponsiveMenuGroup,
 	Separator: ResponsiveMenuSeparator,
+	Item: Object.assign(ResponsiveMenuItem, {
+		Icon: ItemIcon,
+		Label: ItemLabel,
+		Description: ItemDescription,
+		Meta: ItemMeta,
+	}),
 	Option: Object.assign(ResponsiveMenuOption, {
 		Skeleton: OptionSkeleton,
 		Icon: Object.assign(OptionIcon, { Skeleton: OptionIconSkeleton }),
@@ -195,8 +330,14 @@ export type {
 	ResponsiveMenuAlign,
 	ResponsiveMenuContentProps,
 	ResponsiveMenuOptionProps,
+	ResponsiveMenuGroupProps,
 	ResponsiveMenuHeadingProps,
 	ResponsiveMenuIconSkeletonProps,
+	ResponsiveMenuItemDescriptionProps,
+	ResponsiveMenuItemIconProps,
+	ResponsiveMenuItemLabelProps,
+	ResponsiveMenuItemMetaProps,
+	ResponsiveMenuItemProps,
 	ResponsiveMenuMetaSkeletonNativeOnlyProps,
 	ResponsiveMenuMetaSkeletonProps,
 	ResponsiveMenuOptionIconProps,

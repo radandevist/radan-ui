@@ -43,3 +43,14 @@ export const optionNativeIcon = 'size-5 shrink-0';
 export const optionNativeCheck = 'size-[18px] shrink-0 items-center justify-center';
 export const optionNativeCheckStroke =
 	'mb-[3px] h-[11px] w-[6px] rotate-45 border-r-[2.5px] border-b-[2.5px] border-foreground dark:border-primary';
+
+/**
+ * Items (web only, a grid: icon, label over description, meta; a disabled one dims its icon, label and meta, never the reason). Their geometry and states live in responsive-menu.web.tsx;
+ * what both surfaces share is here. The label wraps (a long action name is read whole), the row grows with it.
+ */
+export const itemLabel = 'col-start-2 min-w-0 break-words group-aria-disabled/item:opacity-40';
+export const itemDescription = 'col-start-2 row-start-2 min-w-0 break-words text-xs text-muted-foreground';
+export const itemMeta =
+	'col-start-3 row-span-2 row-start-1 shrink-0 ps-3 text-[13px] text-muted-foreground group-aria-disabled/item:opacity-40';
+/** The native description: a muted 12 px line under the label. */
+export const itemNativeDescription = 'text-xs leading-4 text-muted-foreground';
