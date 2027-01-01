@@ -20,8 +20,8 @@ export const start: { name: string; text: string; slug?: string }[] = [
 export const groups: { title: string; words: string; items: string[] }[] = [
 	{
 		title: 'Actions and fields',
-		words: 'Buttons, text fields, numbers and sliders.',
-		items: ['Button', 'Input', 'Chip', 'Stepper', 'Slider'],
+		words: 'Buttons, text fields, boxes, switches, numbers and sliders.',
+		items: ['Button', 'Input', 'Checkbox', 'Switch', 'Chip', 'Stepper', 'Slider'],
 	},
 	{
 		title: 'Showing data',

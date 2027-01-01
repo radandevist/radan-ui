@@ -4,6 +4,8 @@
 		"button",
 		"input",
 		"chip",
+		"checkbox",
+		"switch",
 		"stepper",
 		"slider",
 		"card",
