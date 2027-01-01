@@ -1,5 +1,17 @@
 # @radandevist/radan-ui
 
+## 0.34.0
+
+### Minor Changes
+
+- [#220](https://github.com/radandevist/radan-ui/pull/220) [`151ab35`](https://github.com/radandevist/radan-ui/commit/151ab358844833f1e739e554d8160bb797158db7) Thanks [@radandevist](https://github.com/radandevist)! - `AddPanel.Confirm`: `title` and `description` get the chosen items as a second argument, so the app can say something true about them.
+
+- [#222](https://github.com/radandevist/radan-ui/pull/222) [`5322245`](https://github.com/radandevist/radan-ui/commit/532224576c35d37a6c7980959dcd882bb5f1095a) Thanks [@radandevist](https://github.com/radandevist)! - Add `Avatar` (web) and eight avatar colour tokens (`avatar-1` to `avatar-8`, `avatar-foreground`): the picture, else the initials of a name on a colour that is always the same for the same name, round for a person and square for an organisation, in five sizes (20, 28, 32, 40, 56 px). A slow or broken picture leaves the initials in the same box, `Avatar.Icon` shows a glyph for something with no name, it is hidden from screen readers unless given an `accessibilityLabel`, and it has a skeleton.
+
+- [#222](https://github.com/radandevist/radan-ui/pull/222) [`5322245`](https://github.com/radandevist/radan-ui/commit/532224576c35d37a6c7980959dcd882bb5f1095a) Thanks [@radandevist](https://github.com/radandevist)! - Add `Badge` (web): the small status pill every app wrote by hand. Six tones (`neutral`, `primary`, `success`, `warning`, `danger`, `info`) on the theme's status tokens (and two new tokens, `primary-soft` and `primary-soft-foreground`), readable (4.5:1) in light and dark, an optional `Badge.Icon` or `Badge.Dot`, text and elements joined into one label, cut with an ellipsis, plain text kept whole in its `title`, and a skeleton. It is not a control: a pill that is pressed is a `Chip`.
+
+- [#221](https://github.com/radandevist/radan-ui/pull/221) [`dd6517c`](https://github.com/radandevist/radan-ui/commit/dd6517c54a24a8e47d0060f56e317449da9a16b8) Thanks [@radandevist](https://github.com/radandevist)! - Add `Checkbox` and `Switch` (web): one look for the two controls every app wrote by hand. Each has a `Field`, a `Label` and a `Description` that screen readers link to the control, an indeterminate state (checkbox), disabled, read only, invalid, a 44 × 44 px touch target on touch screens (keep it in a row at least 44 px high), native form support (reset and `<fieldset disabled>` included), forced-colours and reduced-motion support, and a skeleton.
+
 ## 0.33.0
 
 ### Minor Changes
