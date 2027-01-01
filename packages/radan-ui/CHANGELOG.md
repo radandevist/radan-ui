@@ -1,5 +1,17 @@
 # @radandevist/radan-ui
 
+## 0.35.0
+
+### Minor Changes
+
+- [#224](https://github.com/radandevist/radan-ui/pull/224) [`0c79295`](https://github.com/radandevist/radan-ui/commit/0c792955bf6dc0cc575f772d0e97dd12ee7a7709) Thanks [@radandevist](https://github.com/radandevist)! - `ResponsiveMenu.CheckboxItem` (a row with its box, always drawn, in the library's `Checkbox` look: `checked` and `onCheckedChange`, the menu stays open) and `ResponsiveMenu.RadioGroup` (`value`, `onValueChange`: its `Option`s become radio rows, a press changes the value and closes the menu), in a menu of actions. Controlled and nothing else: the box shows `checked`, every press calls `onCheckedChange` once, so ten quick presses are ten calls. They follow the rules of `Item`: a disabled row with its reason, no press reaching the row that holds the menu, the 350 ms rise guard, group names in the sheet, type-ahead, forced colours, a held Enter or Space never repeats. The menu's context is now memoised, so a press re-renders the pressed row only. Web and native.
+
+- [#223](https://github.com/radandevist/radan-ui/pull/223) [`945a3e1`](https://github.com/radandevist/radan-ui/commit/945a3e1be9050173b21891bd3973a7f992f0d355) Thanks [@radandevist](https://github.com/radandevist)! - `ResponsiveMenu` can now be a menu of actions, not only a choice: leave out `value` and `onChange` and fill it with `ResponsiveMenu.Item` (with `Item.Icon`, `Item.Label`, `Item.Description` and `Item.Meta`) and `ResponsiveMenu.Group`. Pressing an item closes the menu and runs `onSelect` once, in the next tick and never stored, with the focus back on the trigger (or in the dialog it opens). `tone="danger"` paints a destructive action, `render={<a href />}` makes a real link, `data-*` and `aria-*` pass through (an item takes no other handler than `onSelect`, and no `title`), and a `disabled` item stays reachable by the keyboard and is read with its reason (`Item.Description`). A `Group`'s `Heading` is drawn in the phone sheet too. The sheet types ahead like the dropdown (except in a field), and `side="top"` opens the dropdown upward. `ResponsiveMenuProps` is unchanged (a choice); the menu of actions has its own type, `ResponsiveMenuActionsProps`. A choice menu has the same look and choices as before. In a menu of actions, a press on the trigger, an item or the backdrop no longer reaches the pressable row that holds it (nor `document` or a parent's `onClick`), a link item included: a listener above a menu of actions must use the capture phase (`AppShell.Drawer` now closes on a link press in the capture phase, and skips a disabled link). On a phone, a pointer press that began less than 350 ms after the sheet opened, or while it leaves, never presses the row that moves under the finger (an item or an option), and a held Enter acts once. Web and native.
+
+### Patch Changes
+
+- [#223](https://github.com/radandevist/radan-ui/pull/223) [`945a3e1`](https://github.com/radandevist/radan-ui/commit/945a3e1be9050173b21891bd3973a7f992f0d355) Thanks [@radandevist](https://github.com/radandevist)! - Sheet (and the drawer and the add panel): a swipe that closes it takes no press on its rows while it slides away; the presses come back if the owner keeps it open.
+
 ## 0.34.0
 
 ### Minor Changes
