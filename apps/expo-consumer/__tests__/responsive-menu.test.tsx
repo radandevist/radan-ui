@@ -308,6 +308,8 @@ test('Item: a touch that began while the sheet rose (the second tap of a double 
 	const csv = screen.getByTestId('item-csv');
 	// The touch starts 100 ms after the opening, inside the rise.
 	await jest.advanceTimersByTimeAsync(100);
+	// Still drawn: the exit has not played out.
+	expect(screen.queryByTestId('item-csv')).not.toBeNull();
 	await fireEvent(csv, 'pressIn');
 	await fireEvent.press(csv);
 	await jest.advanceTimersByTimeAsync(1000);
@@ -326,10 +328,13 @@ test('Item: a touch on a row while the sheet leaves (the rows slide) runs nothin
 	await render(<Actions onSelect={onSelect} />);
 	await fireEvent.press(screen.getByRole('button', { name: 'Actions' }));
 	await jest.advanceTimersByTimeAsync(600);
-	// The backdrop closes the sheet; its exit has not played yet, the row is still there under the finger.
+	// The sheet has been laid out, so closing it plays the exit (without a layout it goes at once): the row stays under
+	// the finger while the sheet leaves.
+	const csv = screen.getByTestId('item-csv');
+	await fireEvent(csv, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } } });
 	await fireEvent.press(screen.getByRole('button', { name: 'Close', includeHiddenElements: true }));
-	await fireEvent(screen.getByTestId('item-csv'), 'pressIn');
-	await fireEvent.press(screen.getByTestId('item-csv'));
+	await fireEvent(csv, 'pressIn');
+	await fireEvent.press(csv);
 	await jest.advanceTimersByTimeAsync(1000);
 	expect(onSelect).not.toHaveBeenCalled();
 	jest.useRealTimers();
