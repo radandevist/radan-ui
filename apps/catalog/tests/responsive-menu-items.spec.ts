@@ -426,6 +426,55 @@ test('phone: a tap on a row soon after the backdrop closed the sheet runs nothin
 	}
 });
 
+test('phone: a tap on a row while the sheet slides away after a swipe runs nothing, and the next opening works', async ({
+	page,
+}) => {
+	for (const gap of [0, 30, 80, 150]) {
+		await open(page, phone);
+		await page.getByRole('button', { name: 'Actions du bas' }).click();
+		await page.waitForTimeout(600);
+		const row = await page.getByRole('button', { name: /Supprimer/ }).boundingBox();
+		const popup = await surface(page).boundingBox();
+		const x = (popup?.x ?? 0) + (popup?.width ?? 0) / 2;
+		const y = (popup?.y ?? 0) + 6;
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x, y + 70, { steps: 3 });
+		await page.mouse.up();
+		await page.waitForTimeout(gap);
+		// Where the row was: the sheet has slid, another row may be under the finger.
+		await page.mouse.click((row?.x ?? 0) + 40, (row?.y ?? 0) + (row?.height ?? 0) / 2);
+		await page.waitForTimeout(700);
+		expect(await log(page), `gap ${gap} ms`).toBe('');
+		// Opened again: the rows take presses.
+		await page.getByRole('button', { name: 'Actions du bas' }).click();
+		await page.waitForTimeout(700);
+		await page.getByRole('button', { name: /Exporter/ }).click();
+		await page.waitForTimeout(500);
+		expect(await log(page), `reopened, gap ${gap} ms`).toBe('bar-export;');
+		await page.reload();
+	}
+});
+
+test('phone: opened again right after a swipe closed it, the rows take presses', async ({ page }) => {
+	await open(page, phone);
+	await page.getByRole('button', { name: 'Actions du bas' }).click();
+	await page.waitForTimeout(600);
+	const popup = await surface(page).boundingBox();
+	const x = (popup?.x ?? 0) + (popup?.width ?? 0) / 2;
+	const y = (popup?.y ?? 0) + 6;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x, y + 70, { steps: 3 });
+	await page.mouse.up();
+	await page.waitForTimeout(230);
+	await page.getByRole('button', { name: 'Actions du bas' }).click();
+	await page.waitForTimeout(700);
+	await page.getByRole('button', { name: /Exporter/ }).click();
+	await page.waitForTimeout(500);
+	expect(await log(page)).toBe('bar-export;');
+});
+
 test('computer: press an item, press the trigger during the fade, then Escape: the action ran at once, once', async ({
 	page,
 }) => {
