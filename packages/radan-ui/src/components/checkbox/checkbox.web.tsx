@@ -3,24 +3,10 @@ import { Checkbox as Base } from '@base-ui/react/checkbox';
 import { cn } from '../../lib/cn';
 import { useNativeControl } from '../../lib/native-form';
 import type { CheckboxProps, CheckboxWebOnlyProps } from './checkbox.contract';
+import { CheckboxMark } from './checkbox.mark.web';
 import { CheckboxDescription, CheckboxField, CheckboxLabel } from './checkbox.parts.web';
 import { CheckboxSkeleton } from './checkbox.skeleton.web';
-import { checkbox, checkboxFieldBox, checkboxMark, checkboxTouch } from './checkbox.variants';
-
-const Mark = ({ dash }: { dash: boolean }) => (
-	<svg
-		viewBox="0 0 24 24"
-		fill="none"
-		stroke="currentColor"
-		strokeWidth={3}
-		strokeLinecap="round"
-		strokeLinejoin="round"
-		aria-hidden
-		className={checkboxMark}
-	>
-		<path d={dash ? 'M6 12h12' : 'M5 12.5l4.5 4.5L19 7.5'} />
-	</svg>
-);
+import { checkbox, checkboxFieldBox, checkboxForcedColours, checkboxTouch } from './checkbox.variants';
 
 type BaseProps = Omit<Base.Root.Props, 'ref'>;
 
@@ -60,7 +46,7 @@ const CheckboxRoot = ({
 				'cursor-pointer outline-none transition-shadow motion-reduce:transition-none [:where(&)]:relative after:absolute after:content-[""]',
 				checkboxTouch,
 				'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-[Highlight]',
-				'forced-colors:border-[ButtonText] forced-colors:data-checked:border-[Highlight] forced-colors:data-checked:bg-[Highlight] forced-colors:data-checked:text-[HighlightText] forced-colors:data-indeterminate:bg-[Highlight] forced-colors:data-indeterminate:text-[HighlightText]',
+				checkboxForcedColours,
 				'aria-invalid:data-checked:border-destructive data-invalid:data-checked:border-destructive',
 				'aria-invalid:border-field-invalid aria-invalid:ring-2 aria-invalid:ring-field-invalid-ring data-invalid:border-field-invalid data-invalid:ring-2 data-invalid:ring-field-invalid-ring',
 				'aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-destructive data-invalid:focus-visible:border-destructive data-invalid:focus-visible:ring-destructive',
@@ -70,7 +56,7 @@ const CheckboxRoot = ({
 			)}
 		>
 			<Base.Indicator data-slot="checkbox-indicator" className="grid place-content-center text-current">
-				<Mark dash={indeterminate === true} />
+				<CheckboxMark dash={indeterminate === true} />
 			</Base.Indicator>
 		</Base.Root>
 	);

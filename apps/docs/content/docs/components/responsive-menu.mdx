@@ -1,7 +1,7 @@
 ---
 title: ResponsiveMenu
 description: One choice among options, or a menu of actions, as a bottom sheet on a phone and a dropdown on a wide screen.
-types: ResponsiveMenuProps, ResponsiveMenuActionsProps as ResponsiveMenu of actions, ResponsiveMenuItemNativeOnlyProps as ResponsiveMenu.Item, ResponsiveMenuGroupProps as ResponsiveMenu.Group, ResponsiveMenuItemProps as ResponsiveMenu.Item, ResponsiveMenuItemWebOnlyProps as ResponsiveMenu.Item, ResponsiveMenuItemIconProps as ResponsiveMenu.Item.Icon, ResponsiveMenuItemLabelProps as ResponsiveMenu.Item.Label, ResponsiveMenuItemDescriptionProps as ResponsiveMenu.Item.Description, ResponsiveMenuItemMetaProps as ResponsiveMenu.Item.Meta, ResponsiveMenuTriggerSharedProps as ResponsiveMenu.Trigger, ResponsiveMenuTriggerNativeOnlyProps as ResponsiveMenu.Trigger, ResponsiveMenuContentProps as ResponsiveMenu.Content, ResponsiveMenuTitleProps as ResponsiveMenu.Title, ResponsiveMenuSubtitleProps as ResponsiveMenu.Subtitle, ResponsiveMenuHeadingProps as ResponsiveMenu.Heading, ResponsiveMenuSeparatorProps as ResponsiveMenu.Separator, ResponsiveMenuOptionProps as ResponsiveMenu.Option, ResponsiveMenuOptionIconProps as ResponsiveMenu.Option.Icon, ResponsiveMenuOptionLabelProps as ResponsiveMenu.Option.Label, ResponsiveMenuOptionMetaProps as ResponsiveMenu.Option.Meta, ResponsiveMenuOptionSkeletonProps as ResponsiveMenu.Option.Skeleton, ResponsiveMenuIconSkeletonProps as ResponsiveMenu.Option.Icon.Skeleton, ResponsiveMenuSkeletonPartProps as ResponsiveMenu.Option.Label.Skeleton, ResponsiveMenuMetaSkeletonProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonWebOnlyProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonNativeOnlyProps as ResponsiveMenu.Option.Meta.Skeleton
+types: ResponsiveMenuProps, ResponsiveMenuActionsProps as ResponsiveMenu of actions, ResponsiveMenuItemNativeOnlyProps as ResponsiveMenu.Item, ResponsiveMenuGroupProps as ResponsiveMenu.Group, ResponsiveMenuItemProps as ResponsiveMenu.Item, ResponsiveMenuCheckboxItemProps as ResponsiveMenu.CheckboxItem, ResponsiveMenuCheckboxItemWebOnlyProps as ResponsiveMenu.CheckboxItem, ResponsiveMenuRadioGroupProps as ResponsiveMenu.RadioGroup, ResponsiveMenuItemWebOnlyProps as ResponsiveMenu.Item, ResponsiveMenuItemIconProps as ResponsiveMenu.Item.Icon, ResponsiveMenuItemLabelProps as ResponsiveMenu.Item.Label, ResponsiveMenuItemDescriptionProps as ResponsiveMenu.Item.Description, ResponsiveMenuItemMetaProps as ResponsiveMenu.Item.Meta, ResponsiveMenuTriggerSharedProps as ResponsiveMenu.Trigger, ResponsiveMenuTriggerNativeOnlyProps as ResponsiveMenu.Trigger, ResponsiveMenuContentProps as ResponsiveMenu.Content, ResponsiveMenuTitleProps as ResponsiveMenu.Title, ResponsiveMenuSubtitleProps as ResponsiveMenu.Subtitle, ResponsiveMenuHeadingProps as ResponsiveMenu.Heading, ResponsiveMenuSeparatorProps as ResponsiveMenu.Separator, ResponsiveMenuOptionProps as ResponsiveMenu.Option, ResponsiveMenuOptionWebOnlyProps as ResponsiveMenu.Option, ResponsiveMenuOptionNativeOnlyProps as ResponsiveMenu.Option, ResponsiveMenuOptionIconProps as ResponsiveMenu.Option.Icon, ResponsiveMenuOptionLabelProps as ResponsiveMenu.Option.Label, ResponsiveMenuOptionMetaProps as ResponsiveMenu.Option.Meta, ResponsiveMenuOptionSkeletonProps as ResponsiveMenu.Option.Skeleton, ResponsiveMenuIconSkeletonProps as ResponsiveMenu.Option.Icon.Skeleton, ResponsiveMenuSkeletonPartProps as ResponsiveMenu.Option.Label.Skeleton, ResponsiveMenuMetaSkeletonProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonWebOnlyProps as ResponsiveMenu.Option.Meta.Skeleton, ResponsiveMenuMetaSkeletonNativeOnlyProps as ResponsiveMenu.Option.Meta.Skeleton
 ---
 
 Use it to pick one value from a short list (`Option`, with `value` and `onChange`), or to open a menu of actions (`Item`, with neither: each item has its own `onSelect`). For a field in a form, use a choice field.
@@ -59,7 +59,7 @@ Leave out `value` and `onChange` (a menu of actions takes neither, giving only o
 
 - **A reason, not a tooltip.** A `disabled` item stays reachable by the keyboard and does nothing. Say why in `Item.Description`, a grey line under the label of two or three words (never coloured): a screen reader reads it with the item, and a finger can see it. A hover hint is invisible on a phone.
 - **Only `onSelect`.** An item takes no `onClick` or other handler (and no `title`: say the reason in `Item.Description`). `data-*` and `aria-*` attributes pass through. A disabled item runs nothing.
-- **A double tap.** On a phone, a pointer press that began less than 350 ms after the sheet opened, or while it leaves (the second tap of a double tap on a trigger at the bottom of the screen, a tap just after the backdrop), never presses the row that moves under the finger, for an item or an option. A keyboard or screen reader press always works at once. A held Enter (key repeat) opens once and acts once.
+- **A double tap.** On a phone, a pointer press that began less than 350 ms after the sheet opened, or while it leaves (the second tap of a double tap on a trigger at the bottom of the screen, a tap just after the backdrop), never presses the row that moves under the finger, for an item or an option. A keyboard or screen reader press always works at once. A held Enter or Space (key repeat) opens once, acts once and never flickers a box.
 - **A link is a real link.** `render={<a href />}` (or your router's `<Link />`) keeps middle click, ctrl click and the address in the status bar.
 - **A menu in a pressable row.** In a menu of actions, a press on the trigger, on an item or on the backdrop never reaches the row's own click, and Enter or Space in the menu never reaches its key handler. A link item is stopped too: a parent's `onClick` (or a `document` listener) never sees a press inside the menu, so a listener above a menu of actions that must still hear it has to use the capture phase (`onClickCapture`), as `AppShell.Drawer` does to close on a link item. A choice menu stops nothing. Never put a menu inside a card that is itself a link: that is invalid HTML, and the trigger press would follow the link.
 - **Groups.** A `Group` draws its `Heading` above its items, in the sheet as well as in the dropdown, and is named by it. A `Heading` outside a `Group` is only the dropdown's head line.
@@ -67,6 +67,48 @@ Leave out `value` and `onChange` (a menu of actions takes neither, giving only o
 - **After the action.** The action runs once in the tick after the menu closed and is never stored: it cannot run later, and it still runs if the menu unmounts on the press. If it deletes its own row, put the focus where you want it yourself.
 - **A long list.** The dropdown scrolls inside the screen and both surfaces type ahead (type the start of a label to reach it). Past a few dozen items, ask whether a search field would serve better.
 - **Many menus.** A closed menu draws two buttons and no item: a table of 100 rows with a menu each costs next to nothing. Items exist only in the menu that is open.
+- **A test id on a trigger** matches two elements: the sheet's and the dropdown's trigger both exist, one of them hidden. Use `getAllByTestId`, or a role and name.
 - **Below the screen.** `side="top"` on `Content` opens the dropdown upward, for a trigger in a bar at the bottom.
 - **Long labels** wrap instead of being cut; the row grows.
 - **Nothing to offer.** A menu with no item is an empty box: hide its trigger instead.
+
+## Boxes and radio rows in a menu of actions
+
+`ResponsiveMenu.CheckboxItem` is a row with its box, always drawn (ticked or not), in the library's `Checkbox` look. Pressing it calls `onCheckedChange` with the opposite of `checked` and the menu stays open, so several boxes can be changed in one go. `ResponsiveMenu.RadioGroup` holds `Option`s that make one choice (a language, a sort order): pressing another one calls `onValueChange` and closes the menu.
+
+```tsx
+<ResponsiveMenu>
+	<ResponsiveMenu.Trigger render={<Button variant="outline" />}>Statuses</ResponsiveMenu.Trigger>
+	<ResponsiveMenu.Content title="Statuses">
+		<ResponsiveMenu.Title />
+		<ResponsiveMenu.CheckboxItem checked={picked.length === 0} onCheckedChange={() => setPicked([])}>
+			<ResponsiveMenu.Item.Label>All statuses</ResponsiveMenu.Item.Label>
+		</ResponsiveMenu.CheckboxItem>
+		{statuses.map((status) => (
+			<ResponsiveMenu.CheckboxItem
+				key={status}
+				checked={picked.includes(status)}
+				onCheckedChange={() => toggle(status)}
+			>
+				<ResponsiveMenu.Item.Label>{status}</ResponsiveMenu.Item.Label>
+			</ResponsiveMenu.CheckboxItem>
+		))}
+		<ResponsiveMenu.Separator />
+		<ResponsiveMenu.RadioGroup value={language} onValueChange={setLanguage} aria-label="Language">
+			<ResponsiveMenu.Option value="fr">
+				<ResponsiveMenu.Option.Label>Français</ResponsiveMenu.Option.Label>
+			</ResponsiveMenu.Option>
+			<ResponsiveMenu.Option value="en">
+				<ResponsiveMenu.Option.Label>English</ResponsiveMenu.Option.Label>
+			</ResponsiveMenu.Option>
+		</ResponsiveMenu.RadioGroup>
+	</ResponsiveMenu.Content>
+</ResponsiveMenu>
+```
+
+- **Controlled, and nothing else.** The box shows `checked`. The menu keeps no copy: a parent that refuses a change (or answers late, as a URL update does) keeps the old box until it answers. Every press calls `onCheckedChange` once, with the opposite of the `checked` it had when it was pressed: ten quick presses are ten calls, none dropped.
+- **A parent that waits must compute from its latest state.** Several presses can arrive before the parent has answered, so do not build the next choice from the last render: use a functional update (`setPicked((now) => toggle(now, status))`), and with an address, toggle from the previous search (`search: (prev) => …`). A loader that waits for data makes the difference visible: built from the last render, ten quick boxes keep only the last one.
+- **An exclusive « All ».** A box for « All » is `checked` when nothing else is, and clears the others: `onCheckedChange` ignores the value it gets. Pressed while ticked, it stays ticked, because the parent does not change.
+- **Read by a screen reader** as a checkbox (`menuitemcheckbox` in the dropdown) with `aria-checked` following the prop, and a radio row as a radio (`menuitemradio` in the dropdown), the group named by its `aria-label` or a `Group` `Heading`.
+- **The same rules as an item.** (`aria-checked` and `aria-disabled` are the menu's: do not pass them; `data-*`, the other `aria-*` and `id` land on the row, for an `Option` too.) A `disabled` box stays reachable and says why in `Item.Description`; a press never reaches the row that holds the menu; a pointer press in the first 350 ms after opening, or while the sheet leaves, is ignored; `data-*` and `aria-*` pass; type-ahead reaches it; forced colours draw its edge and tick.
+- **A long list of boxes** (100 and more) scrolls and keeps its place at each press; a press renders the pressed row only, if your rows are memoised and their callbacks stable.

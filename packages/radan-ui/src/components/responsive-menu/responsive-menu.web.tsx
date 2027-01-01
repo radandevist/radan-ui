@@ -21,9 +21,15 @@ import {
 } from 'react';
 
 import { cn } from '../../lib/cn';
+import { CheckboxMark } from '../checkbox/checkbox.mark.web';
+import { checkbox, checkboxForcedColours } from '../checkbox/checkbox.variants';
 import { Sheet } from '../sheet/sheet.web';
 import { MenuContext, RISE_MS, useMenu } from './responsive-menu.context';
 import type {
+	ResponsiveMenuAlign,
+	ResponsiveMenuCheckboxItemProps,
+	ResponsiveMenuCheckboxItemWebOnlyProps,
+	ResponsiveMenuRadioGroupProps,
 	ResponsiveMenuContentProps,
 	ResponsiveMenuGroupProps,
 	ResponsiveMenuHeadingProps,
@@ -37,6 +43,7 @@ import type {
 	ResponsiveMenuOptionLabelProps,
 	ResponsiveMenuOptionMetaProps,
 	ResponsiveMenuOptionProps,
+	ResponsiveMenuOptionWebOnlyProps,
 	ResponsiveMenuActionsProps,
 	ResponsiveMenuProps,
 	ResponsiveMenuSeparatorProps,
@@ -50,6 +57,8 @@ import {
 	OptionSkeleton,
 } from './responsive-menu.skeleton.web';
 import {
+	checkboxItemBox,
+	checkboxItemGrid,
 	dropdownHeading,
 	dropdownOptionBox,
 	dropdownPopup,
@@ -119,16 +128,60 @@ const useSurface = (set: (open: boolean) => void) => {
 		},
 		[set],
 	);
-	const run = (action?: () => void) => {
-		if (spent.current) {
-			return;
-		}
-		spent.current = true;
-		setOpen(false);
-		setTimeout(() => action?.(), 0);
-	};
-	return { setOpen, run, rising: (at: number) => at - openedAt.current < RISE_MS };
+	const run = useCallback(
+		(action?: () => void) => {
+			if (spent.current) {
+				return;
+			}
+			spent.current = true;
+			setOpen(false);
+			setTimeout(() => action?.(), 0);
+		},
+		[setOpen],
+	);
+	const rising = useCallback((at: number) => at - openedAt.current < RISE_MS, []);
+	return { setOpen, run, rising };
 };
+
+type SurfaceState = ReturnType<typeof useSurface>;
+
+/**
+ * One context object per surface, rebuilt only when what it holds changes: a press in a long menu of boxes must not
+ * re-render every row because the parent did.
+ */
+const useSurfaceContext = (
+	mode: 'sheet' | 'dropdown',
+	{ setOpen, run, rising }: SurfaceState,
+	{
+		value,
+		onChange,
+		allowCurrent,
+		align,
+	}: {
+		value: string;
+		onChange?: (value: string) => void;
+		allowCurrent: boolean;
+		align: ResponsiveMenuAlign;
+	},
+) =>
+	useMemo(
+		() => ({
+			mode,
+			value,
+			// Choosing the option already chosen changes nothing, unless `allowCurrent`: it only closes the menu.
+			pick: (next: string) => {
+				if (onChange && (allowCurrent || next !== value)) {
+					onChange(next);
+				}
+				setOpen(false);
+			},
+			close: () => setOpen(false),
+			run,
+			rising: mode === 'sheet' ? rising : undefined,
+			align,
+		}),
+		[mode, value, onChange, allowCurrent, align, setOpen, run, rising],
+	);
 
 /**
  * One choice among options: a bottom sheet below `md`, a dropdown from `md`, chosen by a CSS media query (the root
@@ -163,12 +216,8 @@ const ResponsiveMenuRoot = ({
 		query.addEventListener('change', close);
 		return () => query.removeEventListener('change', close);
 	}, [closeSheet, closeDropdown]);
-	// Choosing the option already chosen changes nothing, unless `allowCurrent`: it only closes the menu.
-	const pick = (next: string) => {
-		if (onChange && (allowCurrent || next !== value)) {
-			onChange(next);
-		}
-	};
+	const dropdownContext = useSurfaceContext('dropdown', dropdown, { value, onChange, allowCurrent, align });
+	const sheetContext = useSurfaceContext('sheet', sheet, { value, onChange, allowCurrent, align });
 	// A menu of actions may sit in a pressable row: React events cross the portals, so a press on its trigger, an item
 	// (a link too) or the backdrop would run the row's own click. Only those menus stop the press (a choice menu never
 	// did). Only Enter and Space are stopped on the keyboard side. `AppShell.Drawer` hears link presses in the capture
@@ -179,9 +228,9 @@ const ResponsiveMenuRoot = ({
 			event.stopPropagation();
 		}
 	};
-	// A held Enter repeats: it would open, act, reopen, act... Only the first key press counts (in any menu).
+	// A held Enter repeats: it would open, act, reopen, act, or flicker a box. Only the first key press counts (in any menu).
 	const ignoreRepeat = (event: KeyboardEvent) => {
-		if (event.repeat && event.key === 'Enter') {
+		if (event.repeat && (event.key === 'Enter' || event.key === ' ') && !isTypingTarget(event.target)) {
 			event.preventDefault();
 			event.stopPropagation();
 		}
@@ -193,19 +242,7 @@ const ResponsiveMenuRoot = ({
 		<>
 			{/* react-doctor-disable-next-line react-doctor/no-static-element-interactions -- not a control: it only keeps the menu's events out of the row that holds it */}
 			<span className="contents max-md:hidden" {...guard}>
-				<MenuContext
-					value={{
-						mode: 'dropdown',
-						value,
-						pick: (v) => {
-							pick(v);
-							dropdown.setOpen(false);
-						},
-						close: () => dropdown.setOpen(false),
-						run: dropdown.run,
-						align,
-					}}
-				>
+				<MenuContext value={dropdownContext}>
 					<Menu.Root open={dropdownOpen} onOpenChange={dropdown.setOpen}>
 						{children}
 					</Menu.Root>
@@ -213,20 +250,7 @@ const ResponsiveMenuRoot = ({
 			</span>
 			{/* react-doctor-disable-next-line react-doctor/no-static-element-interactions -- same as above */}
 			<span className="contents md:hidden" {...guard}>
-				<MenuContext
-					value={{
-						mode: 'sheet',
-						value,
-						pick: (v) => {
-							pick(v);
-							sheet.setOpen(false);
-						},
-						close: () => sheet.setOpen(false),
-						run: sheet.run,
-						rising: sheet.rising,
-						align,
-					}}
-				>
+				<MenuContext value={sheetContext}>
 					<Sheet open={sheetOpen} onOpenChange={sheet.setOpen}>
 						{children}
 					</Sheet>
@@ -250,7 +274,8 @@ const ResponsiveMenuTrigger = (props: ResponsiveMenuTriggerProps) => {
 const isHead = (part: ReactNode) =>
 	isValidElement(part) && (part.type === ResponsiveMenuTitle || part.type === ResponsiveMenuSubtitle);
 
-const rowSelector = '[data-slot=responsive-menu-option],[data-slot=responsive-menu-item]';
+const rowSelector =
+	'[data-slot=responsive-menu-option],[data-slot=responsive-menu-item],[data-slot=responsive-menu-checkbox-item]';
 
 /** A letter typed in a field (a search box in the menu) belongs to the field. */
 const isTypingTarget = (target: EventTarget) =>
@@ -418,11 +443,18 @@ const ResponsiveMenuSeparator = ({ className }: ResponsiveMenuSeparatorProps) =>
  * One option. Its children are the parts you want: `Option.Icon`, `Option.Label`, `Option.Meta`. The checked one carries
  * a check (a ring in the sheet); a `disabled` one is dimmed and cannot be picked.
  */
-const ResponsiveMenuOption = ({ value, disabled, className, children }: ResponsiveMenuOptionProps) => {
+const ResponsiveMenuOption = ({
+	value,
+	disabled,
+	className,
+	children,
+	...rest
+}: ResponsiveMenuOptionProps & ResponsiveMenuOptionWebOnlyProps) => {
 	const menu = useMenu();
 	if (menu.mode === 'dropdown') {
 		return (
 			<Menu.RadioItem
+				{...rest}
 				value={value}
 				disabled={disabled}
 				closeOnClick
@@ -439,27 +471,46 @@ const ResponsiveMenuOption = ({ value, disabled, className, children }: Responsi
 		);
 	}
 	return (
-		<SheetOption value={value} disabled={disabled} className={className}>
+		<SheetOption {...rest} value={value} disabled={disabled} className={className}>
 			{children}
 		</SheetOption>
 	);
 };
 
-const SheetOption = ({ value, disabled, className, children }: ResponsiveMenuOptionProps) => {
+const SheetOption = ({
+	value,
+	disabled,
+	className,
+	children,
+	...rest
+}: ResponsiveMenuOptionProps & ResponsiveMenuOptionWebOnlyProps) => {
 	const menu = useMenu();
+	const radio = use(RadioContext);
 	const rise = useRiseGuard();
-	const checked = value === menu.value;
+	const checked = value === (radio ? radio.value : menu.value);
 	return (
 		<button
+			{...rest}
 			type="button"
 			data-slot="responsive-menu-option"
-			aria-pressed={checked}
+			role={radio ? 'radio' : undefined}
+			aria-checked={radio ? checked : undefined}
+			aria-pressed={radio ? undefined : checked}
 			disabled={disabled}
 			onPointerDown={rise.onPointerDown}
 			onClick={(event) => {
-				if (!rise.ignore(event)) {
-					menu.pick(value);
+				if (rise.ignore(event)) {
+					return;
 				}
+				if (radio) {
+					// A radio row in a menu of actions: the group takes the value, the menu closes.
+					if (!checked) {
+						radio.onValueChange(value);
+					}
+					menu.close();
+					return;
+				}
+				menu.pick(value);
 			}}
 			className={cn(
 				sheetOptionBox,
@@ -494,6 +545,61 @@ const useRiseGuard = () => {
 			return early;
 		},
 	};
+};
+
+const moveAmongRadios = (event: KeyboardEvent<HTMLElement>) => {
+	// Right to left, the right arrow goes to the previous row.
+	const across = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
+	const step = { ArrowDown: 1, ArrowRight: across, ArrowUp: -1, ArrowLeft: -across }[event.key];
+	if (step === undefined) {
+		return;
+	}
+	const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]:not(:disabled)')];
+	const at = rows.findIndex((row) => row === document.activeElement);
+	const next = rows[(at + step + rows.length) % rows.length];
+	if (next) {
+		event.preventDefault();
+		next.focus();
+	}
+};
+
+const RadioContext = createContext<{ value: string; onValueChange: (value: string) => void } | null>(null);
+
+/**
+ * Options that make one choice inside a menu of actions (a language, a sort order). Its `Option`s are radio rows checked
+ * by `value`; pressing one calls `onValueChange` and closes the menu.
+ */
+const ResponsiveMenuRadioGroup = ({
+	value,
+	onValueChange,
+	'aria-label': label,
+	children,
+}: ResponsiveMenuRadioGroupProps) => {
+	const mode = useMenu().mode;
+	const group = useMemo(() => ({ value, onValueChange }), [value, onValueChange]);
+	return (
+		<RadioContext value={group}>
+			{mode === 'dropdown' ? (
+				<Menu.RadioGroup
+					value={value}
+					onValueChange={(next: string) => {
+						// The checked one pressed again changes nothing.
+						if (next !== value) {
+							onValueChange(next);
+						}
+					}}
+					aria-label={label}
+				>
+					{children}
+				</Menu.RadioGroup>
+			) : (
+				// A radio group promises the arrows: they move the focus between its rows (Tab also reaches each).
+				<div role="radiogroup" aria-label={label} onKeyDown={moveAmongRadios}>
+					{children}
+				</div>
+			)}
+		</RadioContext>
+	);
 };
 
 const ItemContext = createContext({ id: '', describe: (_has: boolean) => {} });
@@ -557,6 +663,80 @@ const ResponsiveMenuItem = ({
 	return <SheetItem {...common} render={render} className={cn(sheetItemBox, sheetItemState, className)} />;
 };
 
+/** The box of a checkbox item: the library's `Checkbox` look (its classes and its tick), drawn, not pressed itself: the row is the control. */
+const ItemBox = ({ checked }: { checked: boolean }) => (
+	<span
+		aria-hidden
+		data-slot="responsive-menu-checkbox"
+		data-checked={checked ? '' : undefined}
+		className={cn(checkbox, checkboxForcedColours, checkboxItemBox)}
+	>
+		{checked && <CheckboxMark />}
+	</span>
+);
+
+/**
+ * A choice that stays open: a row with its box (always drawn, ticked or not), announced as a checkbox with its state.
+ * Pressing it calls `onCheckedChange` with the opposite of `checked` and nothing else: the menu holds no state, the box
+ * shows `checked`. A `disabled` one stays reachable by the keyboard and does nothing. Other props: `data-*`, `aria-*`.
+ */
+const ResponsiveMenuCheckboxItem = ({
+	checked,
+	onCheckedChange,
+	disabled = false,
+	className,
+	children,
+	...rest
+}: ResponsiveMenuCheckboxItemProps & ResponsiveMenuCheckboxItemWebOnlyProps) => {
+	const menu = useMenu();
+	const descriptionId = useId();
+	const [described, setDescribed] = useState(false);
+	const itemContext = useMemo(() => ({ id: descriptionId, describe: setDescribed }), [descriptionId]);
+	const rise = useRiseGuard();
+	const common = {
+		...rest,
+		'data-slot': 'responsive-menu-checkbox-item',
+		'aria-disabled': disabled || undefined,
+		'aria-describedby': described ? descriptionId : rest['aria-describedby'],
+		children: (
+			<ItemContext value={itemContext}>
+				{children}
+				<ItemBox checked={checked} />
+			</ItemContext>
+		),
+	};
+	if (menu.mode === 'dropdown') {
+		return (
+			<Menu.CheckboxItem
+				{...common}
+				checked={checked}
+				onCheckedChange={(next: boolean) => {
+					if (!disabled) {
+						onCheckedChange(next);
+					}
+				}}
+				closeOnClick={false}
+				className={cn(dropdownItemBox, checkboxItemGrid, dropdownOptionState, className)}
+			/>
+		);
+	}
+	return (
+		<SheetItem
+			{...common}
+			role="checkbox"
+			aria-checked={checked}
+			onPointerDown={rise.onPointerDown}
+			onClick={(event: MouseEvent<HTMLElement>) => {
+				if (disabled || rise.ignore(event)) {
+					return;
+				}
+				onCheckedChange(!checked);
+			}}
+			className={cn(sheetItemBox, checkboxItemGrid, sheetItemState, className)}
+		/>
+	);
+};
+
 const SheetItem = ({ render, ...props }: { render?: ReactElement } & HTMLAttributes<HTMLElement>) =>
 	useRender({ defaultTagName: 'button', render, props: { ...props, type: render ? undefined : 'button' } });
 
@@ -618,6 +798,8 @@ export const ResponsiveMenu = Object.assign(ResponsiveMenuRoot, {
 	Heading: ResponsiveMenuHeading,
 	Group: ResponsiveMenuGroup,
 	Separator: ResponsiveMenuSeparator,
+	RadioGroup: ResponsiveMenuRadioGroup,
+	CheckboxItem: ResponsiveMenuCheckboxItem,
 	Item: Object.assign(ResponsiveMenuItem, {
 		Icon: ItemIcon,
 		Label: ItemLabel,
@@ -634,7 +816,11 @@ export const ResponsiveMenu = Object.assign(ResponsiveMenuRoot, {
 
 export type {
 	ResponsiveMenuAlign,
+	ResponsiveMenuCheckboxItemProps,
+	ResponsiveMenuCheckboxItemWebOnlyProps,
+	ResponsiveMenuRadioGroupProps,
 	ResponsiveMenuContentProps,
+	ResponsiveMenuOptionWebOnlyProps,
 	ResponsiveMenuOptionProps,
 	ResponsiveMenuActionsProps,
 	ResponsiveMenuGroupProps,
