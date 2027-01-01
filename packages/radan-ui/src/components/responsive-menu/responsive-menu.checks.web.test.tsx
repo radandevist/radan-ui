@@ -409,6 +409,37 @@ test('sheet: the arrows move the focus between the rows of a radio group', async
 	expect(document.activeElement).toBe(en);
 });
 
+test.each([
+	['left to right', 'ltr', 'ArrowRight', 'ArrowLeft'],
+	['right to left', 'rtl', 'ArrowLeft', 'ArrowRight'],
+] as const)('sheet: %s, the arrow that points ahead goes to the next radio', async (_name, direction, ahead, back) => {
+	render(
+		<Menu>
+			<ResponsiveMenu.RadioGroup value="a" onValueChange={() => {}}>
+				{['a', 'b', 'c'].map((value) => (
+					<ResponsiveMenu.Option key={value} value={value}>
+						<ResponsiveMenu.Option.Label>Row {value}</ResponsiveMenu.Option.Label>
+					</ResponsiveMenu.Option>
+				))}
+			</ResponsiveMenu.RadioGroup>
+		</Menu>,
+	);
+	await open('sheet');
+	const [a, b, c] = ['a', 'b', 'c'].map((value) => screen.getByRole('radio', { name: `Row ${value}`, hidden: true }));
+	if (!a || !b || !c) {
+		throw new Error('three rows');
+	}
+	// SAFETY: a radio row sits inside the group's div.
+	(a.closest('[role=radiogroup]') as HTMLElement).style.direction = direction;
+	a.focus();
+	fireEvent.keyDown(a, { key: ahead });
+	expect(document.activeElement).toBe(b);
+	fireEvent.keyDown(b, { key: back });
+	expect(document.activeElement).toBe(a);
+	fireEvent.keyDown(a, { key: back });
+	expect(document.activeElement).toBe(c);
+});
+
 test('sheet: a held Enter inside a field keeps typing (the repeat guard skips fields)', async () => {
 	render(
 		<Menu>

@@ -548,7 +548,9 @@ const useRiseGuard = () => {
 };
 
 const moveAmongRadios = (event: KeyboardEvent<HTMLElement>) => {
-	const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+	// Right to left, the right arrow goes to the previous row.
+	const across = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
+	const step = { ArrowDown: 1, ArrowRight: across, ArrowUp: -1, ArrowLeft: -across }[event.key];
 	if (step === undefined) {
 		return;
 	}

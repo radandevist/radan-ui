@@ -197,6 +197,37 @@ test('forced colours: the box of a row keeps a visible edge and tick', async ({ 
 	await expect(page.getByTestId('status-draft').locator('[data-slot=responsive-menu-checkbox] svg')).toHaveCount(0);
 });
 
+test('phone: a tap on a box or a radio row while the sheet slides away after a swipe changes nothing', async ({
+	page,
+}) => {
+	for (const gap of [0, 30, 80, 150]) {
+		await open(page, phone);
+		await page.getByRole('button', { name: 'Statuts' }).click();
+		await page.waitForTimeout(600);
+		const place = async (role: 'checkbox' | 'radio', name: RegExp) => {
+			const box = await page.getByRole(role, { name }).boundingBox();
+			return [(box?.x ?? 0) + 40, (box?.y ?? 0) + (box?.height ?? 0) / 2] as const;
+		};
+		const draft = await place('checkbox', /draft/);
+		const english = await place('radio', /English/);
+		const popup = await surface(page).boundingBox();
+		const x = (popup?.x ?? 0) + (popup?.width ?? 0) / 2;
+		const y = (popup?.y ?? 0) + 6;
+		const before = Number(await text(page, 'changes'));
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x, y + 70, { steps: 3 });
+		await page.mouse.up();
+		await page.waitForTimeout(gap);
+		await page.mouse.click(...draft);
+		await page.mouse.click(...english);
+		await page.waitForTimeout(700);
+		expect(Number(await text(page, 'changes')), `box, gap ${gap} ms`).toBe(before);
+		expect(await text(page, 'picked'), `radio, gap ${gap} ms`).not.toContain('/ en');
+		await page.reload();
+	}
+});
+
 test('phone: rows take no press while the sheet leaves, for a radio row and a box', async ({ page }) => {
 	for (const gap of [30, 60, 100]) {
 		await open(page, phone);
