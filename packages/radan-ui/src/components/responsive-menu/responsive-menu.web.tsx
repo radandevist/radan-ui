@@ -205,7 +205,15 @@ const ResponsiveMenuRoot = ({
 	useEffect(() => subscribeDesktop(() => close(false)), [close]);
 	const menu = useSurfaceContext(surface, state, { value, onChange, allowCurrent, align });
 	const sheetOpen = open && surface === 'sheet';
-	const root = { surface, menu, sheetOpen, close, sheetId, desktop, opener };
+	// The trigger gets the focus back, unless an action has moved it to a dialog of its own.
+	const giveFocusBack = () => {
+		const active = document.activeElement;
+		if (active && active !== document.body && !active.closest('[data-slot=responsive-menu-content]')) {
+			return false;
+		}
+		return opener.current;
+	};
+	const root = { surface, menu, sheetOpen, close, sheetId, desktop, giveFocusBack };
 	// A menu of actions may sit in a pressable row: React events cross the portals, so a press on its trigger, an item
 	// (a link too) or the backdrop would run the row's own click. Only those menus stop the press (a choice menu never
 	// did). Only Enter and Space are stopped on the keyboard side. `AppShell.Drawer` hears link presses in the capture
@@ -336,14 +344,14 @@ const SheetContent = ({
 	side: _side,
 	...rest
 }: ResponsiveMenuContentProps & ResponsiveMenuContentWebOnlyProps) => {
-	const { sheetId, opener } = useRoot();
+	const { sheetId, giveFocusBack } = useRoot();
 	const parts = Children.toArray(children);
 	const typeahead = useTypeahead();
 	return (
 		<Sheet.Content
 			{...rest}
 			id={sheetId}
-			finalFocus={opener}
+			finalFocus={giveFocusBack}
 			data-slot="responsive-menu-content"
 			data-mode="sheet"
 			title={title}

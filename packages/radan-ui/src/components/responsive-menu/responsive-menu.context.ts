@@ -1,4 +1,4 @@
-import { createContext, use, type RefObject } from 'react';
+import { createContext, use } from 'react';
 
 import type { ResponsiveMenuAlign } from './responsive-menu.contract';
 
@@ -37,7 +37,7 @@ export type RootContextValue = {
 	close: (open: boolean) => void;
 	sheetId: string;
 	desktop: boolean;
-	opener: RefObject<HTMLElement | null>;
+	giveFocusBack: () => HTMLElement | false | null;
 };
 export const RootContext = createContext<RootContextValue | null>(null);
 export const useRoot = () =>

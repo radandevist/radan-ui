@@ -57,7 +57,9 @@ for (const [name, size] of [
 		test('an action that opens a dialog leaves the focus in the dialog', async ({ page }) => {
 			await open(page, size);
 			await page.getByRole('button', { name: 'Supprimer ou modifier' }).click();
-			await page.getByRole(kind, { name: /Supprimer Mia/ }).click();
+			await surface(page)
+				.getByRole(kind, { name: /Supprimer Mia/ })
+				.click();
 			const dialog = page.getByRole('alertdialog', { name: 'Supprimer Mia ?' });
 			await expect(dialog).toBeVisible();
 			await page.waitForTimeout(500);
