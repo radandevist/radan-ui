@@ -25,16 +25,7 @@ import { cn } from '../../lib/cn';
 import { CheckboxMark } from '../checkbox/checkbox.mark.web';
 import { checkbox, checkboxForcedColours } from '../checkbox/checkbox.variants';
 import { Sheet } from '../sheet/sheet.web';
-import {
-	isDesktop,
-	MenuContext,
-	RISE_MS,
-	RootContext,
-	serverDesktop,
-	subscribeDesktop,
-	useMenu,
-	useRoot,
-} from './responsive-menu.context';
+import { MenuContext, RISE_MS, RootContext, useMenu, useRoot } from './responsive-menu.context';
 import type {
 	ResponsiveMenuAlign,
 	ResponsiveMenuCheckboxItemProps,
@@ -61,6 +52,7 @@ import type {
 	ResponsiveMenuSubtitleProps,
 	ResponsiveMenuTitleProps,
 } from './responsive-menu.contract';
+import { isDesktop, serverDesktop, subscribeDesktop } from './responsive-menu.media.web';
 import {
 	OptionIconSkeleton,
 	OptionLabelSkeleton,
@@ -220,31 +212,31 @@ const ResponsiveMenuRoot = ({
 	const closeDropdown = dropdown.setOpen;
 	// The trigger is always there: a menu closed by the window crossing `md`, or by a browser that does not give the focus
 	// back (Safari on a tap), finds it on the body; put it back on the trigger.
-	const refocus = useCallback(() => {
-		setTimeout(() => {
+	const open = sheetOpen || dropdownOpen;
+	const wasOpen = useRef(false);
+	useEffect(() => {
+		const closed = wasOpen.current && !open;
+		wasOpen.current = open;
+		if (!closed) {
+			return;
+		}
+		const timer = setTimeout(() => {
 			if (!document.activeElement || document.activeElement === document.body) {
 				triggerRef.current?.focus({ preventScroll: true });
 			}
 		}, 0);
-	}, []);
-	const open = sheetOpen || dropdownOpen;
-	const wasOpen = useRef(false);
-	useEffect(() => {
-		if (wasOpen.current && !open) {
-			refocus();
-		}
-		wasOpen.current = open;
-	}, [open, refocus]);
+		return () => clearTimeout(timer);
+	}, [open]);
 	// Crossing `md` swaps the surface: close the open one, a menu never stays under the other layout.
 	const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, serverDesktop);
-	const seen = useRef(desktop);
-	useEffect(() => {
-		if (seen.current !== desktop) {
-			seen.current = desktop;
-			closeSheet(false);
-			closeDropdown(false);
-		}
-	}, [desktop, closeSheet, closeDropdown]);
+	useEffect(
+		() =>
+			subscribeDesktop(() => {
+				closeSheet(false);
+				closeDropdown(false);
+			}),
+		[closeSheet, closeDropdown],
+	);
 	const dropdownContext = useSurfaceContext('dropdown', dropdown, { value, onChange, allowCurrent, align });
 	const sheetContext = useSurfaceContext('sheet', sheet, { value, onChange, allowCurrent, align });
 	const root = useMemo(
