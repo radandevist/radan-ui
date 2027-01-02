@@ -13,19 +13,20 @@ const open = async (page: Page, size: typeof desktop, reduced = false) => {
 const surface = (page: Page) => page.locator('[data-slot=responsive-menu-content]');
 const log = (page: Page) => page.getByTestId('log').innerText();
 
-test("a trigger wider than its menu, at the edge of the page: the menu stays on the trigger's right side", async ({
+test("a trigger wider than its menu, fixed 16 px from the window's edge: the menu stays on its right side", async ({
 	page,
 }) => {
 	await open(page, desktop);
 	const trigger = page.getByRole('button', { name: /Marie-Charlotte de La Tour/ });
 	await trigger.click();
-	const menu = page.getByTestId('wide-content');
+	const menu = surface(page);
 	await expect(menu).toBeVisible();
 	const t = (await trigger.boundingBox())!;
 	const m = (await menu.boundingBox())!;
-	// Right-aligned as asked (to the pixel, or shifted in by the room the window's edge needs), never on the left edge.
+	// The page has a scrollbar, so less than 16 px of room: the menu must not flip to the trigger's left edge.
+	expect(t.x + t.width).toBeGreaterThan(desktop.width - 40);
 	expect(m.x).toBeGreaterThan(t.x + 100);
-	expect(t.x + t.width - (m.x + m.width)).toBeLessThan(40);
+	expect(m.x + m.width).toBeLessThanOrEqual(desktop.width - 16);
 });
 
 test('press, drag, release on an item acts, as in a native menu', async ({ page }) => {

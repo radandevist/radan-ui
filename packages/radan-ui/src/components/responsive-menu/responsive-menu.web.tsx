@@ -111,7 +111,9 @@ const Check = ({ className }: { className?: string }) => (
 
 /**
  * A surface's open state and its `run`: close, then run the action once, in the next tick (focus is back on the
- * trigger). The ref tells a second press of the same opening (a double tap while the menu leaves) it is spent.
+ * trigger). Nothing is stored: an action belongs to the press that asked for it, so it never runs later, on another
+ * press or another row, and it still runs if the menu unmounts in between. The ref tells a second press of the same
+ * opening (a double tap while the menu leaves) that the first one was the press.
  */
 const useSurface = (set: (open: boolean) => void) => {
 	// Set by the first press of an opening, cleared when the menu opens again.
@@ -254,7 +256,11 @@ const ResponsiveMenuRoot = ({
 						}
 						// Mounted shut, then opened: a dialog mounted open does not rise.
 						if (phone) {
-							requestAnimationFrame(() => close(true));
+							requestAnimationFrame(() => {
+								if (!isDesktop()) {
+									close(true);
+								}
+							});
 						} else {
 							close(next);
 						}

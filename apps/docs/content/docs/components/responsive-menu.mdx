@@ -66,7 +66,7 @@ Leave out `value` and `onChange` (a menu of actions takes neither, giving only o
 - **A field in the menu.** Only the phone sheet can hold a search box (its letters stay in the box); the dropdown is a Base UI menu, which keeps the keyboard for itself.
 - **After the action.** The action runs once in the tick after the menu closed and is never stored: it cannot run later, and it still runs if the menu unmounts on the press. If it deletes its own row, put the focus where you want it yourself.
 - **A long list.** The dropdown scrolls inside the screen and both surfaces type ahead (type the start of a label to reach it). Past a few dozen items, ask whether a search field would serve better.
-- **Many menus.** A closed menu draws two buttons and no item: a table of 100 rows with a menu each costs next to nothing. Items exist only in the menu that is open.
+- **Many menus.** A closed menu draws one button and no item: a table of 100 rows with a menu each costs next to nothing. Items exist only in the menu that is open.
 - **A test id on a trigger** matches one element, on a phone and on a computer. In a test (jsdom has no CSS and no `matchMedia`) the menu opens as a dropdown; stub `window.matchMedia` with `matches: false` before the press to open the sheet. `data-*` attributes of `Content` land on the surface that opens, so a test finds the menu body by its own test id.
 - **Below the screen.** `side="top"` on `Content` opens the dropdown upward, for a trigger in a bar at the bottom.
 - **Long labels** wrap instead of being cut; the row grows.

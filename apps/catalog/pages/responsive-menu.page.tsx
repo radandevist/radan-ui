@@ -377,7 +377,7 @@ const BottomBar = () => (
 
 /** A trigger wider than the menu, at the right edge of the page (the account menu with a long name). */
 const WideTrigger = () => (
-	<div className="flex justify-end">
+	<div style={{ position: 'fixed', top: 96, right: 16, zIndex: 10 }}>
 		<ResponsiveMenu align="end">
 			<ResponsiveMenu.Trigger render={<Button variant="outline" className="w-[520px] justify-start" />}>
 				Marie-Charlotte de La Tour-Lefèvre-Rousseau

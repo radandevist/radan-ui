@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { listenersAdded, setDesktop, stubWindow } from './responsive-menu.test-utils';
@@ -208,4 +208,18 @@ test('a radio group with its own aria-label keeps it', async () => {
 	setDesktop(false);
 	fireEvent.click(screen.getByRole('button', { name: 'Open' }));
 	expect(within(await screen.findByRole('dialog')).getByRole('radiogroup', { name: 'Own name' })).toBeTruthy();
+});
+
+test('a window that crosses md before the sheet opens (one frame) opens nothing', async () => {
+	const frames: FrameRequestCallback[] = [];
+	vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+	render(<Actions />);
+	setDesktop(false);
+	fireEvent.click(trigger());
+	setDesktop(true);
+	for (const frame of frames) {
+		act(() => frame(0));
+	}
+	expect(screen.queryByRole('dialog')).toBeNull();
+	expect(screen.queryByRole('menu', { hidden: true })).toBeNull();
 });
