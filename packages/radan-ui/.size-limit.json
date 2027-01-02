@@ -1,85 +1,85 @@
 [
-	{ "path": "dist/index.js", "limit": "5 kB" },
+	{ "path": "dist-size/index.js", "limit": "2.3 kB" },
 	{ "path": "dist/theme.css", "limit": "8 kB" },
-	{ "path": "dist/web/page-transition-tanstack-router.js", "limit": "4.7 kB" },
-	{ "path": "dist/web/load-guard.js", "limit": "1.7 kB" },
-	{ "path": ["dist/web/phone-top-bar.js", "dist/web/_chunks/phone-top-bar.web-*.js"], "limit": "2.8 kB" },
-	{ "path": "dist/web/app-state.js", "limit": "3.6 kB" },
+	{ "path": "dist-size/web/page-transition-tanstack-router.js", "limit": "2.9 kB" },
+	{ "path": "dist-size/web/load-guard.js", "limit": "1.2 kB" },
+	{ "path": ["dist-size/web/phone-top-bar.js", "dist-size/web/_chunks/phone-top-bar.web-*.js"], "limit": "2 kB" },
+	{ "path": "dist-size/web/app-state.js", "limit": "2.8 kB" },
 	{
 		"name": "app-shell.js with every chunk it imports (24 parts and skeletons, each passes the props of its element, and the phone drawer)",
 		"path": [
-			"dist/web/app-shell.js",
-			"dist/web/_chunks/sheet.web-*.js",
-			"dist/web/_chunks/sheet.variants-*.js",
-			"dist/web/_chunks/phone-top-bar.web-*.js",
-			"dist/web/_chunks/bone-text-line.web-*.js",
-			"dist/web/_chunks/bone.web-*.js",
-			"dist/web/_chunks/cn-*.js"
+			"dist-size/web/app-shell.js",
+			"dist-size/web/_chunks/sheet.web-*.js",
+			"dist-size/web/_chunks/sheet.variants-*.js",
+			"dist-size/web/_chunks/phone-top-bar.web-*.js",
+			"dist-size/web/_chunks/bone-text-line.web-*.js",
+			"dist-size/web/_chunks/bone.web-*.js",
+			"dist-size/web/_chunks/cn-*.js"
 		],
-		"limit": "15.6 kB"
+		"limit": "11 kB"
 	},
 	{
 		"name": "responsive-menu.js with the chunks it imports (choice options, action items, the sheet and the skeletons)",
 		"path": [
-			"dist/web/responsive-menu.js",
-			"dist/web/_chunks/sheet.web-*.js",
-			"dist/web/_chunks/sheet.variants-*.js",
-			"dist/web/_chunks/bone-text-line.web-*.js",
-			"dist/web/_chunks/bone.web-*.js",
-			"dist/web/_chunks/cn-*.js"
+			"dist-size/web/responsive-menu.js",
+			"dist-size/web/_chunks/sheet.web-*.js",
+			"dist-size/web/_chunks/sheet.variants-*.js",
+			"dist-size/web/_chunks/bone-text-line.web-*.js",
+			"dist-size/web/_chunks/bone.web-*.js",
+			"dist-size/web/_chunks/cn-*.js"
 		],
-		"limit": "13.3 kB"
+		"limit": "10 kB"
 	},
-	{ "path": "dist/web/data-table.js", "limit": "8.1 kB" },
-	{ "path": ["dist/web/collapse.js", "dist/web/_chunks/collapse.web-*.js"], "limit": "1.5 kB" },
-	{ "path": "dist/web/toast.js", "limit": "4 kB" },
+	{ "path": "dist-size/web/data-table.js", "limit": "6.1 kB" },
+	{ "path": ["dist-size/web/collapse.js", "dist-size/web/_chunks/collapse.web-*.js"], "limit": "1.1 kB" },
+	{ "path": "dist-size/web/toast.js", "limit": "3.4 kB" },
 	{
 		"name": "checkbox.js with the chunks it imports (box, field, label, description and skeleton)",
 		"path": [
-			"dist/web/checkbox.js",
-			"dist/web/_chunks/bone.web-*.js",
-			"dist/web/_chunks/native-form-*.js",
-			"dist/web/_chunks/cn-*.js"
+			"dist-size/web/checkbox.js",
+			"dist-size/web/_chunks/bone.web-*.js",
+			"dist-size/web/_chunks/native-form-*.js",
+			"dist-size/web/_chunks/cn-*.js"
 		],
-		"limit": "3.3 kB"
+		"limit": "2.6 kB"
 	},
 	{
 		"name": "switch.js with the chunks it imports (switch, field, label, description and skeleton)",
 		"path": [
-			"dist/web/switch.js",
-			"dist/web/_chunks/bone.web-*.js",
-			"dist/web/_chunks/native-form-*.js",
-			"dist/web/_chunks/cn-*.js"
+			"dist-size/web/switch.js",
+			"dist-size/web/_chunks/bone.web-*.js",
+			"dist-size/web/_chunks/native-form-*.js",
+			"dist-size/web/_chunks/cn-*.js"
 		],
-		"limit": "3.3 kB"
+		"limit": "2.5 kB"
 	},
 	{
 		"name": "badge.js with the chunks it imports (pill, label, icon, dot and skeleton)",
-		"path": ["dist/web/badge.js", "dist/web/_chunks/bone.web-*.js", "dist/web/_chunks/cn-*.js"],
-		"limit": "2.3 kB"
+		"path": ["dist-size/web/badge.js", "dist-size/web/_chunks/bone.web-*.js", "dist-size/web/_chunks/cn-*.js"],
+		"limit": "1.7 kB"
 	},
 	{
 		"name": "avatar.js with the chunks it imports (box, picture, initials, icon and skeleton)",
-		"path": ["dist/web/avatar.js", "dist/web/_chunks/bone.web-*.js", "dist/web/_chunks/cn-*.js"],
-		"limit": "3 kB"
+		"path": ["dist-size/web/avatar.js", "dist-size/web/_chunks/bone.web-*.js", "dist-size/web/_chunks/cn-*.js"],
+		"limit": "2.1 kB"
 	},
-	{ "path": "dist/web/tabs.js", "limit": "3.5 kB" },
-	{ "path": "dist/web/stepper.js", "limit": "5 kB" },
+	{ "path": "dist-size/web/tabs.js", "limit": "2.4 kB" },
+	{ "path": "dist-size/web/stepper.js", "limit": "3.8 kB" },
 	{
 		"name": "add-panel.js with every chunk it imports (the panel, its confirmation window, chips, button, callout, skeleton bones and the sheet's variants and drag)",
 		"path": [
-			"dist/web/add-panel.js",
-			"dist/web/_chunks/alert-dialog.web-*.js",
-			"dist/web/_chunks/chip.web-*.js",
-			"dist/web/_chunks/button.web-*.js",
-			"dist/web/_chunks/callout.web-*.js",
-			"dist/web/_chunks/sheet.variants-*.js",
-			"dist/web/_chunks/input.variants-*.js",
-			"dist/web/_chunks/bone-text-line.web-*.js",
-			"dist/web/_chunks/bone-region.web-*.js",
-			"dist/web/_chunks/bone.web-*.js",
-			"dist/web/_chunks/cn-*.js"
+			"dist-size/web/add-panel.js",
+			"dist-size/web/_chunks/alert-dialog.web-*.js",
+			"dist-size/web/_chunks/chip.web-*.js",
+			"dist-size/web/_chunks/button.web-*.js",
+			"dist-size/web/_chunks/callout.web-*.js",
+			"dist-size/web/_chunks/sheet.variants-*.js",
+			"dist-size/web/_chunks/input.variants-*.js",
+			"dist-size/web/_chunks/bone-text-line.web-*.js",
+			"dist-size/web/_chunks/bone-region.web-*.js",
+			"dist-size/web/_chunks/bone.web-*.js",
+			"dist-size/web/_chunks/cn-*.js"
 		],
-		"limit": "22 kB"
+		"limit": "16.3 kB"
 	}
 ]

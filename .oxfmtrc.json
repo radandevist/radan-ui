@@ -42,6 +42,7 @@
 	"ignorePatterns": [
 		"node_modules",
 		"dist",
+		"dist-size",
 		"**/*.md",
 		"**/CHANGELOG.md",
 		"**/routeTree.gen.ts",

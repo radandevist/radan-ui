@@ -74,13 +74,14 @@
 	"scripts": {
 		"typecheck": "tsc --noEmit",
 		"react-doctor": "tsx scripts/react-doctor.ts",
-		"lint": "pnpm build:lint-plugin && oxlint --quiet --ignore-pattern 'tests/fixtures/**' --ignore-pattern 'dist/**' .",
+		"lint": "pnpm build:lint-plugin && oxlint --quiet --ignore-pattern 'tests/fixtures/**' --ignore-pattern 'dist/**' --ignore-pattern 'dist-size/**' .",
 		"test": "vitest run",
 		"build": "rm -rf dist && tsdown && pnpm build:theme",
 		"build:theme": "tsx scripts/build-theme.ts",
 		"build:lint-plugin": "tsdown --config tsdown.lint.config.ts",
 		"check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints ./theme.css ./theme.native.css ./page-transition.css ./fonts.css",
-		"size": "size-limit && node scripts/check-bones.mjs",
+		"build:size": "rm -rf dist-size && tsdown --config tsdown.size.config.ts",
+		"size": "pnpm build:size && size-limit && node scripts/check-bones.mjs",
 		"check": "pnpm typecheck && pnpm lint && pnpm react-doctor && pnpm test && pnpm build && pnpm check:package && pnpm size",
 		"prepack": "node scripts/prepack.mjs",
 		"postpack": "node scripts/prepack.mjs clean"
