@@ -4,6 +4,7 @@
 	"ignorePatterns": [
 		"node_modules/**",
 		"**/dist/**",
+		"**/dist-size/**",
 		"apps/*/dist/**",
 		"apps/expo-consumer/**",
 		"packages/radan-ui/tests/fixtures/**",
