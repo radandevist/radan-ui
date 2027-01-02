@@ -2,9 +2,10 @@ import { createContext, use } from 'react';
 
 import type { ResponsiveMenuAlign } from './responsive-menu.contract';
 
-/** What every part reads: which surface it is drawn in (the root renders its children once per surface), and the choice. */
+/** What every part of `Content` reads. */
 export type MenuContextValue = {
 	mode: 'sheet' | 'dropdown';
+	choice: boolean;
 	value: string;
 	pick: (value: string) => void;
 	close: () => void;
@@ -20,6 +21,7 @@ export const RISE_MS = 350;
 
 export const MenuContext = createContext<MenuContextValue>({
 	mode: 'dropdown',
+	choice: true,
 	value: '',
 	pick: () => {},
 	close: () => {},
@@ -27,3 +29,17 @@ export const MenuContext = createContext<MenuContextValue>({
 	align: 'start',
 });
 export const useMenu = () => use(MenuContext);
+
+export type RootContextValue = {
+	surface: 'sheet' | 'dropdown';
+	menu: MenuContextValue;
+	sheetOpen: boolean;
+	close: (open: boolean) => void;
+	sheetId: string;
+	desktop: boolean;
+	giveFocusBack: () => HTMLElement | false | null;
+};
+export const RootContext = createContext<RootContextValue | null>(null);
+export const useRoot = () =>
+	// SAFETY: only drawn inside the root.
+	use(RootContext) as RootContextValue;

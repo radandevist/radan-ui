@@ -45,7 +45,8 @@ for (const [name, size] of [
 			const row = page.getByTestId('pressable-row');
 			const trigger = row.getByRole('button', { name: 'Actions de la ligne' });
 			await trigger.click();
-			await page.getByRole(kind, { name: 'Modifier' }).last().click();
+			// The surface is mounted on the press: wait for it, so a trigger named alike is never the target.
+			await surface(page).getByRole(kind, { name: 'Modifier' }).click();
 			await expect(surface(page)).toHaveCount(0);
 			await expect(trigger).toBeFocused();
 			await page.waitForTimeout(300);
@@ -56,7 +57,9 @@ for (const [name, size] of [
 		test('an action that opens a dialog leaves the focus in the dialog', async ({ page }) => {
 			await open(page, size);
 			await page.getByRole('button', { name: 'Supprimer ou modifier' }).click();
-			await page.getByRole(kind, { name: /Supprimer Mia/ }).click();
+			await surface(page)
+				.getByRole(kind, { name: /Supprimer Mia/ })
+				.click();
 			const dialog = page.getByRole('alertdialog', { name: 'Supprimer Mia ?' });
 			await expect(dialog).toBeVisible();
 			await page.waitForTimeout(500);
@@ -225,7 +228,8 @@ for (const [name, size] of [
 			expect(await list.locator('*').count()).toBeLessThan(100 * 8);
 			await list.getByRole('button', { name: 'Actions de la ligne 57' }).scrollIntoViewIfNeeded();
 			await list.getByRole('button', { name: 'Actions de la ligne 57' }).click();
-			await page.getByRole(kind, { name: 'Modifier' }).last().click();
+			// The surface is mounted on the press: wait for it, so a trigger named alike is never the target.
+			await surface(page).getByRole(kind, { name: 'Modifier' }).click();
 			await page.waitForTimeout(300);
 			expect(await log(page)).toContain('r57;');
 		});
@@ -368,7 +372,9 @@ test('phone: a tap on a row soon after a short drag of the sheet (it snaps back)
 test('phone: a keyboard or screen reader click on an item works at once, with no pointer', async ({ page }) => {
 	await open(page, phone);
 	await page.getByRole('button', { name: 'Actions du bas' }).click();
-	await page.getByRole('button', { name: /Supprimer/ }).dispatchEvent('click', { detail: 0 });
+	await surface(page)
+		.getByRole('button', { name: /Supprimer/ })
+		.dispatchEvent('click', { detail: 0 });
 	await page.waitForTimeout(500);
 	expect(await log(page)).toBe('bar-delete;');
 });

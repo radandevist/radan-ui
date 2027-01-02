@@ -87,6 +87,7 @@ const ResponsiveMenuRoot = ({
 		<MenuContext
 			value={{
 				mode: 'sheet',
+				choice: true,
 				value,
 				// Choosing the option already chosen changes nothing, unless `allowCurrent`: it only closes the menu.
 				pick: (next) => {

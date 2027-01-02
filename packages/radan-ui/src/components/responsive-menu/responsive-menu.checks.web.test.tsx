@@ -3,15 +3,18 @@ import { act, cleanup, createEvent, fireEvent, render, screen, within } from '@t
 import { memo, Profiler, useCallback, useRef, useState, type ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { setDesktop, stubWindow } from './responsive-menu.test-utils';
 import { ResponsiveMenu } from './responsive-menu.web';
 
 afterEach(cleanup);
+stubWindow();
 
 type Mode = 'sheet' | 'dropdown';
 const modes: Mode[] = ['sheet', 'dropdown'];
 const trigger = (mode: Mode) => {
-	const [dropdown, sheet] = screen.getAllByRole('button', { name: 'Filters' });
-	return (mode === 'sheet' ? sheet : dropdown) ?? document.body;
+	// One trigger: the window's width at the press says which surface opens.
+	setDesktop(mode === 'dropdown');
+	return screen.getByRole('button', { name: 'Filters' });
 };
 const open = async (mode: Mode) => {
 	fireEvent.click(trigger(mode));

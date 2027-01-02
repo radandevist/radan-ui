@@ -5,14 +5,16 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { AlertDialog } from '../alert-dialog/alert-dialog.web';
 import type { ResponsiveMenuProps } from './responsive-menu.contract';
+import { setDesktop, stubWindow } from './responsive-menu.test-utils';
 import { ResponsiveMenu } from './responsive-menu.web';
 
 afterEach(cleanup);
+stubWindow();
 
-// Both surfaces render their trigger (a CSS media query hides one): the dropdown's comes first in the DOM.
 const trigger = (mode: 'sheet' | 'dropdown') => {
-	const [dropdown, sheet] = screen.getAllByRole('button', { name: 'Actions' });
-	return (mode === 'sheet' ? sheet : dropdown) ?? document.body;
+	// One trigger: the window's width at the press says which surface opens.
+	setDesktop(mode === 'dropdown');
+	return screen.getByRole('button', { name: 'Actions' });
 };
 const open = async (mode: 'sheet' | 'dropdown') => {
 	fireEvent.click(trigger(mode));
