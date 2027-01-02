@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, ReactElement, ReactNode, RefObject } from 'react';
 
 export type SheetProps = {
 	/** Whether the sheet is open. */
@@ -62,6 +62,11 @@ export type SheetContentWebOnlyProps = Omit<ComponentPropsWithoutRef<'div'>, key
 	 * @default 'bottom'
 	 */
 	side?: 'bottom' | 'left';
+	/**
+	 * Where the focus goes when the sheet closes, for a sheet opened by something other than its `Sheet.Trigger`.
+	 * @default the element that had the focus when it opened
+	 */
+	finalFocus?: RefObject<HTMLElement | null>;
 };
 
 /**

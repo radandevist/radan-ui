@@ -2,10 +2,9 @@ import { createContext, use, type RefObject } from 'react';
 
 import type { ResponsiveMenuAlign } from './responsive-menu.contract';
 
-/** What every part of `Content` reads: which surface it is drawn in (chosen at the press), and the choice. */
+/** What every part of `Content` reads. */
 export type MenuContextValue = {
 	mode: 'sheet' | 'dropdown';
-	/** A choice menu (`value` and `onChange`) wraps its options in a radio group; a menu of actions does not. */
 	choice: boolean;
 	value: string;
 	pick: (value: string) => void;
@@ -31,26 +30,16 @@ export const MenuContext = createContext<MenuContextValue>({
 });
 export const useMenu = () => use(MenuContext);
 
-/** What `Trigger` and `Content` share, above the surface. */
 export type RootContextValue = {
-	/** The surface of the current or last opening, chosen at the press: only this one is mounted. */
 	surface: 'sheet' | 'dropdown';
-	dropdown: MenuContextValue;
-	sheet: MenuContextValue;
+	menu: MenuContextValue;
 	sheetOpen: boolean;
-	setSheetOpen: (open: boolean) => void;
-	/** The same element always: the focus comes back to it. */
-	triggerRef: RefObject<HTMLButtonElement | null>;
-	/** The id of the sheet, for the trigger's `aria-controls`. */
+	close: (open: boolean) => void;
 	sheetId: string;
-	/** From `md` up (shared media query): the press opens the dropdown, else the sheet. */
 	desktop: boolean;
+	opener: RefObject<HTMLElement | null>;
 };
 export const RootContext = createContext<RootContextValue | null>(null);
-export const useRoot = () => {
-	const root = use(RootContext);
-	if (!root) {
-		throw new Error('ResponsiveMenu.Trigger and ResponsiveMenu.Content go inside ResponsiveMenu.');
-	}
-	return root;
-};
+export const useRoot = () =>
+	// SAFETY: only drawn inside the root.
+	use(RootContext) as RootContextValue;

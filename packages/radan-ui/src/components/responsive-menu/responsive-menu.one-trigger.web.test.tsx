@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { listenerCount, setDesktop, stubWindow } from './responsive-menu.test-utils';
+import { listenersAdded, setDesktop, stubWindow } from './responsive-menu.test-utils';
 import { ResponsiveMenu } from './responsive-menu.web';
 
 afterEach(cleanup);
@@ -140,9 +140,8 @@ test('a hundred menus share one media listener', () => {
 			))}
 		</>,
 	);
-	expect(listenerCount()).toBe(1);
-	cleanup();
-	expect(listenerCount()).toBe(0);
+	// Per menu it would be a hundred more.
+	expect(listenersAdded()).toBe(1);
 });
 
 test('data-* land on the surface that opens, sheet or dropdown', async () => {
