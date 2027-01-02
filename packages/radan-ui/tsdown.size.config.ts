@@ -1,16 +1,12 @@
 import { defineConfig } from 'tsdown';
 
-import { entries } from './scripts/components.ts';
+import { base, web } from './tsdown.config.ts';
 
-// The same web build as `tsdown.config.ts`, with every comment stripped and no types: only `size-limit` reads it, so a
-// component keeps its useful comments and the limit still counts the code that ships.
-const base = { format: 'esm', dts: false, clean: false, fixedExtension: false, outDir: 'dist-size' } as const;
+// The same web build as `tsdown.config.ts`, without comments (only the bundler's short `// src/…` lines stay) and without
+// types. Only `size-limit` reads it: a component keeps its useful comments, and the limit counts the code that ships.
+const size = { dts: false, outDir: 'dist-size' };
 
 export default defineConfig([
-	{ entry: ['src/index.ts'], ...base, outputOptions: { comments: false } },
-	{
-		entry: entries('web'),
-		...base,
-		outputOptions: { comments: false, chunkFileNames: 'web/_chunks/[name]-[hash].js' },
-	},
+	{ ...base, ...size, entry: ['src/index.ts'], outputOptions: { comments: false } },
+	{ ...web, ...size, outputOptions: { ...web.outputOptions, comments: false } },
 ]);

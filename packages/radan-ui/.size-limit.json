@@ -3,8 +3,8 @@
 	{ "path": "dist/theme.css", "limit": "8 kB" },
 	{ "path": "dist-size/web/page-transition-tanstack-router.js", "limit": "2.9 kB" },
 	{ "path": "dist-size/web/load-guard.js", "limit": "1.2 kB" },
-	{ "path": ["dist-size/web/phone-top-bar.js", "dist-size/web/_chunks/phone-top-bar.web-*.js"], "limit": "2 kB" },
-	{ "path": "dist-size/web/app-state.js", "limit": "2.8 kB" },
+	{ "path": ["dist-size/web/phone-top-bar.js", "dist-size/web/_chunks/phone-top-bar.web-*.js"], "limit": "1.94 kB" },
+	{ "path": "dist-size/web/app-state.js", "limit": "2.74 kB" },
 	{
 		"name": "app-shell.js with every chunk it imports (24 parts and skeletons, each passes the props of its element, and the phone drawer)",
 		"path": [
@@ -51,12 +51,12 @@
 			"dist-size/web/_chunks/native-form-*.js",
 			"dist-size/web/_chunks/cn-*.js"
 		],
-		"limit": "2.5 kB"
+		"limit": "2.49 kB"
 	},
 	{
 		"name": "badge.js with the chunks it imports (pill, label, icon, dot and skeleton)",
 		"path": ["dist-size/web/badge.js", "dist-size/web/_chunks/bone.web-*.js", "dist-size/web/_chunks/cn-*.js"],
-		"limit": "1.7 kB"
+		"limit": "1.65 kB"
 	},
 	{
 		"name": "avatar.js with the chunks it imports (box, picture, initials, icon and skeleton)",
