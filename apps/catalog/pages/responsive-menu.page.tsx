@@ -2,6 +2,7 @@ import { AlertDialog } from '@radandevist/radan-ui/alert-dialog';
 import { BoneRegion } from '@radandevist/radan-ui/bone-region';
 import { Button } from '@radandevist/radan-ui/button';
 import { ResponsiveMenu } from '@radandevist/radan-ui/responsive-menu';
+import { Sheet } from '@radandevist/radan-ui/sheet';
 import type { ReactNode } from 'react';
 import { useRef, useState } from 'react';
 
@@ -374,6 +375,45 @@ const BottomBar = () => (
 	</div>
 );
 
+/** A trigger wider than the menu, at the right edge of the page (the account menu with a long name). */
+const WideTrigger = () => (
+	<div className="flex justify-end">
+		<ResponsiveMenu align="end">
+			<ResponsiveMenu.Trigger render={<Button variant="outline" className="w-[520px] justify-start" />}>
+				Marie-Charlotte de La Tour-Lefèvre-Rousseau
+			</ResponsiveMenu.Trigger>
+			<ResponsiveMenu.Content title="Compte" className="md:w-64" data-testid="wide-content">
+				<ResponsiveMenu.Title>Marie-Charlotte</ResponsiveMenu.Title>
+				<ResponsiveMenu.Item>
+					<ResponsiveMenu.Item.Label>Profil</ResponsiveMenu.Item.Label>
+				</ResponsiveMenu.Item>
+			</ResponsiveMenu.Content>
+		</ResponsiveMenu>
+	</div>
+);
+
+/** A menu inside a drawer (a left sheet): Escape closes the menu only. */
+const InDrawer = () => {
+	const [open, setOpen] = useState(false);
+	return (
+		<Sheet open={open} onOpenChange={setOpen}>
+			<Sheet.Trigger render={<Button variant="outline" />}>Ouvrir le tiroir</Sheet.Trigger>
+			<Sheet.Content side="left" title="Tiroir" className="w-72 bg-background p-4">
+				<Sheet.Title />
+				<ResponsiveMenu>
+					<ResponsiveMenu.Trigger render={<Button variant="outline" />}>Menu du tiroir</ResponsiveMenu.Trigger>
+					<ResponsiveMenu.Content title="Menu du tiroir">
+						<ResponsiveMenu.Title />
+						<ResponsiveMenu.Item onSelect={log('drawer-item')}>
+							<ResponsiveMenu.Item.Label>Action du tiroir</ResponsiveMenu.Item.Label>
+						</ResponsiveMenu.Item>
+					</ResponsiveMenu.Content>
+				</ResponsiveMenu>
+			</Sheet.Content>
+		</Sheet>
+	);
+};
+
 const ResponsiveMenuPage = () => (
 	<main className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
 		<Section title="Choice menu (tap: sheet below md, dropdown from md)">
@@ -405,6 +445,12 @@ const ResponsiveMenuPage = () => (
 							<Counted key={count} count={count} />
 						))}
 					</div>
+				</Section>
+				<Section title="A trigger wider than its menu, at the edge of the page">
+					<WideTrigger />
+				</Section>
+				<Section title="A menu in a drawer">
+					<InDrawer />
 				</Section>
 				<Section title="A search box in a menu">
 					<WithField />

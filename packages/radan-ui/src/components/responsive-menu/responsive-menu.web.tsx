@@ -1,4 +1,3 @@
-import type { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
 import { useRender } from '@base-ui/react/use-render';
 import {
@@ -12,25 +11,37 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 	type HTMLAttributes,
 	type KeyboardEvent,
 	type MouseEvent,
 	type PointerEvent,
 	type ReactElement,
 	type ReactNode,
+	type Ref,
 } from 'react';
 
 import { cn } from '../../lib/cn';
 import { CheckboxMark } from '../checkbox/checkbox.mark.web';
 import { checkbox, checkboxForcedColours } from '../checkbox/checkbox.variants';
 import { Sheet } from '../sheet/sheet.web';
-import { MenuContext, RISE_MS, useMenu } from './responsive-menu.context';
+import {
+	isDesktop,
+	MenuContext,
+	RISE_MS,
+	RootContext,
+	serverDesktop,
+	subscribeDesktop,
+	useMenu,
+	useRoot,
+} from './responsive-menu.context';
 import type {
 	ResponsiveMenuAlign,
 	ResponsiveMenuCheckboxItemProps,
 	ResponsiveMenuCheckboxItemWebOnlyProps,
 	ResponsiveMenuRadioGroupProps,
 	ResponsiveMenuContentProps,
+	ResponsiveMenuContentWebOnlyProps,
 	ResponsiveMenuGroupProps,
 	ResponsiveMenuHeadingProps,
 	ResponsiveMenuItemDescriptionProps,
@@ -167,6 +178,7 @@ const useSurfaceContext = (
 	useMemo(
 		() => ({
 			mode,
+			choice: onChange !== undefined,
 			value,
 			// Choosing the option already chosen changes nothing, unless `allowCurrent`: it only closes the menu.
 			pick: (next: string) => {
@@ -184,8 +196,9 @@ const useSurfaceContext = (
 	);
 
 /**
- * One choice among options: a bottom sheet below `md`, a dropdown from `md`, chosen by a CSS media query (the root
- * renders its children once per surface and hides one, so there is no resize flash and nothing to measure).
+ * One choice among options: a bottom sheet below `md`, a dropdown from `md`. There is one trigger, always the same
+ * element (so the server and the client draw the same thing, a test id is found once and the focus always has a place to
+ * return to); the surface is chosen at the press, from the width of the window then, and only that one is mounted.
  * Compose `ResponsiveMenu.Trigger` and `ResponsiveMenu.Content` (`Title`, `Subtitle`, `Heading`, `Option`, `Separator`).
  */
 const ResponsiveMenuRoot = ({
@@ -195,29 +208,58 @@ const ResponsiveMenuRoot = ({
 	align = 'start',
 	children,
 }: ResponsiveMenuProps | ResponsiveMenuActionsProps) => {
-	// One open state per surface: the hidden one's popup is portaled out of its hidden span and would show too.
+	// One open state per surface: the one not chosen stays shut.
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [dropdownOpen, setDropdownOpen] = useState(false);
+	const [surface, setSurface] = useState<'sheet' | 'dropdown'>('dropdown');
+	const triggerRef = useRef<HTMLButtonElement | null>(null);
+	const sheetId = useId();
 	const sheet = useSurface(setSheetOpen);
 	const dropdown = useSurface(setDropdownOpen);
 	const closeSheet = sheet.setOpen;
 	const closeDropdown = dropdown.setOpen;
-	// Crossing `md` swaps the surface: close both, so a sheet never stays open under a dropdown layout (or the reverse).
+	// The trigger is always there: a menu closed by the window crossing `md`, or by a browser that does not give the focus
+	// back (Safari on a tap), finds it on the body; put it back on the trigger.
+	const refocus = useCallback(() => {
+		setTimeout(() => {
+			if (!document.activeElement || document.activeElement === document.body) {
+				triggerRef.current?.focus({ preventScroll: true });
+			}
+		}, 0);
+	}, []);
+	const open = sheetOpen || dropdownOpen;
+	const wasOpen = useRef(false);
 	useEffect(() => {
-		// jsdom has no matchMedia.
-		const query = window.matchMedia?.('(min-width: 48rem)');
-		if (!query) {
-			return;
+		if (wasOpen.current && !open) {
+			refocus();
 		}
-		const close = () => {
+		wasOpen.current = open;
+	}, [open, refocus]);
+	// Crossing `md` swaps the surface: close the open one, a menu never stays under the other layout.
+	const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, serverDesktop);
+	const seen = useRef(desktop);
+	useEffect(() => {
+		if (seen.current !== desktop) {
+			seen.current = desktop;
 			closeSheet(false);
 			closeDropdown(false);
-		};
-		query.addEventListener('change', close);
-		return () => query.removeEventListener('change', close);
-	}, [closeSheet, closeDropdown]);
+		}
+	}, [desktop, closeSheet, closeDropdown]);
 	const dropdownContext = useSurfaceContext('dropdown', dropdown, { value, onChange, allowCurrent, align });
 	const sheetContext = useSurfaceContext('sheet', sheet, { value, onChange, allowCurrent, align });
+	const root = useMemo(
+		() => ({
+			surface,
+			dropdown: dropdownContext,
+			sheet: sheetContext,
+			sheetOpen,
+			setSheetOpen: closeSheet,
+			triggerRef,
+			sheetId,
+			desktop,
+		}),
+		[surface, dropdownContext, sheetContext, sheetOpen, closeSheet, sheetId, desktop],
+	);
 	// A menu of actions may sit in a pressable row: React events cross the portals, so a press on its trigger, an item
 	// (a link too) or the backdrop would run the row's own click. Only those menus stop the press (a choice menu never
 	// did). Only Enter and Space are stopped on the keyboard side. `AppShell.Drawer` hears link presses in the capture
@@ -239,36 +281,63 @@ const ResponsiveMenuRoot = ({
 		? { onClick: keepInside, onKeyDown: keepInside, onKeyDownCapture: ignoreRepeat }
 		: { onKeyDownCapture: ignoreRepeat };
 	return (
-		<>
-			{/* react-doctor-disable-next-line react-doctor/no-static-element-interactions -- not a control: it only keeps the menu's events out of the row that holds it */}
-			<span className="contents max-md:hidden" {...guard}>
-				<MenuContext value={dropdownContext}>
-					<Menu.Root open={dropdownOpen} onOpenChange={dropdown.setOpen}>
-						{children}
-					</Menu.Root>
-				</MenuContext>
-			</span>
-			{/* react-doctor-disable-next-line react-doctor/no-static-element-interactions -- same as above */}
-			<span className="contents md:hidden" {...guard}>
-				<MenuContext value={sheetContext}>
-					<Sheet open={sheetOpen} onOpenChange={sheet.setOpen}>
-						{children}
-					</Sheet>
-				</MenuContext>
-			</span>
-		</>
+		// react-doctor-disable-next-line react-doctor/no-static-element-interactions -- not a control: it only keeps the menu's events out of the row that holds it
+		<span className="contents" {...guard}>
+			<RootContext value={root}>
+				{/* The dropdown's root is always there (it owns the trigger: arrows, press and drag); the press hands a narrow window to the sheet, which is mounted then. */}
+				<Menu.Root
+					open={dropdownOpen}
+					onOpenChange={(next, details) => {
+						if (next && !isDesktop()) {
+							details.cancel();
+							setSurface('sheet');
+							// Mounted shut, then opened once it is in the page: a dialog mounted open does not rise.
+							requestAnimationFrame(() => closeSheet(true));
+							return;
+						}
+						if (next) {
+							setSurface('dropdown');
+						}
+						dropdown.setOpen(next);
+					}}
+				>
+					{children}
+				</Menu.Root>
+			</RootContext>
+		</span>
 	);
 };
 
 export type ResponsiveMenuTriggerProps = Omit<Menu.Trigger.Props, 'className' | 'handle'> & { className?: string };
 
-/** Opens the menu. `render={<Button … />}` (or any element) is the button; without it a plain `<button>`. */
-const ResponsiveMenuTrigger = (props: ResponsiveMenuTriggerProps) => {
-	if (useMenu().mode === 'dropdown') {
-		return <Menu.Trigger data-slot="responsive-menu-trigger" {...props} />;
-	}
-	// SAFETY: the two triggers differ only in their `handle` prop, which this part never exposes.
-	return <Sheet.Trigger data-slot="responsive-menu-trigger" {...(props as Dialog.Trigger.Props)} />;
+/**
+ * Opens the menu. `render={<Button … />}` (or any element) is the button; without it a plain `<button>`. The one trigger
+ * of the menu: a dropdown from `md`, a sheet below (its `aria-haspopup` says which).
+ */
+const ResponsiveMenuTrigger = ({ ref, ...props }: ResponsiveMenuTriggerProps & { ref?: Ref<HTMLButtonElement> }) => {
+	const { triggerRef, sheetOpen, sheetId, desktop } = useRoot();
+	const setRef = useCallback(
+		(node: HTMLButtonElement | null) => {
+			triggerRef.current = node;
+			// oxlint-disable-next-line anti-slop/no-runtime-typeof -- a React ref is a callback or an object by type: the app's own is forwarded
+			if (typeof ref === 'function') {
+				ref(node);
+			} else if (ref) {
+				ref.current = node;
+			}
+		},
+		[triggerRef, ref],
+	);
+	return (
+		<Menu.Trigger
+			ref={setRef}
+			data-slot="responsive-menu-trigger"
+			aria-haspopup={desktop ? 'menu' : 'dialog'}
+			// The dropdown's root says these itself; the sheet has no trigger of its own, so the open sheet does.
+			{...(sheetOpen ? { 'aria-expanded': true, 'aria-controls': sheetId, 'data-popup-open': '' } : {})}
+			{...props}
+		/>
+	);
 };
 
 const isHead = (part: ReactNode) =>
@@ -325,11 +394,22 @@ const useTypeahead = () => {
 };
 
 // The title and the subtitle go in the sheet's header (held on top, a swipe zone), as on native.
-const SheetContent = ({ title, className, maxHeight, closeLabel, children }: ResponsiveMenuContentProps) => {
+const SheetContent = ({
+	title,
+	className,
+	maxHeight,
+	closeLabel,
+	children,
+	side: _side,
+	...rest
+}: ResponsiveMenuContentProps & ResponsiveMenuContentWebOnlyProps) => {
+	const { sheetId } = useRoot();
 	const parts = Children.toArray(children);
 	const typeahead = useTypeahead();
 	return (
 		<Sheet.Content
+			{...rest}
+			id={sheetId}
 			data-slot="responsive-menu-content"
 			data-mode="sheet"
 			title={title}
@@ -344,8 +424,17 @@ const SheetContent = ({ title, className, maxHeight, closeLabel, children }: Res
 	);
 };
 
-const DropdownContent = ({ title, className, side = 'bottom', children }: ResponsiveMenuContentProps) => {
-	const { value, pick, align } = useMenu();
+const DropdownContent = ({
+	title,
+	className,
+	side = 'bottom',
+	children,
+	// Only `data-*` attributes remain (the type allows nothing else).
+	maxHeight: _maxHeight,
+	closeLabel: _closeLabel,
+	...rest
+}: ResponsiveMenuContentProps & ResponsiveMenuContentWebOnlyProps) => {
+	const { value, pick, align, choice } = useMenu();
 	return (
 		<Menu.Portal>
 			<Menu.Positioner
@@ -354,25 +443,47 @@ const DropdownContent = ({ title, className, side = 'bottom', children }: Respon
 				side={side}
 				sideOffset={4}
 				collisionPadding={16}
+				// A trigger wider than the menu, next to the edge of the window (a scrollbar counts): shift the menu along it, do not flip it to the other edge.
+				collisionAvoidance={{ side: 'flip', align: 'shift' }}
 			>
 				<Menu.Popup
+					{...rest}
 					data-slot="responsive-menu-content"
 					data-mode="dropdown"
 					aria-label={title}
 					className={cn(dropdownPopup, className)}
 				>
-					<Menu.RadioGroup value={value} onValueChange={(next: string) => pick(next)}>
-						{children}
-					</Menu.RadioGroup>
+					{choice ? (
+						<Menu.RadioGroup value={value} onValueChange={(next: string) => pick(next)}>
+							{children}
+						</Menu.RadioGroup>
+					) : (
+						// A menu of actions is no group: its own `Group`s and `RadioGroup`s are the ones that count.
+						children
+					)}
 				</Menu.Popup>
 			</Menu.Positioner>
 		</Menu.Portal>
 	);
 };
 
-/** The surface: the sheet below `md`, the dropdown from `md`. Its children are the same parts in both. */
-const ResponsiveMenuContent = (props: ResponsiveMenuContentProps) => {
-	return useMenu().mode === 'dropdown' ? <DropdownContent {...props} /> : <SheetContent {...props} />;
+/** The surface: the sheet below `md`, the dropdown from `md`, chosen at the press. Its children are the same parts in both. */
+const ResponsiveMenuContent = (props: ResponsiveMenuContentProps & ResponsiveMenuContentWebOnlyProps) => {
+	const { surface, dropdown, sheet, sheetOpen, setSheetOpen } = useRoot();
+	if (surface === 'dropdown') {
+		return (
+			<MenuContext value={dropdown}>
+				<DropdownContent {...props} />
+			</MenuContext>
+		);
+	}
+	return (
+		<MenuContext value={sheet}>
+			<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+				<SheetContent {...props} />
+			</Sheet>
+		</MenuContext>
+	);
 };
 
 /** The sheet's title: it draws `Content`'s `title` unless given children, and is a swipe zone. Not drawn in the dropdown (see `Heading`). */
@@ -391,39 +502,56 @@ const ResponsiveMenuSubtitle = ({ className, children }: ResponsiveMenuSubtitleP
 	return <Sheet.Description className={className}>{children}</Sheet.Description>;
 };
 
-const GroupContext = createContext<string | null>(null);
+/** `named`: a `Heading` in the group, so a radio group inside it can point at it. */
+const GroupContext = createContext<{ id: string; named: boolean; name: (named: boolean) => void } | null>(null);
 
 /**
  * The muted head line of a group of items: it names the group (for the dropdown's and the sheet's screen readers) and is
  * drawn in both. Outside a `Group` it is the dropdown's head line only (the sheet has its `Title`).
  */
 const ResponsiveMenuHeading = ({ className, children }: ResponsiveMenuHeadingProps) => {
-	const groupId = use(GroupContext);
-	if (useMenu().mode === 'sheet') {
-		if (groupId === null) {
+	const group = use(GroupContext);
+	const name = group?.name;
+	useEffect(() => {
+		name?.(true);
+		return () => name?.(false);
+	}, [name]);
+	const { mode, choice } = useMenu();
+	if (mode === 'sheet') {
+		if (group === null) {
 			return null;
 		}
 		return (
-			<div id={groupId} className={cn(sheetHeading, className)}>
+			<div id={group.id} className={cn(sheetHeading, className)}>
 				{children}
 			</div>
 		);
 	}
-	return <Menu.GroupLabel className={cn(dropdownHeading, className)}>{children}</Menu.GroupLabel>;
+	if (group === null && !choice) {
+		// A head line of a menu of actions, outside any group: the menu is no group, so it is a line, not a group's label.
+		return <div className={cn(dropdownHeading, className)}>{children}</div>;
+	}
+	return (
+		<Menu.GroupLabel id={group?.id} className={cn(dropdownHeading, className)}>
+			{children}
+		</Menu.GroupLabel>
+	);
 };
 
 /** Items that belong together; its `Heading` is drawn above them and names them. */
 const ResponsiveMenuGroup = ({ className, children }: ResponsiveMenuGroupProps) => {
 	const id = useId();
+	const [named, name] = useState(false);
+	const group = useMemo(() => ({ id, named, name }), [id, named]);
 	if (useMenu().mode === 'dropdown') {
 		return (
-			<GroupContext value={id}>
+			<GroupContext value={group}>
 				<Menu.Group className={className}>{children}</Menu.Group>
 			</GroupContext>
 		);
 	}
 	return (
-		<GroupContext value={id}>
+		<GroupContext value={group}>
 			<div role="group" aria-labelledby={id} className={className}>
 				{children}
 			</div>
@@ -577,6 +705,9 @@ const ResponsiveMenuRadioGroup = ({
 }: ResponsiveMenuRadioGroupProps) => {
 	const mode = useMenu().mode;
 	const group = useMemo(() => ({ value, onValueChange }), [value, onValueChange]);
+	// Named by the `Heading` of the `Group` around it, unless it has a name of its own.
+	const heading = use(GroupContext);
+	const labelledBy = label === undefined && heading?.named ? heading.id : undefined;
 	return (
 		<RadioContext value={group}>
 			{mode === 'dropdown' ? (
@@ -589,12 +720,13 @@ const ResponsiveMenuRadioGroup = ({
 						}
 					}}
 					aria-label={label}
+					aria-labelledby={labelledBy}
 				>
 					{children}
 				</Menu.RadioGroup>
 			) : (
 				// A radio group promises the arrows: they move the focus between its rows (Tab also reaches each).
-				<div role="radiogroup" aria-label={label} onKeyDown={moveAmongRadios}>
+				<div role="radiogroup" aria-label={label} aria-labelledby={labelledBy} onKeyDown={moveAmongRadios}>
 					{children}
 				</div>
 			)}
@@ -820,6 +952,7 @@ export type {
 	ResponsiveMenuCheckboxItemWebOnlyProps,
 	ResponsiveMenuRadioGroupProps,
 	ResponsiveMenuContentProps,
+	ResponsiveMenuContentWebOnlyProps,
 	ResponsiveMenuOptionWebOnlyProps,
 	ResponsiveMenuOptionProps,
 	ResponsiveMenuActionsProps,

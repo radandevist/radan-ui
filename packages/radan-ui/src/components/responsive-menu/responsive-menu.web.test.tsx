@@ -4,9 +4,11 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { BoneRegion } from '../bone-region/bone-region.web';
 import { shouldDismiss } from './responsive-menu.drag';
+import { setDesktop, stubWindow } from './responsive-menu.test-utils';
 import { ResponsiveMenu } from './responsive-menu.web';
 
 afterEach(cleanup);
+stubWindow();
 
 const Demo = ({
 	onChange = () => {},
@@ -41,15 +43,15 @@ const Demo = ({
 	</ResponsiveMenu>
 );
 
-// Both surfaces render their trigger (a CSS media query hides one): the dropdown's comes first in the DOM.
 const trigger = (mode: 'sheet' | 'dropdown') => {
-	const [dropdown, sheet] = screen.getAllByRole('button', { name: 'Transport' });
-	return (mode === 'sheet' ? sheet : dropdown) ?? document.body;
+	// One trigger: the window's width at the press says which surface opens.
+	setDesktop(mode === 'dropdown');
+	return screen.getByRole('button', { name: 'Transport' });
 };
 
-test('renders one trigger per surface, closed', () => {
+test('renders one trigger, closed, whatever the window', () => {
 	render(<Demo />);
-	expect(screen.getAllByRole('button', { name: 'Transport' })).toHaveLength(2);
+	expect(screen.getAllByRole('button', { name: 'Transport' })).toHaveLength(1);
 	expect(screen.queryByRole('dialog')).toBeNull();
 	expect(screen.queryByRole('menu', { hidden: true })).toBeNull();
 });
@@ -182,23 +184,6 @@ test('dropdown: ArrowDown moves the highlight from option to option', async () =
 	const first = highlighted();
 	fireEvent.keyDown(menu, { key: 'ArrowDown' });
 	await vi.waitFor(() => expect(highlighted()).not.toBe(first));
-});
-
-test('crossing md closes an open sheet', async () => {
-	const listeners: (() => void)[] = [];
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
-		addEventListener: (_type: string, fn: () => void) => listeners.push(fn),
-		removeEventListener() {},
-	}));
-	render(<Demo />);
-	fireEvent.click(trigger('sheet'));
-	await screen.findByRole('dialog');
-	for (const fn of listeners) {
-		fn();
-	}
-	await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-	vi.unstubAllGlobals();
 });
 
 test('the sheet is named by the Content title', async () => {

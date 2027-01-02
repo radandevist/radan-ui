@@ -90,6 +90,15 @@ export type ResponsiveMenuContentProps = {
 	children: ReactNode;
 };
 
+/**
+ * What only the web `ResponsiveMenu.Content` takes.
+ * @platform web
+ */
+export type ResponsiveMenuContentWebOnlyProps = {
+	/** `data-*` attributes (a test id) land on the surface, the sheet or the dropdown, whichever opens. */
+	[attribute: `data-${string}`]: string | undefined;
+};
+
 export type ResponsiveMenuPartProps = {
 	/** Extra classes. */
 	className?: string;

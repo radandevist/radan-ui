@@ -13,7 +13,7 @@ Use it to pick one value from a short list (`Option`, with `value` and `onChange
 
 <Platform web>
 
-Below `md` the menu is a bottom sheet, from `md` a dropdown. Narrow the window to see the sheet. `ResponsiveMenu.Trigger` also takes every prop of a `<button>`.
+Below `md` the menu is a bottom sheet, from `md` a dropdown. Narrow the window to see the sheet. `ResponsiveMenu.Trigger` also takes every prop of a `<button>`. There is one trigger, always the same element (the server and the client draw the same thing); the surface is chosen when it is pressed, from the width of the window then, and only that one is mounted. A window resized across `md` closes an open menu and the focus stays on the trigger.
 
 </Platform>
 
@@ -67,7 +67,7 @@ Leave out `value` and `onChange` (a menu of actions takes neither, giving only o
 - **After the action.** The action runs once in the tick after the menu closed and is never stored: it cannot run later, and it still runs if the menu unmounts on the press. If it deletes its own row, put the focus where you want it yourself.
 - **A long list.** The dropdown scrolls inside the screen and both surfaces type ahead (type the start of a label to reach it). Past a few dozen items, ask whether a search field would serve better.
 - **Many menus.** A closed menu draws two buttons and no item: a table of 100 rows with a menu each costs next to nothing. Items exist only in the menu that is open.
-- **A test id on a trigger** matches two elements: the sheet's and the dropdown's trigger both exist, one of them hidden. Use `getAllByTestId`, or a role and name.
+- **A test id on a trigger** matches one element, on a phone and on a computer. In a test (jsdom has no CSS and no `matchMedia`) the menu opens as a dropdown; stub `window.matchMedia` with `matches: false` before the press to open the sheet. `data-*` attributes of `Content` land on the surface that opens, so a test finds the menu body by its own test id.
 - **Below the screen.** `side="top"` on `Content` opens the dropdown upward, for a trigger in a bar at the bottom.
 - **Long labels** wrap instead of being cut; the row grows.
 - **Nothing to offer.** A menu with no item is an empty box: hide its trigger instead.
